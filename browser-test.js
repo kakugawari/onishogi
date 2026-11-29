@@ -163,12 +163,16 @@ async function run() {
     const dests = await phone.locator('#board .cell.dest').count();
     await phone.locator(cellAt(5, 2)).tap();
     const t1 = await phone.evaluate(turnOf);
+    const trailOf = () => { const c = document.querySelector('#board .cell.last'); if (!c) return null; const m = getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number); return { r: m[0], b: m[2], a: m[3] }; };
+    const tr1 = await phone.evaluate(trailOf);
     ok(t0.me && !t0.ai && !t1.me && t1.ai, `手番の側の札だけに「手番」が出る (あなたの番: あなた ${t0.me}・AI ${t0.ai} / 指した直後: あなた ${t1.me}・AI ${t1.ai})`);
     await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 30000 });
     const s1 = await phone.evaluate(() => ({ st: document.getElementById('status').textContent, pawn: (document.querySelector('#board .cell[data-i="47"] .koma') || {}).textContent }));
     ok(dests === 1 && s1.pawn === '歩', `歩に触ると行き先が 1 つ出て、指すと 7 筋の歩が 1 つ進む (${s1.pawn})`);
     ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `AI が応えて、またあなたの番になる (${s1.st.trim()})`);
     const t2 = await phone.evaluate(turnOf);
+    const tr2 = await phone.evaluate(trailOf);
+    ok(tr1 && tr1.b > tr1.r && tr1.a >= 0.35 && tr2 && tr2.r > tr2.b && tr2.a >= 0.35, `動かした跡は、あなたが青・AI が赤で、濃い (あなた rgb ${tr1 && tr1.r}/${tr1 && tr1.b} 濃さ ${tr1 && tr1.a}・AI ${tr2 && tr2.r}/${tr2 && tr2.b} 濃さ ${tr2 && tr2.a})`);
     ok(t2.me && !t2.ai, 'AI が指したあと、「手番」があなたに戻る');
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));

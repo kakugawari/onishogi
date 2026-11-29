@@ -247,6 +247,8 @@ function komaHTML(p,mine){
 }
 function render(movedSq){
   var last=st.moves.length?st.moves[st.moves.length-1]:0;
+  // 動かした跡の色: あなたが動かしたら青、AI なら赤 (使う人に頼まれた。黄色は盤と似て見えにくい)
+  boardEl.classList.toggle("mv-me",!!last&&((st.moves.length-1)%2)===st.player);boardEl.classList.toggle("mv-ai",!!last&&((st.moves.length-1)%2)!==st.player);
   for(var i=0;i<81;i++){
     var s=cellSq(i),p=S.board[s],c=cells[i],cl="cell";
     if(last&&mTo(last)===s)cl+=" last";
