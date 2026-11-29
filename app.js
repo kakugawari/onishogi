@@ -183,10 +183,11 @@ function render(movedSq){
   }
   renderHand($("handBot"),st.player,true);renderHand($("handTop"),st.player^1,false);
   $("youSide").textContent=st.player?"後手 △":"先手 ▲";$("aiSide").textContent=sideLabel(st.player^1);$("aiName").textContent=aiName();
+  document.querySelector(".face.you").textContent=st.player?"後":"先";document.querySelector(".face.oni").textContent=st.player?"先":"後";
   // 手番の側の札を光らせる (どちらの番か分かりにくいと言われた)
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
-  $("bResign").textContent=st.over?"もう一局":"投了"; // 終わったあとは新しく始める入口にする
+  $("bResign").querySelector(".lb").textContent=st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over); // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
   var h=S.hand[c],html="";

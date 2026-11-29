@@ -4,7 +4,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#1b1d24">
+<meta name="theme-color" content="#0a1226">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,7 @@
 <body>
 <div id="app">
   <div class="bar" id="topBar">
-    <div class="who"><div class="face oni">鬼</div><div class="name"><span id="aiName">鬼AI</span><small id="aiSide">後手</small></div></div>
+    <div class="who"><div class="face oni">後</div><div class="name"><span id="aiName">鬼AI</span><small id="aiSide">後手</small></div></div>
     <div class="hand" id="handTop"></div>
   </div>
   <div id="boardWrap">
@@ -25,16 +25,16 @@
     <div id="board"></div>
   </div>
   <div class="bar" id="botBar">
-    <div class="who"><div class="face you">君</div><div class="name"><span>あなた</span><small id="youSide">先手</small></div></div>
+    <div class="who"><div class="face you">先</div><div class="name"><span>あなた</span><small id="youSide">先手</small></div></div>
     <div class="hand" id="handBot"></div>
   </div>
   <div id="status"></div>
   <div id="info"></div>
   <div class="ctrl">
-    <button id="bUndo">まった</button>
-    <button id="bHint">ヒント</button>
-    <button id="bKif">棋譜</button>
-    <button id="bResign">投了</button>
+    <button id="bUndo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb">まった</span></button>
+    <button id="bHint"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg><span class="lb">ヒント</span></button>
+    <button id="bKif"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><span class="lb">棋譜</span></button>
+    <button id="bResign"><svg class="ic i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><svg class="ic i-again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="lb">投了</span></button>
   </div>
 </div>
 

@@ -174,18 +174,27 @@ async function run() {
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
     ok(labels.join(',') === 'まった,ヒント,棋譜,投了', `下のボタンは「まった・ヒント・棋譜・投了」(${labels.join('・')})`);
+    // 盤と駒は使う人がくれた絵 (board.jpg / piece.png)。読めなければ盤が真っ黒・駒が字だけになるので、無ければ落とす
+    const imgs = await phone.evaluate(async () => { const ok = async (u) => { const i = new Image(); i.src = u; try { await i.decode(); return i.naturalWidth; } catch (e) { return 0; } }; return { b: await ok('board.jpg'), p: await ok('piece.png'), bg: getComputedStyle(document.getElementById('boardWrap')).backgroundImage }; });
+    ok(imgs.b === 780 && imgs.p > 0 && /board\.jpg/.test(imgs.bg), `盤と駒の絵が読める (盤 ${imgs.b}px・駒 ${imgs.p}px)`);
+    // 駒の字は Zen Antique (使う人が選んだ)。読めなければ明朝に戻ってしまうので、字の形が読めたかを見る
+    const kf = await phone.evaluate(async () => { await document.fonts.ready; const k = document.querySelector('#board .koma'); return { fam: getComputedStyle(k).fontFamily, ok: (await document.fonts.load("40px Koma", "歩香桂銀金角飛玉王と杏圭全馬龍先後"), [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === 'Koma').every((f) => f.status === 'loaded')) }; });
+    ok(/Koma/.test(kf.fam) && kf.ok, `駒の字の書体 (Zen Antique) が読める (${kf.fam.split(',')[0]})`);
+    // 顔は駒の形で、中の字は先手「先」・後手「後」(あなたは先手で始めた)
+    const fc = await phone.evaluate(() => ({ you: document.querySelector('.face.you').textContent, ai: document.querySelector('.face.oni').textContent }));
+    ok(fc.you === '先' && fc.ai === '後', `顔の駒の字が手番どおり (あなた ${fc.you} / AI ${fc.ai})`);
     // 王手の大きな字は出さない (品がないと言われた)
     ok(await phone.locator('#oute').count() === 0, '王手の大きな字の札が無い');
     // 投了: 確かめの札 →「つづける」なら何も起きない →「投了する」で負けの札、棋譜の最後が投了、ボタンは「もう一局」
     await phone.locator('#bResign').tap();
     const asked = await phone.evaluate(() => document.getElementById('resignOv').classList.contains('on'));
     await phone.locator('#bResignNo').tap();
-    const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent === '投了' && !document.getElementById('endOv').classList.contains('on'));
+    const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent.trim() === '投了' && !document.getElementById('endOv').classList.contains('on'));
     await phone.locator('#bResign').tap();
     await phone.locator('#bResignYes').tap();
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
-    const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent }));
-    ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局', `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
+    ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
     await phone.locator('#bEndClose').tap();
     await phone.locator('#bResign').tap();
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), '終わったあと「もう一局」を押すと、はじめの札が出る');

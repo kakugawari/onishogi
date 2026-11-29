@@ -1,53 +1,72 @@
 [hidden]{display:none!important}
-:root{--bg:#1b1d24;--ink:#f3eadb;--sub:#a99f90;--red:#c8372d;--gold:#d9a441;--wood1:#e9c784;--wood2:#d6aa5e;--line:#3a2a14;
+/* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字と顔の「先」「後」が入った分だけを置いた (使う人が見比べて選んだ) */
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-75-400-normal.woff2) format('woff2');unicode-range:U+6842}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+572d}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-84-400-normal.woff2) format('woff2');unicode-range:U+674f}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-92-400-normal.woff2) format('woff2');unicode-range:U+9f8d}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+98db}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+9280,U+738b}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+99ac}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+6b69,U+9999}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5148}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1,U+5f8c}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5168}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3068}
+:root{--bg:#0a1226;--panel1:#1b2440;--panel2:#111830;--edge:rgba(160,180,225,.28);--ink:#f3eadb;--sub:#a99f90;--red:#c8372d;--gold:#d9a441;--wood1:#e9c784;--wood2:#d6aa5e;--line:#3a2a14;
   --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{height:100vh;position:relative;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px);
-  background:radial-gradient(120% 70% at 50% 0%,#2a2230 0%,var(--bg) 60%)}
+  background:radial-gradient(130% 60% at 50% 0%,#17254a 0%,var(--bg) 55%,#050914 100%)}
 #app{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;flex:1}
-.bar{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:14px;padding:0 6px;margin:0 -6px;transition:background-color .25s}
+/* 名札: 紺のガラスの板に細いふち (見本の画面に合わせた) */
+.bar{display:flex;align-items:center;gap:10px;min-height:60px;border-radius:16px;padding:6px 10px 6px 8px;
+  background:linear-gradient(180deg,var(--panel1),var(--panel2));border:1.5px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s}
 .who{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.face{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--mincho);font-weight:700;font-size:20px}
-.face.oni{background:var(--red);color:#fff;box-shadow:0 0 0 2px #6b1610 inset}
-.face.you{background:#e9dcc4;color:#2a2018}
-.name{font-size:13px;line-height:1.25}
-.name small{display:block;color:var(--sub);font-size:11px}
+/* 顔: 駒の形。中の字は先手なら「先」・後手なら「後」(app.js の render)。AI は赤い駒・あなたは金の駒 (使う人が 3 案から選んだ) */
+.face{position:relative;width:40px;height:46px;display:grid;place-items:center;padding-top:6px;font-family:'Koma',var(--mincho);font-size:21px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.face:before,.face:after{content:"";position:absolute;inset:0;z-index:-1}
+.face:before{clip-path:polygon(50% 0,84% 12%,100% 100%,0 100%,16% 12%)}
+.face:after{clip-path:polygon(50% 0,84% 12%,100% 100%,0 100%,16% 12%,50% 0,50% 5%,19% 15%,4% 96%,96% 96%,81% 15%,50% 5%)}
+.face.oni{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.face.oni:before{background:linear-gradient(170deg,#e8503f,#b11d12 60%,#7c0f08)}.face.oni:after{background:#e9bf62}
+.face.you{color:#3a2408}
+.face.you:before{background:linear-gradient(170deg,#ffe7a6,#efc463 55%,#c99634)}.face.you:after{background:#fff3cf}
+.name{font-size:15px;font-weight:600;line-height:1.3}
+.name small{display:block;color:var(--sub);font-size:12px;font-weight:400}
 /* 手番の側: 札をうっすら金に、顔に金の輪が脈打つ、名前を金に (大きさは変えない) */
-.bar.turn{background:rgba(217,164,65,.16)}
+.bar.turn{border-color:rgba(217,164,65,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(217,164,65,.28)}
 .bar.turn .name>span{color:var(--gold);font-weight:700}
-.bar.turn .face{animation:turnRing 1.3s ease-in-out infinite}
-.bar.turn .face.oni{animation-name:turnRingOni}
-@keyframes turnRing{0%,100%{box-shadow:0 0 0 3px var(--gold),0 0 8px 2px rgba(217,164,65,.5)}50%{box-shadow:0 0 0 3px var(--gold),0 0 18px 7px rgba(217,164,65,.85)}}
-@keyframes turnRingOni{0%,100%{box-shadow:0 0 0 2px #6b1610 inset,0 0 0 3px var(--gold),0 0 8px 2px rgba(217,164,65,.5)}50%{box-shadow:0 0 0 2px #6b1610 inset,0 0 0 3px var(--gold),0 0 18px 7px rgba(217,164,65,.85)}}
+.bar.turn .face{animation:turnPiece 1.3s ease-in-out infinite}
+@keyframes turnPiece{0%,100%{filter:drop-shadow(0 0 3px rgba(240,190,80,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}50%{filter:drop-shadow(0 0 10px rgba(240,190,80,1)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}}
 .hand{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-height:44px;align-items:center;
-  background:rgba(255,255,255,.04);border-radius:10px;padding:4px 6px}
+  border-radius:10px;padding:2px 4px}
 .hand .hk{position:relative;width:34px;height:38px}
 .hand .hk .koma{position:absolute;inset:0;font-size:20px}
 .hand .cnt{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#222;font-size:11px;font-weight:700;border-radius:8px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px}
 .hand .hk.sel .koma{filter:drop-shadow(0 0 5px #ffd36a) brightness(1.08);transform:translateY(-3px)}
-#boardWrap{position:relative;width:100%;aspect-ratio:1/1.06;padding:16px 18px 6px 6px;border-radius:8px;
-  background:linear-gradient(160deg,#edcc8c,#d9ad62 60%,#cf9f52);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.15)}
-#boardWrap:before{content:"";position:absolute;inset:0;border-radius:8px;opacity:.35;pointer-events:none;
-  background:repeating-linear-gradient(92deg,rgba(120,70,20,.0) 0 7px,rgba(120,70,20,.18) 7px 8px,rgba(120,70,20,0) 8px 15px,rgba(150,90,30,.12) 15px 17px)}
-#files{position:absolute;top:1px;left:6px;right:18px;display:grid;grid-template-columns:repeat(9,1fr);font-size:11px;color:#5a3d18;text-align:center}
-#ranks{position:absolute;top:16px;bottom:6px;right:2px;width:16px;display:grid;grid-template-rows:repeat(9,1fr);font-size:11px;color:#5a3d18;align-items:center;text-align:center;font-family:var(--mincho)}
-#board{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
-  border:2px solid var(--line)}
-.cell{position:relative;border-right:1px solid rgba(58,42,20,.8);border-bottom:1px solid rgba(58,42,20,.8)}
-.cell:nth-child(9n){border-right:none}.cell:nth-child(n+73){border-bottom:none}
+/* 盤: 使う人がくれた絵 (board.jpg。駒と座標の数字を消して切り出した 780x799)。
+   線と星も絵に入っているので、#board はその線の内側 (絵の中の px を割合にした値) にぴったり重ねる。座標の数字は先後で入れかわるので字で重ねる */
+#boardWrap{position:relative;width:100%;aspect-ratio:780/799;border-radius:10px;
+  background:url(board.jpg) center/100% 100% no-repeat;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+#files{position:absolute;top:.4%;height:4.2%;left:4.487%;right:4.808%;display:grid;grid-template-columns:repeat(9,1fr);align-items:center;font-size:12px;font-weight:700;color:#f6dfae;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#ranks{position:absolute;top:5.319%;bottom:3.504%;right:.2%;width:4.3%;display:grid;grid-template-rows:repeat(9,1fr);font-size:12px;font-weight:700;color:#f6dfae;align-items:center;text-align:center;font-family:var(--mincho);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#board{position:absolute;left:4.487%;right:4.808%;top:5.319%;bottom:3.504%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
+.cell{position:relative}
 .cell.last{background:rgba(200,55,45,.22)}
 .cell.from{background:rgba(200,55,45,.12)}
 .cell.sel{background:rgba(255,215,100,.55)}
 .cell.hint{background:rgba(70,150,255,.35)}
 .cell.dest:after{content:"";position:absolute;left:50%;top:50%;width:26%;height:26%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(40,90,40,.55)}
 .cell.dest.cap:after{width:86%;height:86%;background:none;border:3px solid rgba(40,90,40,.6)}
-.star{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+.star{display:none;position:absolute;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translate(-50%,-50%);pointer-events:none;z-index:1}
 .koma{position:absolute;inset:6% 9% 4%;display:flex;align-items:center;justify-content:center;
-  font-family:var(--mincho);font-weight:700;color:#1d140a;line-height:1;transition:transform .12s;z-index:2;pointer-events:none}
-.koma:before{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,83% 13%,100% 100%,0 100%,17% 13%);
-  background:linear-gradient(170deg,#fbe5b4,#efcd8e 55%,#e3b873);z-index:-1;filter:drop-shadow(0 1px 0 rgba(0,0,0,.2))}
-.koma:after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,83% 13%,100% 100%,0 100%,17% 13%,50% 0,50% 3%,19.5% 15%,3% 97%,97% 97%,80.5% 15%,50% 3%);background:rgba(90,55,20,.55);z-index:-1}
+  font-family:'Koma',var(--mincho);font-weight:400;color:#1d140a;line-height:1;transition:transform .12s;z-index:2;pointer-events:none}
+.koma{filter:drop-shadow(0 2px 2px rgba(45,20,0,.6))}
+/* 駒: 使う人がくれた字の無い駒の絵 (piece.png。マゼンタを抜いた) */
+.koma:before{content:"";position:absolute;inset:0;background:url(piece.png) center bottom/contain no-repeat;z-index:-1}
 .koma.up{transform:rotate(180deg)}
 .koma.pro{color:#b3221a}
 .koma span{display:block;transform:translateY(8%)}
@@ -63,10 +82,14 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .think{display:inline-flex;gap:3px}.think i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:bl 1s infinite}
 .think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
 @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
-.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
+.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:auto}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
-.ctrl button{background:rgba(255,255,255,.07);border-radius:12px;padding:17px 0;font-size:16px;font-weight:600;letter-spacing:.04em}
-.ctrl button:active{background:rgba(255,255,255,.15)}
+/* 下のボタン: 紺の板に金のふち・絵の下に名前 (見本の画面に合わせた) */
+.ctrl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 9px;border-radius:16px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#f6ecd8;
+  background:linear-gradient(180deg,#232c48,#10172b);border:1.5px solid #b88a3e;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 4px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.45)}
+.ctrl button:active{background:linear-gradient(180deg,#2d3858,#161f38)}
+.ctrl .ic{width:26px;height:26px;color:#f3e2bd}
+#bResign .i-again,#bResign.again .i-flag{display:none}#bResign.again .i-again{display:block}
 .ctrl button:disabled{opacity:.35}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}
 .ov{position:absolute;inset:0;background:rgba(10,10,14,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
