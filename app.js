@@ -147,7 +147,7 @@ function yoThink(time,cb){
     cb(r);
   });
 }
-function engineName(){return st.eng===0?"やねうら王":"内蔵AI";}
+function engineName(){return st.eng===0?"やねうら王・水匠":"ふつうのAI";}
 
 // ---------- board build ----------
 function flip(){return st.player===1;}
@@ -236,7 +236,7 @@ function aiTurn(lastTxt){
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+'鬼AIが考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
     setStatus('鬼AI(やねうら王)を起こしています <span class="think"><i></i><i></i><i></i></span>');
-    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末ではやねうら王が使えないため、内蔵AIで指します");$("aiSide").textContent=sideLabel(1);aiTurn(lastTxt);});
+    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では「鬼」が使えないため、「ふつう」で指します");$("aiSide").textContent=sideLabel(1);aiTurn(lastTxt);});
     return;
   }
   var bm=st.eng===1?bookMove():null;
