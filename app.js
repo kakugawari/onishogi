@@ -283,7 +283,7 @@ function aiTurn(lastTxt){
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
     setStatus('水匠を起こしています <span class="think"><i></i><i></i><i></i></span>');
-    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では「鬼」が使えないため、「ふつう」で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
+    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では水匠が使えないため、内蔵AI で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
     return;
   }
   var bm=st.eng===1?bookMove():null;
@@ -315,6 +315,7 @@ function showEnd(){
   $("endT").textContent=w===-1?"引き分け":w===st.player?"勝ち!":"負け…";
   $("endT").style.color=w===st.player?"#c8372d":"#2a2018";
   $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち");
+  var b=$("bSave");b.disabled=false;b.textContent="棋譜を保存する";$("saveQ").textContent="この対局の棋譜を保存しますか?";
   $("endOv").classList.add("on");gong(w===st.player);
 }
 
@@ -364,12 +365,6 @@ $("bUndo").onclick=function(){
   sel=null;dests=[];hintM=0;$("info").textContent="";studyReset();
   afterMove(0,true);
 };
-$("bHint").onclick=function(){
-  if(!myTurn()||st.busy)return;
-  st.busy=true;setStatus('ヒントを考え中 <span class="think"><i></i><i></i><i></i></span>');
-  askEngine(1500,function(r){st.busy=false;if(!myTurn())return;hintM=r.move;sel=null;dests=[];render();
-    setStatus("ヒント:<b>"+kifMove(r.move).replace(/\(.*\)/,"")+"</b>");});
-};
 function kifText(){
   var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
   var out="# ---- 鬼しょうぎ 棋譜ファイル ----\n開始日時："+d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+"\n手合割：平手\n先手："+(st.player?engineName():"あなた")+"\n後手："+(st.player?"あなた":engineName())+"\n手数----指手---------消費時間--\n";
@@ -382,7 +377,35 @@ function kifText(){
   }
   return out;
 }
-function openKif(){$("kifText").value=kifText();$("kifOv").classList.add("on");}
+function openKif(t){$("kifText").value=typeof t==="string"?t:kifText();$("kifOv").classList.add("on");}
+// ---------- 保存した棋譜 (使う人に頼まれた。投了などで終わったら保存するか聞く) ----------
+var REC_KEY="onishogi_kifs",REC_MAX=50;
+function loadRecs(){try{var a=JSON.parse(localStorage.getItem(REC_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveRecs(a){try{localStorage.setItem(REC_KEY,JSON.stringify(a));return true;}catch(e){return false;}}
+function resultText(){var o=st.over;if(!o)return "";var w=o.winner;return w===-1?"引き分け":(w===st.player?"勝ち":"負け")+"("+o.reason+")";}
+function saveCurrent(){
+  var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
+  var rec={id:Date.now(),date:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
+    side:st.player?"後手":"先手",opp:aiName(),result:resultText(),n:st.moves.length,moves:st.moves.slice(),kif:kifText()};
+  var a=loadRecs();a.unshift(rec);var cut=a.length>REC_MAX;if(cut)a.length=REC_MAX;
+  if(!saveRecs(a)){toast("保存できませんでした");return false;}
+  toast(cut?"保存しました (古いものを 1 つ消しました)":"保存しました");return true;
+}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function openRecs(){
+  var a=loadRecs(),el=$("recList");
+  $("recNote").textContent=a.length?a.length+" / "+REC_MAX+" 局 ・ 押すと棋譜が開きます":"まだありません。対局が終わったときに保存できます";
+  el.innerHTML=a.map(function(r){return '<div class="rec" data-id="'+r.id+'"><button class="recopen"><b>'+esc(r.result)+'</b><span>'+esc(r.date)+' ・ '+esc(r.side)+' ・ '+r.n+'手</span></button><button class="recdel" aria-label="消す">消す</button></div>';}).join("");
+  $("recOv").classList.add("on");
+}
+$("recList").addEventListener("click",function(e){
+  var row=e.target.closest(".rec");if(!row)return;var id=+row.dataset.id,a=loadRecs(),r=a.filter(function(x){return x.id===id;})[0];if(!r)return;
+  if(e.target.closest(".recdel")){if(!confirm(r.date+" の棋譜を消しますか?"))return;saveRecs(a.filter(function(x){return x.id!==id;}));openRecs();return;}
+  openKif(r.kif);
+});
+$("bRecs").onclick=function(){openRecs();};
+$("bRecClose").onclick=function(){$("recOv").classList.remove("on");$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";};
+$("bSave").onclick=function(){if(this.disabled)return;if(saveCurrent()){this.disabled=true;this.textContent="保存しました";$("saveQ").textContent="「保存した棋譜」から見られます";}};
 $("bKif").onclick=openKif;$("bEndKif").onclick=function(){$("endOv").classList.remove("on");openKif();};
 $("bKifClose").onclick=function(){$("kifOv").classList.remove("on");};
 $("bCopy").onclick=function(){
@@ -402,12 +425,13 @@ $("bResignYes").onclick=function(){$("resignOv").classList.remove("on");if(st.ov
 var pick={side:0,eng:0};
 function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pick[key]=+b.dataset.v;mark();});
   function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===pick[key]);});}mark();seg[id]=mark;}
-seg("segSide","side");seg("segEng","eng");
+seg("segSide","side");
 function openStart(){
   var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
   var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?"対局にもどる":"つづきから";
-  if(!yoUsable()){pick.eng=1;$("engNote").textContent="この端末では「鬼」が使えないため、「ふつう」になります";}else $("engNote").textContent="";
-  seg.segSide();seg.segEng();$("startOv").classList.add("on");
+  pick.eng=0; // あいては水匠だけ (使う人に頼まれた)。使えない端末では内蔵AI に代わる
+  $("engNote").textContent=yoUsable()?"":"この端末では水匠が使えないため、内蔵AI で指します";
+  seg.segSide();$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";$("startOv").classList.add("on");
 }
 $("bStart").onclick=function(){ac();var side=pick.side===2?(Math.random()<.5?0:1):pick.side;
   try{localStorage.setItem("onishogi_pref",JSON.stringify(pick));}catch(e){}
@@ -420,7 +444,7 @@ $("bResume").onclick=function(){ac();$("startOv").classList.remove("on");if(st.m
 window.addEventListener("resize",function(){var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");});
 
 // init
-try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;if(pf.eng!=null)pick.eng=pf.eng;}}catch(e){}
+try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;}}catch(e){}
 buildBook();S.reset();build();render();setStatus("");
 openStart();
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){

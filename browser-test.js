@@ -148,32 +148,31 @@ async function run() {
     section('アプリの操作 (鬼しょうぎ)');
     // はじめは「対局はじめ」の札が出ている
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), 'はじめに「対局はじめ」の札が出る');
-    // 強さはエンジンだけで選ぶ (考える時間の選択は無い)
-    ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng button').count() === 2, '強さの選択は「ふつう / 鬼」の 2 つだけ');
-    // 先手・ふつう (内蔵AI) で始める
+    // あいては水匠だけ (強いAIと指したいと言われた)。強さを選ぶ札は無い
+    ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng').count() === 0, 'あいての強さを選ぶ札が無い (水匠だけ)');
+    // 先手で始める
     await phone.locator('#segSide button[data-v="0"]').tap();
-    await phone.locator('#segEng button[data-v="1"]').tap();
     await phone.locator('#bStart').tap();
     await phone.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
     // ▲7六歩: 7 筋 7 段の歩 (盤の 7 段目・左から 3 つめ) → 6 段目へ。指で触って指す
     const cellAt = (r, c) => `#board .cell[data-i="${r * 9 + c}"]`;
     // 手番の側の札が光る (どちらの番か分かりにくいと言われた)
-    const turnOf = () => ({ me: document.getElementById('botBar').classList.contains('turn'), ai: document.getElementById('topBar').classList.contains('turn') });
+    const turnOf = () => { const vis = (id) => getComputedStyle(document.querySelector('#' + id + ' .tag')).display !== 'none'; return { me: document.getElementById('botBar').classList.contains('turn') && vis('botBar') && !vis('topBar'), ai: document.getElementById('topBar').classList.contains('turn') && vis('topBar') && !vis('botBar') }; };
     const t0 = await phone.evaluate(turnOf);
     await phone.locator(cellAt(6, 2)).tap();
     const dests = await phone.locator('#board .cell.dest').count();
     await phone.locator(cellAt(5, 2)).tap();
     const t1 = await phone.evaluate(turnOf);
-    ok(t0.me && !t0.ai && !t1.me && t1.ai, `手番の側の札だけが光る (あなたの番: あなた ${t0.me}・AI ${t0.ai} / 指した直後: あなた ${t1.me}・AI ${t1.ai})`);
-    await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 20000 });
+    ok(t0.me && !t0.ai && !t1.me && t1.ai, `手番の側の札だけに「手番」が出る (あなたの番: あなた ${t0.me}・AI ${t0.ai} / 指した直後: あなた ${t1.me}・AI ${t1.ai})`);
+    await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 30000 });
     const s1 = await phone.evaluate(() => ({ st: document.getElementById('status').textContent, pawn: (document.querySelector('#board .cell[data-i="47"] .koma') || {}).textContent }));
     ok(dests === 1 && s1.pawn === '歩', `歩に触ると行き先が 1 つ出て、指すと 7 筋の歩が 1 つ進む (${s1.pawn})`);
-    ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `ふつうのAI が応えて、またあなたの番になる (${s1.st.trim()})`);
+    ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `AI が応えて、またあなたの番になる (${s1.st.trim()})`);
     const t2 = await phone.evaluate(turnOf);
-    ok(t2.me && !t2.ai, 'AI が指したあと、光る札があなたに戻る');
+    ok(t2.me && !t2.ai, 'AI が指したあと、「手番」があなたに戻る');
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
-    ok(labels.join(',') === 'まった,ヒント,棋譜,投了', `下のボタンは「まった・ヒント・棋譜・投了」(${labels.join('・')})`);
+    ok(labels.join(',') === 'まった,棋譜,投了', `下のボタンは「まった・棋譜・投了」(ヒントは水匠の読みがあるので外した。${labels.join('・')})`);
     // 盤と駒は使う人がくれた絵 (board.jpg / piece.png)。読めなければ盤が真っ黒・駒が字だけになるので、無ければ落とす
     const imgs = await phone.evaluate(async () => { const ok = async (u) => { const i = new Image(); i.src = u; try { await i.decode(); return i.naturalWidth; } catch (e) { return 0; } }; return { b: await ok('board.jpg'), p: await ok('piece.png'), bg: getComputedStyle(document.getElementById('boardWrap')).backgroundImage }; });
     ok(imgs.b === 780 && imgs.p > 0 && /board\.jpg/.test(imgs.bg), `盤と駒の絵が読める (盤 ${imgs.b}px・駒 ${imgs.p}px)`);
@@ -199,9 +198,24 @@ async function run() {
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
     const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
     ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    // 終わったら棋譜を保存するか聞く → 保存すると「保存した棋譜」に入り、開くと棋譜が出る・消せる
+    const asks = await phone.evaluate(() => /保存しますか/.test(document.getElementById('saveQ').textContent) && !document.getElementById('bSave').disabled);
+    await phone.locator('#bSave').tap();
+    const saved = await phone.evaluate(() => { const a = JSON.parse(localStorage.getItem('onishogi_kifs') || '[]'); return { n: a.length, kif: a[0] && /投了/.test(a[0].kif), dis: document.getElementById('bSave').disabled }; });
+    ok(asks && saved.n === 1 && saved.kif && saved.dis, `終わると棋譜を保存するか聞き、保存できる (${saved.n} 局・2 度は押せない ${saved.dis})`);
     await phone.locator('#bEndClose').tap();
     await phone.locator('#bResign').tap();
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), '終わったあと「もう一局」を押すと、はじめの札が出る');
+    await phone.locator('#bRecs').tap();
+    const rows = await phone.locator('#recList .rec').count();
+    await phone.locator('#recList .recopen').first().tap();
+    const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value));
+    await phone.locator('#bKifClose').tap();
+    phone.once('dialog', (d) => d.accept());
+    await phone.locator('#recList .recdel').first().tap();
+    const left = await phone.evaluate(() => ({ rows: document.querySelectorAll('#recList .rec').length, n: JSON.parse(localStorage.getItem('onishogi_kifs') || '[]').length }));
+    ok(rows === 1 && opened && left.rows === 0 && left.n === 0, `「保存した棋譜」に並び、押すと棋譜が開き、消せる (並び ${rows}・開く ${opened}・消したあと ${left.n})`);
+    await phone.locator('#bRecClose').tap();
     // やねうら王: GitHub Pages は COOP/COEP を付けられないので、sw.js が付けて 1 回だけ読み込み直す。そのあと やねうら王 が指す
     {
       const yctx = await browser.newContext({ viewport: { width: 430, height: 932 } });
@@ -216,7 +230,7 @@ async function run() {
       const r = document.getElementById('bResign').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
       document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
-      await yp.click('#segSide button[data-v="1"]'); await yp.click('#segEng button[data-v="0"]');
+      await yp.click('#segSide button[data-v="1"]');
       await yp.click('#bStart');
       const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /水匠 読み/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
       const info = await yp.textContent('#info');
