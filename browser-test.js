@@ -130,21 +130,44 @@ async function run() {
     ok(/^#[0-9a-f]{6}$/i.test(bar.theme), `帯の色 (theme-color) が決めてある (${bar.theme})`);
 
     // ------------------------------------------------ ここにアプリごとの確認を足す
-    section('アプリの操作');
-    if (!(await phone.locator('#btnAction').count())) {
-      skip('雛形のボタンが無い (アーティファクトから取り込んだ)。アプリに合わせた確認をここに書く');
-    } else {
-    await phone.locator('#btnAction').tap();
-    await phone.waitForTimeout(120);
-    const after = await phone.evaluate(() => ({
-      count: window.__app.state().count,
-      shown: document.getElementById('result').textContent
-    }));
-    ok(after.count === 1 && after.shown !== '—', `ボタンを押すと結果が出る (${after.shown})`);
-
-    // 押した直後に表示が飛ばないか (CSS アニメーションの上書き事故よけ)
-    const jump = await measureJump(phone, '#result', 'document.getElementById("btnAction").click()');
-    ok(jump < 12, `押した直後に表示が飛ばない (最大ずれ ${jump}px)`);
+    section('アプリの操作 (鬼しょうぎ)');
+    // はじめは「対局はじめ」の札が出ている
+    ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), 'はじめに「対局はじめ」の札が出る');
+    // 先手・内蔵AI・強い (1 秒) で始める
+    await phone.locator('#segSide button[data-v="0"]').tap();
+    await phone.locator('#segLv button[data-v="0"]').tap();
+    await phone.locator('#segEng button[data-v="1"]').tap();
+    await phone.locator('#bStart').tap();
+    await phone.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
+    // ▲7六歩: 7 筋 7 段の歩 (盤の 7 段目・左から 3 つめ) → 6 段目へ。指で触って指す
+    const cellAt = (r, c) => `#board .cell[data-i="${r * 9 + c}"]`;
+    await phone.locator(cellAt(6, 2)).tap();
+    const dests = await phone.locator('#board .cell.dest').count();
+    await phone.locator(cellAt(5, 2)).tap();
+    await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 20000 });
+    const s1 = await phone.evaluate(() => ({ st: document.getElementById('status').textContent, pawn: (document.querySelector('#board .cell[data-i="47"] .koma') || {}).textContent }));
+    ok(dests === 1 && s1.pawn === '歩', `歩に触ると行き先が 1 つ出て、指すと 7 筋の歩が 1 つ進む (${s1.pawn})`);
+    ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `鬼AI (内蔵AI) が応えて、またあなたの番になる (${s1.st.trim()})`);
+    // やねうら王: GitHub Pages は COOP/COEP を付けられないので、sw.js が付けて 1 回だけ読み込み直す。そのあと やねうら王 が指す
+    {
+      const yctx = await browser.newContext({ viewport: { width: 430, height: 932 } });
+      const yp = await yctx.newPage();
+      yp.on('pageerror', (e) => errors.push('やねうら王: ' + e.message));
+      await yp.goto(URL, { waitUntil: 'load' });
+      await yp.waitForFunction(() => window.crossOriginIsolated, null, { timeout: 15000 }).catch(() => {});
+      const iso = await yp.evaluate(() => window.crossOriginIsolated && typeof SharedArrayBuffer === 'function');
+      ok(iso, 'サービスワーカーのおかげで、やねうら王に要るしくみ (SharedArrayBuffer) が使える');
+      // 画面に収まる (対象の iPhone 16 Plus 430x932 で): 安全域 (上 59・下 34) を足しても、いちばん下のボタンが画面の中
+      const fitSafe = await yp.evaluate(() => { document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
+      const r = document.getElementById('bMenu').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
+      document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
+      ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
+      await yp.click('#segSide button[data-v="1"]'); await yp.click('#segLv button[data-v="0"]'); await yp.click('#segEng button[data-v="0"]');
+      await yp.click('#bStart');
+      const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /やねうら王/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      const info = await yp.textContent('#info');
+      ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${info.trim()})`);
+      await yctx.close();
     }
 
     // ------------------------------------------------ 明るい画面・暗い画面

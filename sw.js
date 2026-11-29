@@ -1,0 +1,44 @@
+/* sw.js — 2 つの役目
+ * 1. やねうら王 (wasm・いくつもの糸で考える) は SharedArrayBuffer を使う。それには、ページに
+ *    「よその物を読み込まない」しるし (COOP/COEP) が要る。GitHub Pages はこのしるしを付けられないので、
+ *    ここで返す物すべてに付ける (付けたあと 1 回だけ読み込み直す作りは app.js のいちばん下)
+ * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
+ *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
+ * 中身を変えたら VERSION を上げる */
+const VERSION = 'v1';
+const CACHE = 'onishogi-' + VERSION;
+const CORE = ['./', './index.html', './styles.css', './core.js', './app.js', './worker.js', './manifest.json', './icon.svg', './apple-touch-icon.png', './icon-192.png'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('onishogi-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// しるしを付けた写しを作る (中身はそのまま)
+function isolate(res) {
+  if (!res || res.status === 0 || res.type === 'opaque') return res;
+  const h = new Headers(res.headers);
+  h.set('Cross-Origin-Opener-Policy', 'same-origin');
+  h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+      return isolate(res);
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await caches.match('./index.html') : null);
+      if (hit) return isolate(hit);
+      throw err;
+    }
+  })());
+});

@@ -1,45 +1,384 @@
-/*!
- * app.js — 画面まわり。操作と描画はここに書く。
- */
-(function () {
-  'use strict';
+(function(){
+"use strict";
+var S=Shogi;
+var NAME=["","歩","香","桂","銀","金","角","飛","玉","と","杏","圭","全","","馬","龍"];
+var KIFN=["","歩","香","桂","銀","金","角","飛","玉","と","成香","成桂","成銀","","馬","龍"];
+var ZEN="０１２３４５６７８９",KAN="〇一二三四五六七八九";
+var USIR="abcdefghi",USIP=" PLNSGBR";
+var LV_MS=[1000,3000,8000];
+var st={player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
+var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
+var $=function(id){return document.getElementById(id);};
+var boardEl=$("board"),cells=[];
 
-  const C = window.Core;
+// ---------- sound ----------
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function pachi(strong){
+  var a=ac();if(!a)return;var t=a.currentTime;
+  var len=0.09,buf=a.createBuffer(1,a.sampleRate*len|0,a.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<d.length;i++){var k=i/d.length;d[i]=(Math.random()*2-1)*Math.pow(1-k,6);}
+  var src=a.createBufferSource();src.buffer=buf;
+  var bp=a.createBiquadFilter();bp.type="bandpass";bp.frequency.value=strong?1800:2400;bp.Q.value=1.4;
+  var g=a.createGain();g.gain.value=strong?1.0:0.7;
+  src.connect(bp);bp.connect(g);g.connect(a.destination);src.start(t);
+  var o=a.createOscillator(),og=a.createGain();o.type="sine";o.frequency.setValueAtTime(strong?190:240,t);o.frequency.exponentialRampToValueAtTime(90,t+0.08);
+  og.gain.setValueAtTime(strong?0.5:0.3,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.1);o.connect(og);og.connect(a.destination);o.start(t);o.stop(t+0.12);
+}
+function gong(win){
+  var a=ac();if(!a)return;var t=a.currentTime;
+  var fs=win?[523,659,784]:[220,207];
+  fs.forEach(function(f,i){var o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t+i*0.18);g.gain.exponentialRampToValueAtTime(0.25,t+i*0.18+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.18+0.9);
+    o.connect(g);g.connect(a.destination);o.start(t+i*0.18);o.stop(t+i*0.18+1);});
+}
 
-  const els = {
-    result: document.getElementById('result'),
-    btnAction: document.getElementById('btnAction')
-  };
+// ---------- helpers ----------
+function mFrom(m){return m&255;}function mTo(m){return (m>>8)&255;}function mPro(m){return (m>>16)&1;}function mDrop(m){return (m>>17)&15;}
+function fileOf(s){return 9-S.COL[s];}function rankOf(s){return S.ROW[s]+1;}
+function usi(m){var t=mTo(m),ts=fileOf(t)+USIR[S.ROW[t]];
+  if(mDrop(m))return USIP[mDrop(m)]+"*"+ts;var f=mFrom(m);return fileOf(f)+USIR[S.ROW[f]]+ts+(mPro(m)?"+":"");}
+function canPromoteMove(m){
+  if(mDrop(m))return false;var p=S.board[mFrom(m)],t=p&15;if([1,2,3,4,6,7].indexOf(t)<0)return false;
+  var c=p>16?1:0,r=S.ROW[mTo(m)],rf=S.ROW[mFrom(m)];return c===0?(r<=2||rf<=2):(r>=6||rf>=6);}
+function kifMove(m){
+  var to=mTo(m),prev=st.moves.length?mTo(st.moves[st.moves.length-1]):-1;
+  var dest=(to===prev)?"同　":ZEN[fileOf(to)]+KAN[rankOf(to)];
+  if(mDrop(m))return dest+KIFN[mDrop(m)]+"打";
+  var f=mFrom(m),p=S.board[f],t=p&15,s=dest+KIFN[t];
+  if(mPro(m))s+="成";else if(canPromoteMove(m))s+="不成";
+  return s+"("+fileOf(f)+rankOf(f)+")";
+}
 
-  const state = {
-    seed: (Math.random() * 4294967296) >>> 0,
-    count: 0,
-    last: null
-  };
+// ---------- opening book (USI) ----------
+var LINES=[{"n": "矢倉", "m": "7g7f 8c8d 6g6f 3c3d 6i7h 6a5b 5g5f 5c5d 3i4h 4a3b 4i5h 7a6b 7i6h 4c4d 5h6g 6b5c 6h7g 3a4b 2g2f 4b3c 5i6i 5a4a"}, {"n": "矢倉", "m": "7g7f 8c8d 7i6h 3c3d 6g6f 7a6b 5g5f 5c5d 3i4h 3a4b 4i5h 4a3b 6i7h 5a4a 5h6g 6a5b 6h7g 4b3c 5i6i 4c4d 2g2f 6b5c"}, {"n": "矢倉", "m": "7g7f 8c8d 7i6h 3c3d 6h7g 7a6b 2g2f 5c5d 3i4h 6b5c 6i7h 4a3b 5i6i 5a4a 2f2e 2b3c"}, {"n": "角換わり", "m": "7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a2b 3i3h 7a7b 4g4f 6c6d 3h4g 7b6c 5i6h 6a5b 2f2e 2b3c"}, {"n": "角換わり", "m": "2g2f 8c8d 7g7f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a2b 3i3h 7a7b 4g4f 6c6d 3h4g 7b6c 5i6h 6a5b 2f2e 2b3c"}, {"n": "角換わり", "m": "2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b 3i3h 7a7b 4g4f 6c6d 3h4g 7b6c 5i6h 6a5b"}, {"n": "角換わり", "m": "2g2f 8c8d 7g7f 3c3d 8h2b+ 3a2b 7i8h 2b3c 3i3h 7a7b 4g4f 6a5b 3h4g 4a4b"}, {"n": "横歩取り", "m": "7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f 8f8d 3f2f 3a2b P*8g 5a5b"}, {"n": "横歩取り", "m": "2g2f 8c8d 2f2e 8d8e 7g7f 3c3d 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f 8f8d 3f2f 3a2b P*8g 5a5b"}, {"n": "相掛かり", "m": "2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d P*2c 2d2f 8e8f 8g8f 8b8f P*8g 8f8d 7g7f 3c3d"}, {"n": "相掛かり", "m": "2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d P*2c 2d2f 7a7b 3i3h 8e8f 8g8f 8b8f P*8g 8f8d"}, {"n": "対振り飛車", "m": "7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 8b4b 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 4i5h 7a7b 3g3f 3a3b 1g1f 1c1d"}, {"n": "対振り飛車", "m": "2g2f 3c3d 7g7f 4c4d 3i4h 8b4b 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 4i5h 7a7b 2f2e 2b3c 3g3f 3a3b"}, {"n": "対振り飛車", "m": "7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 8b3b 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 4i5h 7a7b 3g3f 4a5b"}, {"n": "対振り飛車", "m": "7g7f 3c3d 2g2f 5c5d 2f2e 8b5b 5i6h 5a6b 6h7h 6b7b 4i5h 7b8b 3i4h 7a7b 5g5f 5d5e"}, {"n": "対振り飛車", "m": "2g2f 3c3d 7g7f 5c5d 2f2e 8b5b 5i6h 5a6b 6h7h 6b7b 4i5h 7b8b 3i4h 7a7b"}, {"n": "対振り飛車", "m": "7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 8b2b 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 4i5h 7a7b"}, {"n": "振り飛車", "m": "7g7f 8c8d 2h6h 3c3d 5i4h 6a5b 4h3h 5a4b 3h2h 4b3b 3i3h 7a6b 1g1f 1c1d 4g4f 6c6d"}, {"n": "振り飛車", "m": "7g7f 3c3d 6g6f 8c8d 2h6h 6a5b 5i4h 5a4b 4h3h 4b3b 3h2h 7a6b 3i3h 1c1d 1g1f 6c6d"}, {"n": "振り飛車", "m": "7g7f 8c8d 2h7h 3c3d 5i4h 7a6b 4h3h 5a4b 3h2h 4b3b 3i3h 6a5b 6g6f 6c6d"}, {"n": "振り飛車", "m": "5g5f 8c8d 2h5h 3c3d 5i4h 7a6b 4h3h 5a4b 3h2h 4b3b 3i3h 6a5b 7g7f 8d8e 8h7g 6c6d"}, {"n": "振り飛車", "m": "5g5f 3c3d 2h5h 8c8d 7g7f 8d8e 8h7g 7a6b 5i4h 5a4b 4h3h 4b3b 3h2h 6a5b"}, {"n": "", "m": "6g6f 8c8d 6i7h 3c3d 7g7f 7a6b 2g2f 5c5d 3i4h 6b5c"}, {"n": "", "m": "1g1f 8c8d 7g7f 3c3d 2g2f 8d8e"}, {"n": "", "m": "9g9f 8c8d 7g7f 3c3d 2g2f 8d8e"}, {"n": "", "m": "3g3f 8c8d 7g7f 3c3d 2g2f 8d8e"}, {"n": "", "m": "4g4f 8c8d 7g7f 3c3d 2g2f 8d8e"}, {"n": "", "m": "5g5f 3c3d 7g7f 8c8d 2g2f 8d8e"}, {"n": "", "m": "7g7f 3c3d 6g6f 8c8d 7i6h 6a5b 5g5f 5c5d 3i4h 4a3b"}, {"n": "", "m": "7g7f 5c5d 2g2f 8b5b 5i6h 5a6b 6h7h 6b7b"}];
+var BOOK={};
+function buildBook(){
+  LINES.forEach(function(line){
+    S.reset();var ms=line.m.split(" ");
+    for(var i=0;i<ms.length;i++){
+      var L=S.legalMoves(true),m=0;for(var j=0;j<L.length;j++)if(usi(L[j])===ms[i]){m=L[j];break;}
+      if(!m){if(window.console)console.warn("book err",line.m,ms[i]);break;}
+      if(line.n||i%2===1){var k=S.hash();(BOOK[k]=BOOK[k]||[]).push({m:m,n:line.n});}
+      S.play(m);
+    }
+  });
+  S.reset();
+}
+function bookMove(){
+  if(st.moves.length>30)return null;
+  var c=BOOK[S.hash()];if(!c)return null;
+  var pick=c[Math.floor(Math.random()*c.length)];
+  var L=S.legalMoves(true);return L.indexOf(pick.m)>=0?pick:null;
+}
 
-  function render() {
-    els.result.textContent = state.last === null ? '—' : String(state.last);
+// ---------- worker ----------
+var worker=null,wcb=null,useWorker=true;
+function makeWorker(){
+  try{
+    // アーティファクトでは <script id="eng"> の字面から作っていた。分けたので worker.js (core.js を読む) から作る
+    worker=new Worker("worker.js");
+    worker.onmessage=function(e){var cb=wcb;wcb=null;if(cb)cb(e.data);};
+    worker.onerror=function(){useWorker=false;worker=null;if(wcb){var cb=wcb;wcb=null;runLocal(cb.req,cb);} };
+  }catch(e){useWorker=false;worker=null;}
+}
+var reqId=0;
+function runLocal(req,cb){setTimeout(function(){var r=S.think(req.time);cb({id:req.id,r:r});},30);}
+function askEngine(time,cb){
+  if(st.eng===0&&YO.mod){++reqId;yoThink(time,cb);return;}
+  var req={id:++reqId,moves:st.moves.slice(),time:time};
+  var handler=function(d){if(d.id!==reqId)return;cb(d.r);};handler.req=req;
+  if(useWorker){if(!worker)makeWorker();}
+  if(useWorker&&worker){wcb=handler;worker.postMessage(req);}else runLocal(req,handler);
+}
+function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;if(YO.mod&&YO.searching>0)yoSend("stop");}
+
+// ---------- YaneuraOu (USI) ----------
+var YO={mod:null,loading:null,waiters:[],info:null,searching:0,failed:false};
+function yoUsable(){return !YO.failed&&!!window.crossOriginIsolated&&typeof SharedArrayBuffer!=="undefined"&&typeof WebAssembly==="object";}
+function yoSend(c){YO.mod.postMessage(c);}
+function yoWait(tok){return new Promise(function(res){YO.waiters.push({tok:tok,res:res});});}
+function yoLine(l){
+  if(l.indexOf("info ")===0&&l.indexOf(" score ")>0){
+    var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
+    if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2]};
   }
-
-  function action() {
-    // 同じ seed からは同じ並びが出る。state.count 回目の結果を出す。
-    const rng = C.mulberry32(state.seed + state.count);
-    state.count++;
-    state.last = C.roll(rng);
-    render();
-  }
-
-  function main() {
-    els.btnAction.addEventListener('click', action);
-    render();
-
-    // 自動テストから中身をのぞくための入口
-    window.__app = {
-      state: function () { return state; },
-      action: action,
-      render: render
+  for(var i=0;i<YO.waiters.length;i++){if(l.indexOf(YO.waiters[i].tok)===0){var w=YO.waiters.splice(i,1)[0];w.res(l);break;}}
+}
+function yoLoad(){
+  if(YO.mod)return Promise.resolve();
+  if(YO.loading)return YO.loading;
+  YO.loading=new Promise(function(res,rej){
+    var tm=setTimeout(function(){rej(new Error("timeout"));},45000);
+    var sc=document.createElement("script");sc.src="yaneuraou.k-p.js";
+    sc.onerror=function(){clearTimeout(tm);rej(new Error("no engine file"));};
+    sc.onload=function(){
+      try{
+        window.YaneuraOu_K_P({locateFile:function(p){return p;}}).then(function(m){
+          YO.mod=m;m.addMessageListener(yoLine);
+          var w=yoWait("usiok");yoSend("usi");return w;
+        }).then(function(){
+          var th=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
+          yoSend("setoption name Threads value "+th);
+          yoSend("setoption name USI_Hash value 64");
+          yoSend("setoption name NetworkDelay value 0");
+          yoSend("setoption name NetworkDelay2 value 0");
+          var w=yoWait("readyok");yoSend("isready");return w;
+        }).then(function(){clearTimeout(tm);res();},function(e){clearTimeout(tm);rej(e);});
+      }catch(e){clearTimeout(tm);rej(e);}
     };
-  }
+    document.head.appendChild(sc);
+  });
+  YO.loading.catch(function(){YO.failed=true;YO.loading=null;});
+  return YO.loading;
+}
+function moveFromUsi(u){var L=S.legalMoves(true);for(var i=0;i<L.length;i++)if(usi(L[i])===u)return L[i];return 0;}
+function yoThink(time,cb){
+  var id=reqId,pos="position startpos"+(st.moves.length?" moves "+st.moves.map(usi).join(" "):"");
+  YO.info=null;YO.searching++;
+  var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+time);
+  w.then(function(l){
+    YO.searching--;if(id!==reqId)return;
+    var b=l.split(/\s+/)[1],inf=YO.info||{depth:0,kind:"cp",v:0},r={depth:inf.depth,score:inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v)};
+    if(inf.kind==="mate")r.mate=inf.v>0?inf.v:0;
+    if(b==="resign"){r.move=0;r.resign=true;}
+    else if(b==="win"){r.move=0;r.win=true;}
+    else{r.move=moveFromUsi(b);if(!r.move){r.resign=true;}}
+    cb(r);
+  });
+}
+function engineName(){return st.eng===0?"やねうら王":"内蔵AI";}
 
-  main();
+// ---------- board build ----------
+function flip(){return st.player===1;}
+function build(){
+  boardEl.innerHTML="";cells=[];
+  for(var i=0;i<81;i++){var d=document.createElement("div");d.className="cell";d.dataset.i=i;boardEl.appendChild(d);cells.push(d);}
+  [[3,3],[3,6],[6,3],[6,6]].forEach(function(p){var s=document.createElement("div");s.className="star";s.style.left=(p[0]/9*100)+"%";s.style.top=(p[1]/9*100)+"%";boardEl.appendChild(s);});
+  var fh="",rh="";for(var i=0;i<9;i++){fh+="<div>"+ZEN[flip()?i+1:9-i]+"</div>";rh+="<div>"+KAN[flip()?9-i:i+1]+"</div>";}
+  $("files").innerHTML=fh;$("ranks").innerHTML=rh;
+  var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");
+}
+function cellSq(i){var r=Math.floor(i/9),c=i%9;if(flip()){r=8-r;c=8-c;}return S.SQ(r,c);}
+function sqCell(s){var r=S.ROW[s],c=S.COL[s];if(flip()){r=8-r;c=8-c;}return r*9+c;}
+function komaHTML(p,mine){
+  var t=p&15,nm=NAME[t];if(t===8)nm=(p>16?1:0)===st.player?"玉":"王";
+  var cls="koma"+(mine?"":" up")+(t>8?" pro":"");
+  return '<div class="'+cls+'"><span>'+nm+'</span></div>';
+}
+function render(movedSq){
+  var last=st.moves.length?st.moves[st.moves.length-1]:0;
+  for(var i=0;i<81;i++){
+    var s=cellSq(i),p=S.board[s],c=cells[i],cl="cell";
+    if(last&&mTo(last)===s)cl+=" last";
+    if(last&&!mDrop(last)&&mFrom(last)===s)cl+=" from";
+    if(sel&&sel.sq===s)cl+=" sel";
+    if(hintM&&(mTo(hintM)===s||(!mDrop(hintM)&&mFrom(hintM)===s)))cl+=" hint";
+    if(dests.indexOf(s)>=0){cl+=" dest";if(p)cl+=" cap";}
+    if(movedSq===s)cl+=" moved";
+    c.className=cl;
+    c.innerHTML=p?komaHTML(p,(p>16?1:0)===st.player):"";
+  }
+  renderHand($("handBot"),st.player,true);renderHand($("handTop"),st.player^1,false);
+  $("youSide").textContent=st.player?"後手 △":"先手 ▲";$("aiSide").textContent=sideLabel(st.player^1);
+  $("bUndo").disabled=st.moves.length===0;
+}
+function renderHand(el,c,mine){
+  var h=S.hand[c],html="";
+  for(var t=7;t>=1;t--){if(!h[t])continue;
+    var s=mine&&sel&&sel.drop===t?" sel":"";
+    html+='<div class="hk'+s+'" data-t="'+t+'">'+komaHTML(t+(c?16:0),mine)+(h[t]>1?'<div class="cnt">'+h[t]+'</div>':'')+'</div>';}
+  el.innerHTML=html;
+}
+function sideLabel(c){return (c?"後手 △":"先手 ▲")+" ・ "+engineName();}
+function setStatus(html){$("status").innerHTML=html;}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
+function showOute(){var e=$("oute");e.classList.add("on");setTimeout(function(){e.classList.remove("on");},800);}
+
+// ---------- game flow ----------
+function save(){try{localStorage.setItem("onishogi",JSON.stringify({player:st.player,level:st.level,eng:st.eng,moves:st.moves,kif:st.kif,over:st.over}));}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");}catch(e){return null;}}
+function myTurn(){return !st.over&&S.side===st.player;}
+function newGame(player,level,eng){
+  cancelEngine();S.reset();st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";
+  build();afterMove(0,true);
+}
+function resume(g){
+  cancelEngine();S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  sel=null;dests=[];hintM=0;
+  for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
+  if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;build();afterMove(0,true);
+}
+function doMove(m){
+  st.kif.push(kifMove(m));S.play(m);st.moves.push(m);
+  sel=null;dests=[];hintM=0;
+  pachi(!mDrop(m));
+  afterMove(mTo(m));
+}
+function afterMove(movedSq,quiet){
+  legal=S.legalMoves(true);
+  if(!st.over){
+    if(legal.length===0)st.over={winner:S.side^1,reason:"詰み"};
+    else{var rs=S.repetitionStatus();
+      if(rs){if(rs.draw)st.over={winner:-1,reason:"千日手"};else st.over={winner:rs.loser^1,reason:"連続王手の千日手"};}}
+  }
+  render(movedSq);
+  if(!quiet&&!st.over&&S.inCheck())showOute();
+  save();
+  var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
+  if(st.over){setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
+  if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+"あなたの番です");}
+  else aiTurn(lastTxt);
+}
+function aiTurn(lastTxt){
+  st.busy=true;
+  setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+'鬼AIが考え中 <span class="think"><i></i><i></i><i></i></span>');
+  if(st.eng===0&&!YO.mod){
+    setStatus('鬼AI(やねうら王)を起こしています <span class="think"><i></i><i></i><i></i></span>');
+    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末ではやねうら王が使えないため、内蔵AIで指します");$("aiSide").textContent=sideLabel(1);aiTurn(lastTxt);});
+    return;
+  }
+  var bm=st.eng===1?bookMove():null;
+  if(bm){setTimeout(function(){if(st.busy&&!myTurn()&&!st.over){st.busy=false;$("info").textContent=bm.n?"定跡("+bm.n+")":"定跡";doMove(bm.m);}},700);return;}
+  var t0=Date.now();
+  askEngine(LV_MS[st.level],function(r){
+    var wait=Math.max(0,500-(Date.now()-t0));
+    setTimeout(function(){
+      st.busy=false;if(st.over||myTurn())return;
+      if(r.win){st.over={winner:st.player^1,reason:"入玉宣言"};afterMove(0);return;}
+      if(!r.move&&r.resign){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
+      if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(0);return;}
+      lastResult=r;showInfo(r);
+      if(st.eng===0&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
+      if(st.eng===1&&r.score<-9000&&st.moves.length>40){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
+      if(r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
+      doMove(r.move);
+    },wait);
+  });
+}
+function showInfo(r){
+  if(r.mate)$("info").textContent="鬼AI「"+r.mate+"手で詰みが見えた」";
+  else if(st.eng===0){var s0=-r.score;$("info").textContent="やねうら王 読み "+r.depth+"手 ・ 評価 "+(s0>0?"+":"")+s0+"(あなたから見て)";}
+  else if(r.score>=29000)$("info").textContent="鬼AI「詰みが見えた」";
+  else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s+"(あなたから見て)";}
+}
+function showEnd(){
+  var o=st.over,w=o.winner;
+  $("endT").textContent=w===-1?"引き分け":w===st.player?"勝ち!":"負け…";
+  $("endT").style.color=w===st.player?"#c8372d":"#2a2018";
+  $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ 鬼AIに勝ちました":" ・ 鬼AIの勝ち");
+  $("endOv").classList.add("on");gong(w===st.player);
+}
+
+// ---------- input ----------
+function movesFrom(s){return legal.filter(function(m){return !mDrop(m)&&mFrom(m)===s;});}
+function movesDrop(t){return legal.filter(function(m){return mDrop(m)===t;});}
+function clearSel(){sel=null;dests=[];render();}
+boardEl.addEventListener("click",function(e){
+  ac();var c=e.target.closest(".cell");if(!c||!myTurn()||st.busy)return;
+  var s=cellSq(+c.dataset.i),p=S.board[s],mine=p&&(p>16?1:0)===st.player;
+  if(sel&&dests.indexOf(s)>=0){
+    var cand=(sel.drop?movesDrop(sel.drop):movesFrom(sel.sq)).filter(function(m){return mTo(m)===s;});
+    if(cand.length===1){doMove(cand[0]);}
+    else askPromote(cand);
+    return;
+  }
+  if(mine){
+    if(sel&&sel.sq===s){clearSel();return;}
+    var ms=movesFrom(s);sel={sq:s};dests=ms.map(mTo);hintM=0;render();return;
+  }
+  clearSel();
+});
+function handTap(e){
+  ac();var h=e.target.closest(".hk");if(!h||!myTurn()||st.busy)return;
+  var t=+h.dataset.t;if(sel&&sel.drop===t){clearSel();return;}
+  sel={drop:t};dests=movesDrop(t).map(mTo);hintM=0;render();
+}
+$("handBot").addEventListener("click",handTap);
+function askPromote(cand){
+  var pro=cand.filter(mPro)[0],non=cand.filter(function(m){return !mPro(m);})[0];
+  var p=S.board[mFrom(pro)];
+  $("proCard").innerHTML='<button id="pY">'+komaHTML(p+8,true)+'<small>成る</small></button><button id="pN">'+komaHTML(p,true)+'<small>成らない</small></button>';
+  $("proOv").classList.add("on");
+  $("pY").onclick=function(){$("proOv").classList.remove("on");doMove(pro);};
+  $("pN").onclick=function(){$("proOv").classList.remove("on");doMove(non);};
+}
+$("proOv").addEventListener("click",function(e){if(e.target===this){this.classList.remove("on");clearSel();}});
+
+// ---------- buttons ----------
+$("bUndo").onclick=function(){
+  if(!st.moves.length)return;
+  cancelEngine();st.busy=false;
+  if(st.over){st.over=null;if(st.kif[st.kif.length-1]==="投了")st.kif.pop();}
+  var n=0;
+  do{S.undo();st.moves.pop();st.kif.pop();n++;}while(st.moves.length&&S.side!==st.player);
+  if(S.side!==st.player&&st.moves.length===0){ /* AI is sente: let AI move again */ }
+  sel=null;dests=[];hintM=0;$("info").textContent="";
+  afterMove(0,true);
+};
+$("bHint").onclick=function(){
+  if(!myTurn()||st.busy)return;
+  st.busy=true;setStatus('ヒントを考え中 <span class="think"><i></i><i></i><i></i></span>');
+  askEngine(1500,function(r){st.busy=false;if(!myTurn())return;hintM=r.move;sel=null;dests=[];render();
+    setStatus("ヒント:<b>"+kifMove(r.move).replace(/\(.*\)/,"")+"</b>");});
+};
+function kifText(){
+  var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
+  var out="# ---- 鬼しょうぎ 棋譜ファイル ----\n開始日時："+d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+"\n手合割：平手\n先手："+(st.player?"鬼AI("+engineName()+")":"あなた")+"\n後手："+(st.player?"あなた":"鬼AI("+engineName()+")")+"\n手数----指手---------消費時間--\n";
+  st.kif.forEach(function(k,i){out+=("   "+(i+1)).slice(-4)+" "+k+"   ( 0:00/00:00:00)\n";});
+  if(st.over){
+    var w=st.over.winner;
+    if(w===-1)out+="まで"+st.moves.length+"手で千日手\n";
+    else{if(st.over.reason==="詰み")out+="まで"+st.moves.length+"手で"+(w===0?"先手":"後手")+"の勝ち\n";
+      else out+="まで"+st.moves.length+"手で"+(w===0?"先手":"後手")+"の勝ち\n";}
+  }
+  return out;
+}
+function openKif(){$("kifText").value=kifText();$("kifOv").classList.add("on");}
+$("bKif").onclick=openKif;$("bEndKif").onclick=function(){$("endOv").classList.remove("on");openKif();};
+$("bKifClose").onclick=function(){$("kifOv").classList.remove("on");};
+$("bCopy").onclick=function(){
+  var t=$("kifText").value;
+  var ok=function(){toast("コピーしました");};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fallback);else fallback();
+  function fallback(){var a=$("kifText");a.removeAttribute("readonly");a.select();try{document.execCommand("copy");ok();}catch(e){toast("コピーできませんでした");}a.setAttribute("readonly","");}
+};
+$("bEndClose").onclick=function(){$("endOv").classList.remove("on");};
+$("bAgain").onclick=function(){$("endOv").classList.remove("on");openStart();};
+$("bMenu").onclick=function(){openStart();};
+
+var pick={side:0,lv:1,eng:0};
+function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pick[key]=+b.dataset.v;mark();});
+  function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===pick[key]);});}mark();seg[id]=mark;}
+seg("segSide","side");seg("segLv","lv");seg("segEng","eng");
+function openStart(){
+  var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
+  var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?"対局にもどる":"つづきから";
+  if(!yoUsable()){pick.eng=1;$("engNote").textContent="この端末ではやねうら王が使えないため、内蔵AIになります";}else $("engNote").textContent="";
+  seg.segSide();seg.segLv();seg.segEng();$("startOv").classList.add("on");
+}
+$("bStart").onclick=function(){ac();var side=pick.side===2?(Math.random()<.5?0:1):pick.side;
+  try{localStorage.setItem("onishogi_pref",JSON.stringify(pick));}catch(e){}
+  $("startOv").classList.remove("on");var eng=pick.eng===0&&yoUsable()?0:1;
+  if(eng===0)yoLoad().catch(function(){});
+  newGame(side,pick.lv,eng);
+  toast(side===0?"あなたは先手です":"あなたは後手です");};
+$("bResume").onclick=function(){ac();$("startOv").classList.remove("on");if(st.moves.length&&!st.over)return;var g=load();if(g)resume(g);};
+
+window.addEventListener("resize",function(){var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");});
+
+// init
+try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;pick.lv=pf.lv;if(pf.eng!=null)pick.eng=pf.eng;}}catch(e){}
+buildBook();S.reset();build();render();setStatus("");
+openStart();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  navigator.serviceWorker.register("sw.js").then(function(reg){
+    if(window.crossOriginIsolated)return;
+    var reload=function(){try{if(sessionStorage.getItem("coiReload"))return;sessionStorage.setItem("coiReload","1");}catch(e){return;}location.reload();};
+    if(navigator.serviceWorker.controller)reload();
+    else navigator.serviceWorker.addEventListener("controllerchange",reload);
+  }).catch(function(){});
+}
+if(window.crossOriginIsolated){try{sessionStorage.removeItem("coiReload");}catch(e){}}
 })();
