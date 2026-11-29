@@ -8,6 +8,48 @@ var USIR="abcdefghi",USIP=" PLNSGBR";
 var AI_MS=3000; // 考える時間。強さはエンジンで選ぶ (前は 1・3・8 秒を選べたが、エンジンの選択と意味がかぶった)
 var st={player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
 var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
+// 研究用の説明 (使う人に頼まれた): AI が読んだ評価と読み筋から、あなたの手の良し悪し・AI の予想手・読み筋を出す
+var study={prev:null,expect:null,expectText:"",grade:"",read:""};
+function studyReset(){study={prev:null,expect:null,expectText:"",grade:"",read:""};renderStudy(null);}
+// 手を「▲7六歩」の形にする (いまの局面から順に指して、あとで戻す)
+function pvText(list,max){
+  var out=[],played=0,prev=st.moves.length?mTo(st.moves[st.moves.length-1]):-1;
+  for(var i=0;i<list.length&&i<(max||99);i++){var m=moveFromUsi(list[i]);if(!m)break;
+    var to=mTo(m),mk=S.side===0?"▲":"△",d=to===prev?"同":ZEN[fileOf(to)]+KAN[rankOf(to)],t;
+    if(mDrop(m))t=KIFN[mDrop(m)]+"打";else{t=KIFN[S.board[mFrom(m)]&15]+(mPro(m)?"成":"");}
+    out.push(mk+d+t);S.play(m);played++;prev=to;}
+  while(played--)S.undo();
+  return out;
+}
+// 評価の下がり幅で、あなたの手を分ける (AI の予想手と同じなら「予想どおり」)
+function gradeOf(loss){return loss<=60?["好手","g"]:loss<=180?["まずまず","n"]:loss<=450?["疑問手","q"]:loss<=1100?["悪手","b"]:["大悪手","bb"];}
+function formOf(v){var a=Math.abs(v),w=v>=0?"あなた":aiName();return a<200?"互角":(a<600?w+"がやや有利":a<1200?w+"が有利":a<2500?w+"が優勢":w+"が勝勢");}
+function renderStudy(ev){
+  var el=$("study");if(!el)return;
+  if(ev==null&&!study.grade&&!study.read){el.innerHTML="";el.hidden=true;return;}
+  var h="";
+  if(ev!=null){var pct=Math.round(100/(1+Math.exp(-ev/600)));
+    h+='<div class="st-form"><span>'+formOf(ev)+'</span><i class="st-bar"><b style="width:'+pct+'%"></b></i></div>';}
+  if(study.grade)h+='<div class="st-line">'+study.grade+'</div>';
+  if(study.read)h+='<div class="st-line st-read"><em>'+aiName()+'の読み</em>'+study.read+'</div>';
+  el.innerHTML=h;el.hidden=false;
+}
+function studyBeforeAiMove(r){
+  var big=Math.abs(r.score)>=29000,ev=big?null:-r.score,um=st.moves.length?st.moves[st.moves.length-1]:0;
+  study.grade="";
+  if(um&&study.prev!=null&&ev!=null){
+    var loss=Math.max(0,study.prev-ev),g=gradeOf(loss),ut=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
+    var same=study.expect&&usi(um)===study.expect;
+    study.grade='あなたの <b>'+ut+'</b> は <span class="st-g '+g[1]+'">'+(same?"予想どおり":g[0])+'</span>'+(loss>=1?'<small>(評価 −'+Math.round(loss)+')</small>':'')+
+      (!same&&study.expectText&&loss>60?'<br><small>'+aiName()+'のおすすめは '+study.expectText+'</small>':'');
+  }
+  study.read=r.pv&&r.pv.length?pvText(r.pv,6).join(" "):"";
+  return ev;
+}
+function studyAfterAiMove(r){
+  var big=Math.abs(r.score)>=29000;study.prev=big?null:-r.score;
+  study.expect=r.pv&&r.pv[1]||null;study.expectText=study.expect?(pvText([study.expect],1)[0]||""):"";
+}
 var $=function(id){return document.getElementById(id);};
 var boardEl=$("board"),cells=[];
 
@@ -101,7 +143,8 @@ function yoWait(tok){return new Promise(function(res){YO.waiters.push({tok:tok,r
 function yoLine(l){
   if(l.indexOf("info ")===0&&l.indexOf(" score ")>0){
     var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
-    if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2]};
+    var pv=l.match(/ pv (.+)$/);
+    if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2],pv:pv?pv[1].trim().split(/\s+/):[]};
   }
   for(var i=0;i<YO.waiters.length;i++){if(l.indexOf(YO.waiters[i].tok)===0){var w=YO.waiters.splice(i,1)[0];w.res(l);break;}}
 }
@@ -139,7 +182,7 @@ function yoThink(time,cb){
   var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+time);
   w.then(function(l){
     YO.searching--;if(id!==reqId)return;
-    var b=l.split(/\s+/)[1],inf=YO.info||{depth:0,kind:"cp",v:0},r={depth:inf.depth,score:inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v)};
+    var b=l.split(/\s+/)[1],inf=YO.info||{depth:0,kind:"cp",v:0},r={pv:inf.pv||[],depth:inf.depth,score:inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v)};
     if(inf.kind==="mate")r.mate=inf.v>0?inf.v:0;
     if(b==="resign"){r.move=0;r.resign=true;}
     else if(b==="win"){r.move=0;r.win=true;}
@@ -206,12 +249,12 @@ function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");
 function myTurn(){return !st.over&&S.side===st.player;}
 function newGame(player,level,eng){
   cancelEngine();S.reset();st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
-  sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";
+  sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";studyReset();
   build();afterMove(0,true);
 }
 function resume(g){
   cancelEngine();S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
-  sel=null;dests=[];hintM=0;
+  sel=null;dests=[];hintM=0;studyReset();
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
   if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;build();afterMove(0,true);
 }
@@ -244,7 +287,7 @@ function aiTurn(lastTxt){
     return;
   }
   var bm=st.eng===1?bookMove():null;
-  if(bm){setTimeout(function(){if(st.busy&&!myTurn()&&!st.over){st.busy=false;$("info").textContent=bm.n?"定跡("+bm.n+")":"定跡";doMove(bm.m);}},700);return;}
+  if(bm){setTimeout(function(){if(st.busy&&!myTurn()&&!st.over){st.busy=false;$("info").textContent=bm.n?"定跡("+bm.n+")":"定跡";study.prev=null;study.expect=null;study.grade="";study.read="";renderStudy(null);doMove(bm.m);}},700);return;}
   var t0=Date.now();
   askEngine(AI_MS,function(r){
     var wait=Math.max(0,500-(Date.now()-t0));
@@ -253,11 +296,11 @@ function aiTurn(lastTxt){
       if(r.win){st.over={winner:st.player^1,reason:"入玉宣言"};afterMove(null);return;}
       if(!r.move&&r.resign){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(null);return;}
-      lastResult=r;showInfo(r);
+      lastResult=r;showInfo(r);var sev=studyBeforeAiMove(r);renderStudy(sev);
       if(st.eng===0&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(st.eng===1&&r.score<-9000&&st.moves.length>40){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
-      doMove(r.move);
+      doMove(r.move);studyAfterAiMove(r);
     },wait);
   });
 }
@@ -318,7 +361,7 @@ $("bUndo").onclick=function(){
   var n=0;
   do{S.undo();st.moves.pop();st.kif.pop();n++;}while(st.moves.length&&S.side!==st.player);
   if(S.side!==st.player&&st.moves.length===0){ /* AI is sente: let AI move again */ }
-  sel=null;dests=[];hintM=0;$("info").textContent="";
+  sel=null;dests=[];hintM=0;$("info").textContent="";studyReset();
   afterMove(0,true);
 };
 $("bHint").onclick=function(){
