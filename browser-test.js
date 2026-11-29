@@ -36,6 +36,21 @@ function skip(message) {
   console.log('  \x1b[90m- とばした: ' + message + '\x1b[0m');
 }
 
+// 鬼しょうぎは、はじめて開くと sw.js が COOP/COEP のしるしを付けたあと 1 回だけ自動で読み込み直す (やねうら王のため)。
+// その最中にページを調べると「Execution context was destroyed」で落ちる (GitHub Actions の速い機械で踏んだ。手もとはたまたま通った)。
+// 開いたら、しるしが付いて (crossOriginIsolated) 落ち着くまで待つ
+async function settle(page) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 15000) {
+    try {
+      await page.waitForLoadState('load');
+      if (await page.evaluate(() => window.crossOriginIsolated)) { await page.waitForTimeout(200); return true; }
+    } catch (e) { /* 読み込み直しの最中 */ }
+    await page.waitForTimeout(200);
+  }
+  return false;
+}
+
 function section(name) {
   console.log('\n' + name);
 }
@@ -102,7 +117,7 @@ async function run() {
     const phone = await context.newPage();
     phone.on('pageerror', (e) => errors.push('スマホ: ' + e.message));
     phone.on('console', (m) => { if (m.type() === 'error') errors.push('スマホ: ' + m.text()); });
-    await phone.goto(URL, { waitUntil: 'load' });
+    await phone.goto(URL, { waitUntil: 'load' }); await settle(phone);
     ok(true, 'ページが開く');
 
     const fit = await phone.evaluate(() => ({
@@ -153,7 +168,7 @@ async function run() {
       const yctx = await browser.newContext({ viewport: { width: 430, height: 932 } });
       const yp = await yctx.newPage();
       yp.on('pageerror', (e) => errors.push('やねうら王: ' + e.message));
-      await yp.goto(URL, { waitUntil: 'load' });
+      await yp.goto(URL, { waitUntil: 'load' }); await settle(yp);
       await yp.waitForFunction(() => window.crossOriginIsolated, null, { timeout: 15000 }).catch(() => {});
       const iso = await yp.evaluate(() => window.crossOriginIsolated && typeof SharedArrayBuffer === 'function');
       ok(iso, 'サービスワーカーのおかげで、やねうら王に要るしくみ (SharedArrayBuffer) が使える');
@@ -176,7 +191,7 @@ async function run() {
       const themed = await browser.newContext({ ...devices['iPhone 13'], colorScheme: scheme });
       const page = await themed.newPage();
       page.on('pageerror', (e) => errors.push(scheme + ': ' + e.message));
-      await page.goto(URL, { waitUntil: 'load' });
+      await page.goto(URL, { waitUntil: 'load' }); await settle(page);
       const colors = await page.evaluate(() => ({
         bg: getComputedStyle(document.body).backgroundColor,
         fg: getComputedStyle(document.body).color
@@ -188,7 +203,7 @@ async function run() {
     // ------------------------------------------------ アイコン (用意していれば)
     section('アイコン');
     const desk = await browser.newPage();
-    await desk.goto(URL);
+    await desk.goto(URL); await settle(desk);
     const apple = await desk.evaluate(() =>
       document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'));
     // 対象は iPhone のホーム画面から開く使い方なので、無ければとばさずに落とす
@@ -208,7 +223,7 @@ async function run() {
     } else {
       const swCtx = await browser.newContext();
       const swPage = await swCtx.newPage();
-      await swPage.goto(URL, { waitUntil: 'load' });
+      await swPage.goto(URL, { waitUntil: 'load' }); await settle(swPage);
       ok(await swPage.evaluate(() => navigator.serviceWorker.ready.then((r) => !!r.active).catch(() => false)),
         'サービスワーカーが動く');
       await swPage.waitForTimeout(800);
