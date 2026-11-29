@@ -148,9 +148,10 @@ async function run() {
     section('アプリの操作 (鬼しょうぎ)');
     // はじめは「対局はじめ」の札が出ている
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), 'はじめに「対局はじめ」の札が出る');
-    // 先手・内蔵AI・強い (1 秒) で始める
+    // 強さはエンジンだけで選ぶ (考える時間の選択は無い)
+    ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng button').count() === 2, '強さの選択は「ふつう / 鬼」の 2 つだけ');
+    // 先手・ふつう (内蔵AI) で始める
     await phone.locator('#segSide button[data-v="0"]').tap();
-    await phone.locator('#segLv button[data-v="0"]').tap();
     await phone.locator('#segEng button[data-v="1"]').tap();
     await phone.locator('#bStart').tap();
     await phone.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
@@ -177,7 +178,7 @@ async function run() {
       const r = document.getElementById('bMenu').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
       document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
-      await yp.click('#segSide button[data-v="1"]'); await yp.click('#segLv button[data-v="0"]'); await yp.click('#segEng button[data-v="0"]');
+      await yp.click('#segSide button[data-v="1"]'); await yp.click('#segEng button[data-v="0"]');
       await yp.click('#bStart');
       const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /やねうら王/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
       const info = await yp.textContent('#info');
