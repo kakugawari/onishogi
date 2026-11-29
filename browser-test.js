@@ -161,6 +161,8 @@ async function run() {
     const t0 = await phone.evaluate(turnOf);
     await phone.locator(cellAt(6, 2)).tap();
     const dests = await phone.locator('#board .cell.dest').count();
+    const dcol = await phone.evaluate(() => { const rgb = (t) => t.match(/[\d.]+/g).map(Number); const d = rgb(getComputedStyle(document.querySelector('#board .cell.dest'), '::after').backgroundColor), sl = rgb(getComputedStyle(document.querySelector('#board .cell.sel')).backgroundColor); return { d, sl }; });
+    ok(dcol.d[2] > dcol.d[0] + 100 && dcol.sl[2] > dcol.sl[0] + 100, `えらんだ駒と行ける所の印は青 (印 ${dcol.d.slice(0, 3)}・えらんだ所 ${dcol.sl.slice(0, 3)})`);
     await phone.locator(cellAt(5, 2)).tap();
     const t1 = await phone.evaluate(turnOf);
     const trailOf = () => { const c = document.querySelector('#board .cell.last'); if (!c) return null; const m = getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number); return { r: m[0], b: m[2], a: m[3] }; };
