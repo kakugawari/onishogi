@@ -198,6 +198,9 @@ async function run() {
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
     const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
     ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    // 終わると形勢グラフが出る (AI が読んだ評価 + 終わった局面の点)。線が引けていて、最後は負けなので 0%
+    const eg = await phone.evaluate(() => { const w = document.querySelector('#endGraph .eg-wrap'); if (!w) return null; const pts = JSON.parse(w.dataset.pts); return { line: (w.querySelector('.eg-line').getAttribute('d') || '').split('L').length, last: pts[pts.length - 1].pc, n: pts.length }; });
+    ok(eg && eg.line >= 2 && eg.last === 0, `対局が終わると形勢グラフが出る (点 ${eg && eg.n}・最後 ${eg && eg.last}%)`);
     // 終わったら棋譜を保存するか聞く → 保存すると「保存した棋譜」に入り、開くと棋譜が出る・消せる
     const asks = await phone.evaluate(() => /保存しますか/.test(document.getElementById('saveQ').textContent) && !document.getElementById('bSave').disabled);
     await phone.locator('#bSave').tap();
@@ -209,7 +212,7 @@ async function run() {
     await phone.locator('#bRecs').tap();
     const rows = await phone.locator('#recList .rec').count();
     await phone.locator('#recList .recopen').first().tap();
-    const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value));
+    const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value) && !!document.querySelector('#kifGraph .eg-line'));
     await phone.locator('#bKifClose').tap();
     phone.once('dialog', (d) => d.accept());
     await phone.locator('#recList .recdel').first().tap();
@@ -241,7 +244,7 @@ async function run() {
       const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
         const v = { shown: !e.hidden, t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight };
         document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
-      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
+      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && /あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢 (見込みの % つき) と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
       await yctx.close();
     }
 

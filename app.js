@@ -6,11 +6,42 @@ var KIFN=["","歩","香","桂","銀","金","角","飛","玉","と","成香","成
 var ZEN="０１２３４５６７８９",KAN="〇一二三四五六七八九";
 var USIR="abcdefghi",USIP=" PLNSGBR";
 var AI_MS=3000; // 考える時間。強さはエンジンで選ぶ (前は 1・3・8 秒を選べたが、エンジンの選択と意味がかぶった)
-var st={player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
+var st={evals:[],player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
 var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
 // 研究用の説明 (使う人に頼まれた): AI が読んだ評価と読み筋から、あなたの手の良し悪し・AI の予想手・読み筋を出す
 var study={prev:null,expect:null,expectText:"",grade:"",read:""};
 function studyReset(){study={prev:null,expect:null,expectText:"",grade:"",read:""};renderStudy(null);}
+// 形勢の記録 (対局後のグラフ用)。AI が読むたびに「あなたから見た評価」を手数と一緒に持つ。詰みは ±3000 に丸める
+function recordEval(r){var v=r.mate||Math.abs(r.score)>=29000?(r.score>0?-3000:3000):Math.max(-3000,Math.min(3000,-r.score));
+  var p=st.moves.length;st.evals=st.evals.filter(function(e){return e.p<p;});st.evals.push({p:p,ev:v});}
+// 勝つ見込みのグラフ (SVG)。0〜100% の線、50% に区切り線。上が金 (あなた)・下が赤 (AI)
+function evalGraph(evals,n,opp){
+  var W=340,H=130,L=30,R=8,T=10,B=22,iw=W-L-R,ih=H-T-B,N=Math.max(n||1,1);
+  if(!evals||evals.length<1)return '<div class="eg-none">形勢の記録がありません</div>';
+  var X=function(p){return L+iw*Math.min(p,N)/N;},Y=function(pc){return T+ih*(1-pc/100);};
+  var pts=[{p:0,pc:50}].concat(evals.map(function(e){return {p:e.p,pc:winPct(e.ev)};}));
+  var line=pts.map(function(q,i){return (i?"L":"M")+X(q.p).toFixed(1)+" "+Y(q.pc).toFixed(1);}).join(" ");
+  var area=line+" L"+X(pts[pts.length-1].p).toFixed(1)+" "+Y(50)+" L"+X(0)+" "+Y(50)+" Z";
+  var g='<svg class="eg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="形勢のグラフ (あなたの勝つ見込み)">';
+  g+='<defs><clipPath id="egUp"><rect x="'+L+'" y="'+T+'" width="'+iw+'" height="'+(ih/2)+'"/></clipPath><clipPath id="egDn"><rect x="'+L+'" y="'+Y(50)+'" width="'+iw+'" height="'+(ih/2)+'"/></clipPath></defs>';
+  [0,50,100].forEach(function(v){g+='<line class="eg-grid'+(v===50?' mid':'')+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="eg-ax" x="'+(L-5)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'%</text>';});
+  var step=N>100?40:N>50?20:10;for(var t=step;t<N;t+=step)g+='<text class="eg-ax" x="'+X(t)+'" y="'+(H-6)+'" text-anchor="middle">'+t+'</text>';
+  g+='<text class="eg-ax" x="'+X(N)+'" y="'+(H-6)+'" text-anchor="end">'+N+'手</text>';
+  g+='<path class="eg-up" clip-path="url(#egUp)" d="'+area+'"/><path class="eg-dn" clip-path="url(#egDn)" d="'+area+'"/><path class="eg-line" d="'+line+'"/>';
+  g+='<line class="eg-cross" x1="0" x2="0" y1="'+T+'" y2="'+(T+ih)+'" hidden/><circle class="eg-dot" r="4" hidden/></svg>';
+  return '<div class="eg-wrap" data-pts=\''+JSON.stringify(pts)+'\' data-n="'+N+'" data-opp="'+esc(opp||aiName())+'"><div class="eg-head"><b>形勢グラフ</b><span class="eg-tip">指でなぞると手ごとの見込み</span></div>'+g+'</div>';
+}
+// グラフを指でなぞると、その手の見込みを出す
+document.addEventListener("pointermove",egHover);document.addEventListener("pointerdown",egHover);
+function egHover(e){
+  var w=e.target.closest&&e.target.closest(".eg-wrap");if(!w)return;var svg=w.querySelector("svg"),b=svg.getBoundingClientRect();
+  var W=340,L=30,R=8,T=10,ih=130-10-22,N=+w.dataset.n,pts=JSON.parse(w.dataset.pts);
+  var p=Math.round((((e.clientX-b.left)*W/b.width)-L)/(W-L-R)*N);if(p<0||p>N)return;
+  var q=pts[0];pts.forEach(function(x){if(x.p<=p)q=x;});
+  var x=L+(W-L-R)*q.p/N,y=T+ih*(1-q.pc/100),c=svg.querySelector(".eg-cross"),d=svg.querySelector(".eg-dot");
+  c.setAttribute("x1",x);c.setAttribute("x2",x);c.removeAttribute("hidden");d.setAttribute("cx",x);d.setAttribute("cy",y);d.removeAttribute("hidden");
+  w.querySelector(".eg-tip").textContent=q.p+"手目 ・ あなた "+q.pc+"% / "+w.dataset.opp+" "+(100-q.pc)+"%";
+}
 // 手を「▲7六歩」の形にする (いまの局面から順に指して、あとで戻す)
 function pvText(list,max){
   var out=[],played=0,prev=st.moves.length?mTo(st.moves[st.moves.length-1]):-1;
@@ -23,18 +54,21 @@ function pvText(list,max){
 }
 // 評価の下がり幅で、あなたの手を分ける (AI の予想手と同じなら「予想どおり」)
 function gradeOf(loss){return loss<=60?["好手","g"]:loss<=180?["まずまず","n"]:loss<=450?["疑問手","q"]:loss<=1100?["悪手","b"]:["大悪手","bb"];}
+// 評価値 → 勝つ見込み (将棋AI でよく使う 1/(1+e^(-評価/600)))
+function winPct(ev){return Math.round(100/(1+Math.exp(-ev/600)));}
 function formOf(v){var a=Math.abs(v),w=v>=0?"あなた":aiName();return a<200?"互角":(a<600?w+"がやや有利":a<1200?w+"が有利":a<2500?w+"が優勢":w+"が勝勢");}
 function renderStudy(ev){
   var el=$("study");if(!el)return;
   if(ev==null&&!study.grade&&!study.read){el.innerHTML="";el.hidden=true;return;}
   var h="";
-  if(ev!=null){var pct=Math.round(100/(1+Math.exp(-ev/600)));
-    h+='<div class="st-form"><span>'+formOf(ev)+'</span><i class="st-bar"><b style="width:'+pct+'%"></b></i></div>';}
+  if(ev!=null){var pct=winPct(ev);
+    h+='<div class="st-form"><span>'+formOf(ev)+'</span></div><div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';}
   if(study.grade)h+='<div class="st-line">'+study.grade+'</div>';
   if(study.read)h+='<div class="st-line st-read"><em>'+aiName()+'の読み</em>'+study.read+'</div>';
   el.innerHTML=h;el.hidden=false;
 }
 function studyBeforeAiMove(r){
+  recordEval(r);
   var big=Math.abs(r.score)>=29000,ev=big?null:-r.score,um=st.moves.length?st.moves[st.moves.length-1]:0;
   study.grade="";
   if(um&&study.prev!=null&&ev!=null){
@@ -244,17 +278,17 @@ function setStatus(html){$("status").innerHTML=html;}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
 
 // ---------- game flow ----------
-function save(){try{localStorage.setItem("onishogi",JSON.stringify({player:st.player,level:st.level,eng:st.eng,moves:st.moves,kif:st.kif,over:st.over}));}catch(e){}}
+function save(){try{localStorage.setItem("onishogi",JSON.stringify({evals:st.evals,player:st.player,level:st.level,eng:st.eng,moves:st.moves,kif:st.kif,over:st.over}));}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");}catch(e){return null;}}
 function myTurn(){return !st.over&&S.side===st.player;}
 function newGame(player,level,eng){
-  cancelEngine();S.reset();st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  cancelEngine();S.reset();st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";studyReset();
   build();afterMove(0,true);
 }
 function resume(g){
   cancelEngine();S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
-  sel=null;dests=[];hintM=0;studyReset();
+  sel=null;dests=[];hintM=0;studyReset();st.evals=Array.isArray(g.evals)?g.evals:[];
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
   if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;build();afterMove(0,true);
 }
@@ -310,12 +344,15 @@ function showInfo(r){
   else if(r.score>=29000)$("info").textContent=aiName()+"「詰みが見えた」";
   else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s+"(あなたから見て)";}
 }
+// 終わった局面を最後の点に足す (勝ち 100% / 負け 0% / 引き分け 50%)
+function finalEvals(){var o=st.over,a=st.evals.filter(function(e){return e.p<st.moves.length;});if(o)a.push({p:st.moves.length,ev:o.winner===-1?0:o.winner===st.player?9999:-9999});return a;}
 function showEnd(){
   var o=st.over,w=o.winner;
   $("endT").textContent=w===-1?"引き分け":w===st.player?"勝ち!":"負け…";
   $("endT").style.color=w===st.player?"#c8372d":"#2a2018";
   $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち");
   var b=$("bSave");b.disabled=false;b.textContent="棋譜を保存する";$("saveQ").textContent="この対局の棋譜を保存しますか?";
+  $("endGraph").innerHTML=evalGraph(finalEvals(),st.moves.length);
   $("endOv").classList.add("on");gong(w===st.player);
 }
 
@@ -362,7 +399,7 @@ $("bUndo").onclick=function(){
   var n=0;
   do{S.undo();st.moves.pop();st.kif.pop();n++;}while(st.moves.length&&S.side!==st.player);
   if(S.side!==st.player&&st.moves.length===0){ /* AI is sente: let AI move again */ }
-  sel=null;dests=[];hintM=0;$("info").textContent="";studyReset();
+  sel=null;dests=[];hintM=0;$("info").textContent="";studyReset();st.evals=st.evals.filter(function(e){return e.p<=st.moves.length;});
   afterMove(0,true);
 };
 function kifText(){
@@ -377,7 +414,7 @@ function kifText(){
   }
   return out;
 }
-function openKif(t){$("kifText").value=typeof t==="string"?t:kifText();$("kifOv").classList.add("on");}
+function openKif(t,rec){$("kifText").value=typeof t==="string"?t:kifText();$("kifGraph").innerHTML=rec?evalGraph(rec.evals,rec.n,rec.opp):(st.over?evalGraph(finalEvals(),st.moves.length):"");$("kifOv").classList.add("on");}
 // ---------- 保存した棋譜 (使う人に頼まれた。投了などで終わったら保存するか聞く) ----------
 var REC_KEY="onishogi_kifs",REC_MAX=50;
 function loadRecs(){try{var a=JSON.parse(localStorage.getItem(REC_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -386,7 +423,7 @@ function resultText(){var o=st.over;if(!o)return "";var w=o.winner;return w===-1
 function saveCurrent(){
   var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
   var rec={id:Date.now(),date:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
-    side:st.player?"後手":"先手",opp:aiName(),result:resultText(),n:st.moves.length,moves:st.moves.slice(),kif:kifText()};
+    side:st.player?"後手":"先手",opp:aiName(),result:resultText(),n:st.moves.length,moves:st.moves.slice(),evals:finalEvals(),kif:kifText()};
   var a=loadRecs();a.unshift(rec);var cut=a.length>REC_MAX;if(cut)a.length=REC_MAX;
   if(!saveRecs(a)){toast("保存できませんでした");return false;}
   toast(cut?"保存しました (古いものを 1 つ消しました)":"保存しました");return true;
@@ -401,7 +438,7 @@ function openRecs(){
 $("recList").addEventListener("click",function(e){
   var row=e.target.closest(".rec");if(!row)return;var id=+row.dataset.id,a=loadRecs(),r=a.filter(function(x){return x.id===id;})[0];if(!r)return;
   if(e.target.closest(".recdel")){if(!confirm(r.date+" の棋譜を消しますか?"))return;saveRecs(a.filter(function(x){return x.id!==id;}));openRecs();return;}
-  openKif(r.kif);
+  openKif(r.kif,r);
 });
 $("bRecs").onclick=function(){openRecs();};
 $("bRecClose").onclick=function(){$("recOv").classList.remove("on");$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";};

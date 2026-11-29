@@ -100,7 +100,9 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 /* 研究用の説明: 形勢・あなたの手の良し悪し・AI の読み筋 (使う人に頼まれた) */
 #study{margin:2px 4px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);font-size:13px;line-height:1.55;color:#e8dcc4}
 .st-form{display:flex;align-items:center;gap:10px;font-weight:700;color:#f6ecd8}
-.st-form span{flex:0 0 auto;min-width:9em}
+.st-pct{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:#cdbfa8}
+.st-pct b{font-size:15px;color:#f6ecd8;font-variant-numeric:tabular-nums}
+.st-pct .me b{color:#ffe7a6}
 .st-bar{flex:1;height:8px;border-radius:4px;background:#b11d12;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
 .st-bar b{display:block;height:100%;background:linear-gradient(90deg,#c99634,#ffe7a6)}
 .st-line{margin-top:6px}.st-line b{color:#fff;font-family:var(--mincho)}.st-line small{color:var(--sub);margin-left:4px}
@@ -145,3 +147,15 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 
 /* 棋譜の札は、保存した棋譜の一覧の上に開く (一覧があとに書いてあるので、何もしないと下に隠れた) */
 #kifOv{z-index:21}
+
+/* 形勢グラフ (対局後・保存した棋譜)。線は 2px、50% に区切り線、上 (あなた) は金・下 (AI) は赤をうすく塗る */
+.eg-wrap{margin:10px 0 4px}
+.eg-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#7a6a55;margin-bottom:2px}
+.eg-head b{color:#2a2018;font-size:13px}
+.eg{display:block;width:100%;height:auto;touch-action:none}
+.eg-grid{stroke:#d9ccb4;stroke-width:1}.eg-grid.mid{stroke:#a8987e;stroke-dasharray:3 3}
+.eg-ax{font-size:10px;fill:#8a7a65}
+.eg-up{fill:rgba(201,150,52,.35)}.eg-dn{fill:rgba(177,29,18,.22)}
+.eg-line{fill:none;stroke:#5a3a10;stroke-width:2;stroke-linejoin:round}
+.eg-cross{stroke:#5a3a10;stroke-width:1}.eg-dot{fill:#5a3a10;stroke:#f6eedf;stroke-width:2}
+.eg-none{font-size:12px;color:#8a7a65;margin:8px 0}
