@@ -39,8 +39,12 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 /* 手番の側: 札をうっすら金に、顔に金の輪が脈打つ、名前を金に (大きさは変えない) */
 .bar.turn{border-color:rgba(217,164,65,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(217,164,65,.28)}
 .bar.turn .name>span{color:var(--gold);font-weight:700}
-.bar.turn .face{animation:turnPiece 1.3s ease-in-out infinite}
-@keyframes turnPiece{0%,100%{filter:drop-shadow(0 0 3px rgba(240,190,80,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}50%{filter:drop-shadow(0 0 10px rgba(240,190,80,1)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}}
+/* 手番: ピカピカ (脈打ち) は分かりにくいと言われたのでやめた。手番の札は金のふち + 「手番」の札、ちがう側は暗く沈める */
+.bar.turn{border-width:2px}
+.bar:not(.turn) .who{opacity:.45}
+.tag{display:none;font-style:normal;font-size:11px;font-weight:800;color:#1d140a;background:linear-gradient(180deg,#ffe7a6,#e2a93f);border-radius:9px;padding:1px 8px;margin-left:8px;vertical-align:2px;letter-spacing:.1em}
+.bar.turn .tag{display:inline-block}
+.bar.turn .face{filter:drop-shadow(0 0 6px rgba(240,190,80,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .hand{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-height:44px;align-items:center;
   border-radius:10px;padding:2px 4px}
 .hand .hk{position:relative;width:34px;height:38px}
@@ -84,7 +88,7 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .think{display:inline-flex;gap:3px}.think i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:bl 1s infinite}
 .think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
 @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
-.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:auto}
+.ctrl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 /* 下のボタン: 紺の板に金のふち・絵の下に名前 (見本の画面に合わせた) */
 .ctrl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 9px;border-radius:16px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#f6ecd8;
@@ -127,3 +131,17 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 #kifText{width:100%;height:46vh;font-family:ui-monospace,Menlo,monospace;font-size:12px;border:1px solid #d7c8ae;border-radius:10px;padding:10px;background:#fffaf0;color:#2a2018;resize:none;-webkit-user-select:text;user-select:text}
 #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#f6eedf;color:#2a2018;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.on{opacity:1}
+
+/* 終わりの札の「保存しますか?」と保存した棋譜の一覧 */
+.saveq{text-align:center;font-size:13px;color:#7a6a55;margin-top:14px}
+.gold{display:block;width:100%;margin-top:8px;border-radius:14px;padding:13px;font-size:16px;font-weight:800;color:#3a2408;background:linear-gradient(180deg,#ffe7a6,#e2a93f);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.gold:disabled{opacity:.6}
+.recnote{font-size:12px;color:#7a6a55;margin-bottom:10px}
+#recList{max-height:min(460px,55vh);overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.rec{display:flex;gap:6px}
+.recopen{flex:1;text-align:left;background:#e8dcc6;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
+.recopen b{font-size:15px}.recopen span{font-size:12px;color:#7a6a55}
+.recdel{flex:0 0 auto;background:#ead2c9;color:#9a2a1a;border-radius:12px;padding:0 12px;font-size:13px;font-weight:700}
+
+/* 棋譜の札は、保存した棋譜の一覧の上に開く (一覧があとに書いてあるので、何もしないと下に隠れた) */
+#kifOv{z-index:21}
