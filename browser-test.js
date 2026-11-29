@@ -186,6 +186,9 @@ async function run() {
     // 顔は駒の形で、中の字は先手「先」・後手「後」(あなたは先手で始めた)
     const fc = await phone.evaluate(() => ({ you: document.querySelector('.face.you').textContent, ai: document.querySelector('.face.oni').textContent }));
     ok(fc.you === '先' && fc.ai === '後', `顔の駒の字が手番どおり (あなた ${fc.you} / AI ${fc.ai})`);
+    // あなたの色は青: 顔の駒・見込みの棒 (使う人に頼まれた)
+    const blue = await phone.evaluate(() => { const rgb = (t) => (t.match(/rgb\(([^)]+)\)/) || [, '0,0,0'])[1].split(',').map(Number); const f = rgb(getComputedStyle(document.querySelector('.face.you'), '::before').backgroundImage); return { b: f[2], r: f[0] }; });
+    ok(blue.b > blue.r + 60, `あなたの顔の駒は青 (r ${blue.r} / b ${blue.b})`);
     // 持ち駒の数の札: 自分の側は右上、AI の側は右下。駒に隠れず、いちばん上に見えている
     const badge = await phone.evaluate(() => { const put = (id, up) => { document.getElementById(id).insertAdjacentHTML('beforeend', '<div class="hk" data-test="1"><div class="koma' + (up ? ' up' : '') + '"><span>歩</span></div><div class="cnt">2</div></div>'); const hk = document.querySelector('#' + id + ' [data-test]'), c = hk.querySelector('.cnt').getBoundingClientRect(), k = hk.querySelector('.koma').getBoundingClientRect(); const top = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); const v = { onTop: top && top.classList.contains('cnt'), upper: c.top < k.top + k.height / 2 }; hk.remove(); return v; };
       return { me: put('handBot', false), ai: put('handTop', true) }; });
