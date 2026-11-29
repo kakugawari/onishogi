@@ -157,13 +157,20 @@ async function run() {
     await phone.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
     // ▲7六歩: 7 筋 7 段の歩 (盤の 7 段目・左から 3 つめ) → 6 段目へ。指で触って指す
     const cellAt = (r, c) => `#board .cell[data-i="${r * 9 + c}"]`;
+    // 手番の側の札が光る (どちらの番か分かりにくいと言われた)
+    const turnOf = () => ({ me: document.getElementById('botBar').classList.contains('turn'), ai: document.getElementById('topBar').classList.contains('turn') });
+    const t0 = await phone.evaluate(turnOf);
     await phone.locator(cellAt(6, 2)).tap();
     const dests = await phone.locator('#board .cell.dest').count();
     await phone.locator(cellAt(5, 2)).tap();
+    const t1 = await phone.evaluate(turnOf);
+    ok(t0.me && !t0.ai && !t1.me && t1.ai, `手番の側の札だけが光る (あなたの番: あなた ${t0.me}・AI ${t0.ai} / 指した直後: あなた ${t1.me}・AI ${t1.ai})`);
     await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 20000 });
     const s1 = await phone.evaluate(() => ({ st: document.getElementById('status').textContent, pawn: (document.querySelector('#board .cell[data-i="47"] .koma') || {}).textContent }));
     ok(dests === 1 && s1.pawn === '歩', `歩に触ると行き先が 1 つ出て、指すと 7 筋の歩が 1 つ進む (${s1.pawn})`);
-    ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `鬼AI (内蔵AI) が応えて、またあなたの番になる (${s1.st.trim()})`);
+    ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `ふつうのAI が応えて、またあなたの番になる (${s1.st.trim()})`);
+    const t2 = await phone.evaluate(turnOf);
+    ok(t2.me && !t2.ai, 'AI が指したあと、光る札があなたに戻る');
     // やねうら王: GitHub Pages は COOP/COEP を付けられないので、sw.js が付けて 1 回だけ読み込み直す。そのあと やねうら王 が指す
     {
       const yctx = await browser.newContext({ viewport: { width: 430, height: 932 } });
@@ -183,6 +190,8 @@ async function run() {
       const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /やねうら王/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
       const info = await yp.textContent('#info');
       ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${info.trim()})`);
+      const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, s: document.getElementById('aiSide').textContent }));
+      ok(nm.n === '水匠' && /やねうら王/.test(nm.s), `鬼で対局すると、あいての名前が「水匠」と出る (${nm.n} / ${nm.s})`);
       await yctx.close();
     }
 

@@ -147,7 +147,9 @@ function yoThink(time,cb){
     cb(r);
   });
 }
-function engineName(){return st.eng===0?"やねうら王・水匠":"ふつうのAI";}
+// あいての名前。鬼 (やねうら王) は評価関数の名前「水匠」で呼ぶ (使う人に頼まれた)
+function aiName(){return st.eng===0?"水匠":"ふつうのAI";}
+function engineName(){return st.eng===0?"水匠(やねうら王)":"ふつうのAI";}
 
 // ---------- board build ----------
 function flip(){return st.player===1;}
@@ -180,7 +182,9 @@ function render(movedSq){
     c.innerHTML=p?komaHTML(p,(p>16?1:0)===st.player):"";
   }
   renderHand($("handBot"),st.player,true);renderHand($("handTop"),st.player^1,false);
-  $("youSide").textContent=st.player?"後手 △":"先手 ▲";$("aiSide").textContent=sideLabel(st.player^1);
+  $("youSide").textContent=st.player?"後手 △":"先手 ▲";$("aiSide").textContent=sideLabel(st.player^1);$("aiName").textContent=aiName();
+  // 手番の側の札を光らせる (どちらの番か分かりにくいと言われた)
+  var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
 }
 function renderHand(el,c,mine){
@@ -190,7 +194,7 @@ function renderHand(el,c,mine){
     html+='<div class="hk'+s+'" data-t="'+t+'">'+komaHTML(t+(c?16:0),mine)+(h[t]>1?'<div class="cnt">'+h[t]+'</div>':'')+'</div>';}
   el.innerHTML=html;
 }
-function sideLabel(c){return (c?"後手 △":"先手 ▲")+" ・ "+engineName();}
+function sideLabel(c){return (c?"後手 △":"先手 ▲")+(st.eng===0?" ・ やねうら王":"");}
 function setStatus(html){$("status").innerHTML=html;}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
 function showOute(){var e=$("oute");e.classList.add("on");setTimeout(function(){e.classList.remove("on");},800);}
@@ -233,10 +237,10 @@ function afterMove(movedSq,quiet){
 }
 function aiTurn(lastTxt){
   st.busy=true;
-  setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+'鬼AIが考え中 <span class="think"><i></i><i></i><i></i></span>');
+  setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
-    setStatus('鬼AI(やねうら王)を起こしています <span class="think"><i></i><i></i><i></i></span>');
-    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では「鬼」が使えないため、「ふつう」で指します");$("aiSide").textContent=sideLabel(1);aiTurn(lastTxt);});
+    setStatus('水匠 (やねうら王) を起こしています <span class="think"><i></i><i></i><i></i></span>');
+    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では「鬼」が使えないため、「ふつう」で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
     return;
   }
   var bm=st.eng===1?bookMove():null;
@@ -258,16 +262,16 @@ function aiTurn(lastTxt){
   });
 }
 function showInfo(r){
-  if(r.mate)$("info").textContent="鬼AI「"+r.mate+"手で詰みが見えた」";
+  if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
   else if(st.eng===0){var s0=-r.score;$("info").textContent="やねうら王 読み "+r.depth+"手 ・ 評価 "+(s0>0?"+":"")+s0+"(あなたから見て)";}
-  else if(r.score>=29000)$("info").textContent="鬼AI「詰みが見えた」";
+  else if(r.score>=29000)$("info").textContent=aiName()+"「詰みが見えた」";
   else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s+"(あなたから見て)";}
 }
 function showEnd(){
   var o=st.over,w=o.winner;
   $("endT").textContent=w===-1?"引き分け":w===st.player?"勝ち!":"負け…";
   $("endT").style.color=w===st.player?"#c8372d":"#2a2018";
-  $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ 鬼AIに勝ちました":" ・ 鬼AIの勝ち");
+  $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち");
   $("endOv").classList.add("on");gong(w===st.player);
 }
 
@@ -325,7 +329,7 @@ $("bHint").onclick=function(){
 };
 function kifText(){
   var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
-  var out="# ---- 鬼しょうぎ 棋譜ファイル ----\n開始日時："+d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+"\n手合割：平手\n先手："+(st.player?"鬼AI("+engineName()+")":"あなた")+"\n後手："+(st.player?"あなた":"鬼AI("+engineName()+")")+"\n手数----指手---------消費時間--\n";
+  var out="# ---- 鬼しょうぎ 棋譜ファイル ----\n開始日時："+d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+"\n手合割：平手\n先手："+(st.player?engineName():"あなた")+"\n後手："+(st.player?"あなた":engineName())+"\n手数----指手---------消費時間--\n";
   st.kif.forEach(function(k,i){out+=("   "+(i+1)).slice(-4)+" "+k+"   ( 0:00/00:00:00)\n";});
   if(st.over){
     var w=st.over.winner;
