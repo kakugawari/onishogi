@@ -171,6 +171,24 @@ async function run() {
     ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `ふつうのAI が応えて、またあなたの番になる (${s1.st.trim()})`);
     const t2 = await phone.evaluate(turnOf);
     ok(t2.me && !t2.ai, 'AI が指したあと、光る札があなたに戻る');
+    // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
+    const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
+    ok(labels.join(',') === 'まった,ヒント,棋譜,投了', `下のボタンは「まった・ヒント・棋譜・投了」(${labels.join('・')})`);
+    // 王手の大きな字は出さない (品がないと言われた)
+    ok(await phone.locator('#oute').count() === 0, '王手の大きな字の札が無い');
+    // 投了: 確かめの札 →「つづける」なら何も起きない →「投了する」で負けの札、棋譜の最後が投了、ボタンは「もう一局」
+    await phone.locator('#bResign').tap();
+    const asked = await phone.evaluate(() => document.getElementById('resignOv').classList.contains('on'));
+    await phone.locator('#bResignNo').tap();
+    const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent === '投了' && !document.getElementById('endOv').classList.contains('on'));
+    await phone.locator('#bResign').tap();
+    await phone.locator('#bResignYes').tap();
+    await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
+    const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent }));
+    ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局', `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    await phone.locator('#bEndClose').tap();
+    await phone.locator('#bResign').tap();
+    ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), '終わったあと「もう一局」を押すと、はじめの札が出る');
     // やねうら王: GitHub Pages は COOP/COEP を付けられないので、sw.js が付けて 1 回だけ読み込み直す。そのあと やねうら王 が指す
     {
       const yctx = await browser.newContext({ viewport: { width: 430, height: 932 } });
@@ -182,7 +200,7 @@ async function run() {
       ok(iso, 'サービスワーカーのおかげで、やねうら王に要るしくみ (SharedArrayBuffer) が使える');
       // 画面に収まる (対象の iPhone 16 Plus 430x932 で): 安全域 (上 59・下 34) を足しても、いちばん下のボタンが画面の中
       const fitSafe = await yp.evaluate(() => { document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
-      const r = document.getElementById('bMenu').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
+      const r = document.getElementById('bResign').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
       document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
       await yp.click('#segSide button[data-v="1"]'); await yp.click('#segEng button[data-v="0"]');

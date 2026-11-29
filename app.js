@@ -186,6 +186,7 @@ function render(movedSq){
   // 手番の側の札を光らせる (どちらの番か分かりにくいと言われた)
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
+  $("bResign").textContent=st.over?"もう一局":"投了"; // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
   var h=S.hand[c],html="";
@@ -197,7 +198,6 @@ function renderHand(el,c,mine){
 function sideLabel(c){return c?"後手 △":"先手 ▲";}
 function setStatus(html){$("status").innerHTML=html;}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
-function showOute(){var e=$("oute");e.classList.add("on");setTimeout(function(){e.classList.remove("on");},800);}
 
 // ---------- game flow ----------
 function save(){try{localStorage.setItem("onishogi",JSON.stringify({player:st.player,level:st.level,eng:st.eng,moves:st.moves,kif:st.kif,over:st.over}));}catch(e){}}
@@ -228,7 +228,6 @@ function afterMove(movedSq,quiet){
       if(rs){if(rs.draw)st.over={winner:-1,reason:"千日手"};else st.over={winner:rs.loser^1,reason:"連続王手の千日手"};}}
   }
   render(movedSq);
-  if(!quiet&&!st.over&&S.inCheck())showOute();
   save();
   var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
   if(st.over){setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
@@ -250,13 +249,13 @@ function aiTurn(lastTxt){
     var wait=Math.max(0,500-(Date.now()-t0));
     setTimeout(function(){
       st.busy=false;if(st.over||myTurn())return;
-      if(r.win){st.over={winner:st.player^1,reason:"入玉宣言"};afterMove(0);return;}
-      if(!r.move&&r.resign){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
-      if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(0);return;}
+      if(r.win){st.over={winner:st.player^1,reason:"入玉宣言"};afterMove(null);return;}
+      if(!r.move&&r.resign){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
+      if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(null);return;}
       lastResult=r;showInfo(r);
-      if(st.eng===0&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
-      if(st.eng===1&&r.score<-9000&&st.moves.length>40){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
-      if(r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(0);return;}
+      if(st.eng===0&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
+      if(st.eng===1&&r.score<-9000&&st.moves.length>40){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
+      if(r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       doMove(r.move);
     },wait);
   });
@@ -350,7 +349,11 @@ $("bCopy").onclick=function(){
 };
 $("bEndClose").onclick=function(){$("endOv").classList.remove("on");};
 $("bAgain").onclick=function(){$("endOv").classList.remove("on");openStart();};
-$("bMenu").onclick=function(){openStart();};
+// 投了: 「新しく」の代わり (使う人に頼まれた)。押しまちがえないよう確かめてから。終わったあとは「もう一局」
+$("bResign").onclick=function(){ac();if(st.over){openStart();return;}$("resignOv").classList.add("on");};
+$("bResignNo").onclick=function(){$("resignOv").classList.remove("on");};
+$("bResignYes").onclick=function(){$("resignOv").classList.remove("on");if(st.over)return;
+  cancelEngine();st.busy=false;st.over={winner:st.player^1,reason:"投了"};st.kif.push("投了");afterMove(null);};
 
 var pick={side:0,eng:0};
 function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pick[key]=+b.dataset.v;mark();});
