@@ -2,8 +2,24 @@
 
 <!-- ここから: 新しいアプリを始めたら、この節を書き換える -->
 
-**まだ何も作っていない雛形の状態。** 最初の作業で、ここに
-「何のアプリか」「どう動かすか」「決めごと」を書き足すこと。
+**鬼しょうぎ** ― とても強い AI と指す将棋。先手・後手・ふりごま、AI の考える時間 (強い 1 秒・超強い 3 秒・鬼 8 秒)、
+AI は「やねうら王」(wasm) か「内蔵AI」を選べる。まった・ヒント・棋譜 (KIF)・つづきから。
+
+- もとは Claude のチャットで作ったアーティファクト「鬼しょうぎ」(`https://claude.ai/artifact/5ZVJU3ArJTi2GoWHDZJgaj`)。`import-artifact.js` で分けて取り込んだ
+- `core.js`: 将棋の決まりごとと内蔵AI (DOM を触らない。アーティファクトの `<script id="eng">` の中身)。`core.test.js` で perft (30/900/25470)・詰み・二歩などを見ている
+- `worker.js`: 内蔵AI を裏の糸で考えさせる (`core.js` を読む)。アーティファクトでは `<script id="eng">` の字面から作っていたので、分けたら作れなくなるところだった
+- `app.js`: 画面と操作、定跡、やねうら王とのやりとり (USI)
+- **やねうら王**: npm の `@mizarjp/yaneuraou.k-p` 7.6.3-alpha.0 の `lib/` から `yaneuraou.k-p.js`・`.wasm`・`.worker.js` を直下に置いた (GPL-3.0。`YANEURAOU-LICENSE.md`。ソースは https://github.com/mizar/YaneuraOu.wasm)。
+  いくつもの糸で考えるので `SharedArrayBuffer` が要り、それにはページに COOP/COEP のしるしが要る。GitHub Pages はしるしを付けられないので、
+  **`sw.js` が返す物すべてに付け、はじめて開いたときだけ 1 回読み込み直す** (読み込み直すのは app.js のいちばん下。もとのアーティファクトの作り)。
+  しるしが付かない (サービスワーカーが使えない) ときは、内蔵AI で指す (`yoUsable()`)
+- `sw.js` は ネット優先 + しるし付け。中身を変えたら `VERSION` を上げる
+- アイコンは `icon.svg` (暗い地に木の駒・赤い明朝の「鬼」)。作業環境に明朝体が無いので、npm の `@fontsource/noto-serif-jp` の 900 の「鬼」を含むファイルを読ませて PNG にした
+  (`apple-touch-icon.png` 180・`icon-192.png`・`icon-512.png`。`make-icon.js` は字形を読ませられないので、そのときは同じ描き方で字形だけ足す)
+- 記録は `localStorage` の `onishogi` (対局の途中) と `onishogi_pref` (選んだ設定)。アーティファクトで遊んだ記録は引き継がれない
+- 取り込んだあとに直したこと (アーティファクトを直してもう一度取り込むときは、付け直す):
+  `styles.css` の `html,body` を `height:100vh; position:relative`、`.ov`・`#toast` を `fixed` → `absolute` (落とし穴の表「ホーム画面から開くと下に帯」)。
+  `.github/workflows/pages.yml` を「上げる job と公開する job を分ける」形にした (雛形の 1 job の形は、うちっぱなしで 3 回続けて落ちた)
 
 <!-- ここまで -->
 
@@ -83,15 +99,18 @@ npm run test:ui    # ブラウザで実際に動かすテスト (要 npm i -D pl
 
 ```
 index.html / styles.css   画面
-core.js                   ロジック。DOM を触らない。ブラウザと node の両方で動く
-app.js                    操作・描画
+core.js                   将棋の決まりごとと内蔵AI。DOM を触らない。ブラウザ・ワーカー・node で動く
+worker.js                 内蔵AI を裏で考えさせる
+app.js                    操作・描画・定跡・やねうら王とのやりとり
+yaneuraou.k-p.*           やねうら王 (wasm 版。GPL-3.0、YANEURAOU-LICENSE.md)
+sw.js / manifest.json     ネット優先 + COOP/COEP のしるし / ホーム画面に置くための情報
 core.test.js              ロジックのテスト (node --test)
 browser-test.js           ブラウザで動かすテスト
 serve.js                  開発用サーバー
 import-artifact.js        アーティファクト (1 枚の HTML) を上の形に分ける
 import-artifact.test.js   その道具のテスト
 make-icon.js              icon.svg から PNG のアイコンを作る (名前:大きさ で何枚でも)
-apple-touch-icon.png      その PNG (180x180)
+apple-touch-icon.png      その PNG (180x180)。icon-192/512.png も
 .github/workflows/pages.yml  main に入ったらテストして GitHub Pages に公開する
 ```
 

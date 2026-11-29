@@ -1,40 +1,89 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>アプリの雛形</title>
-<meta name="description" content="ビルドなしで動くアプリの雛形">
-<meta name="theme-color" content="#151a2e">
-<!-- ホーム画面に追加して開いたとき、時計や電池の帯の下まで画面を描く。
-     無いと iOS は帯の下からページを始め、帯を theme-color の板で塗る (画面のいちばん上が別の色になる)。
-     上の安全域は styles.css の env(safe-area-inset-top) で空けてある。
-     iOS は追加したときの設定を覚えているので、前に追加したアイコンは作り直さないと変わらない -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1d24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鬼しょうぎ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>鬼しょうぎ</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-
 <div id="app">
-  <header id="topbar">
-    <h1 class="title">アプリの雛形</h1>
-    <div class="topbar-actions">
-      <button type="button" id="btnAction" class="btn btn-primary">ためす</button>
-    </div>
-  </header>
-
-  <main id="stage">
-    <p class="lead">ここにアプリを作る。</p>
-    <p class="result" id="result">—</p>
-    <p class="note">
-      ロジックは <code>src/core.js</code> に、画面は <code>src/app.js</code> に書く。<br>
-      <code>npm test</code> でロジックを、<code>npm run test:ui</code> で画面を確かめる。
-    </p>
-  </main>
+  <div class="bar" id="topBar">
+    <div class="who"><div class="face oni">鬼</div><div class="name">鬼AI<small id="aiSide">後手</small></div></div>
+    <div class="hand" id="handTop"></div>
+  </div>
+  <div id="boardWrap">
+    <div id="files"></div><div id="ranks"></div>
+    <div id="board"></div>
+    <div id="oute">王手</div>
+  </div>
+  <div class="bar" id="botBar">
+    <div class="who"><div class="face you">君</div><div class="name">あなた<small id="youSide">先手</small></div></div>
+    <div class="hand" id="handBot"></div>
+  </div>
+  <div id="status"></div>
+  <div id="info"></div>
+  <div class="ctrl">
+    <button id="bUndo"><b>待</b>まった</button>
+    <button id="bHint"><b>助</b>ヒント</button>
+    <button id="bKif"><b>譜</b>棋譜</button>
+    <button id="bMenu"><b>新</b>新しく</button>
+  </div>
 </div>
+
+<div class="ov" id="startOv"><div class="card">
+  <h1><em>鬼</em>しょうぎ</h1>
+  <div class="lead">とっても強いAIと対局</div>
+  <h3>あなたの手番</h3>
+  <div class="seg" id="segSide">
+    <button data-v="0">先手<small>さきに指す</small></button>
+    <button data-v="1">後手<small>あとに指す</small></button>
+    <button data-v="2">ふりごま<small>おまかせ</small></button>
+  </div>
+  <h3>AIの強さ(考える時間)</h3>
+  <div class="seg" id="segLv">
+    <button data-v="0">強い<small>1秒</small></button>
+    <button data-v="1">超強い<small>3秒</small></button>
+    <button data-v="2">鬼<small>8秒</small></button>
+  </div>
+  <h3>AIエンジン</h3>
+  <div class="seg" id="segEng" style="grid-template-columns:repeat(2,1fr)">
+    <button data-v="0">やねうら王<small>水匠ペティット・とても強い</small></button>
+    <button data-v="1">内蔵AI<small>軽い・ひかえめ</small></button>
+  </div>
+  <div id="engNote" style="font-size:11px;color:#9a5a2a;margin-top:6px;min-height:14px"></div>
+  <button class="big" id="bStart">対局はじめ</button>
+  <button class="sub" id="bResume" style="display:none">つづきから</button>
+  <div style="font-size:10px;color:#9a8a75;text-align:center;margin-top:12px;line-height:1.5">思考エンジン:やねうら王(GPLv3)/評価関数:水匠ペティット(たややん)<br>wasm版:@mizarjp/yaneuraou.k-p</div>
+</div></div>
+
+<div class="ov" id="proOv"><div class="card">
+  <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:14px">成りますか?</div>
+  <div id="proCard"></div>
+</div></div>
+
+<div class="ov" id="endOv"><div class="card" id="endCard">
+  <h2 id="endT"></h2><p id="endP"></p>
+  <button class="big" id="bAgain">もう一局</button>
+  <button class="sub" id="bEndKif">棋譜をみる</button>
+  <button class="sub" id="bEndClose">盤面をみる</button>
+</div></div>
+
+<div class="ov" id="kifOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:10px">棋譜(KIF形式)</div>
+  <textarea id="kifText" readonly></textarea>
+  <button class="big" id="bCopy">コピーする</button>
+  <button class="sub" id="bKifClose">とじる</button>
+</div></div>
+<div id="toast"></div>
 
 <script src="./core.js"></script>
 <script src="./app.js"></script>
