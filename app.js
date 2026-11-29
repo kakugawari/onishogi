@@ -149,7 +149,7 @@ function yoThink(time,cb){
 }
 // あいての名前。鬼 (やねうら王) は評価関数の名前「水匠」で呼ぶ (使う人に頼まれた)
 function aiName(){return st.eng===0?"水匠":"ふつうのAI";}
-function engineName(){return st.eng===0?"水匠(やねうら王)":"ふつうのAI";}
+function engineName(){return aiName();}
 
 // ---------- board build ----------
 function flip(){return st.player===1;}
@@ -194,7 +194,7 @@ function renderHand(el,c,mine){
     html+='<div class="hk'+s+'" data-t="'+t+'">'+komaHTML(t+(c?16:0),mine)+(h[t]>1?'<div class="cnt">'+h[t]+'</div>':'')+'</div>';}
   el.innerHTML=html;
 }
-function sideLabel(c){return (c?"後手 △":"先手 ▲")+(st.eng===0?" ・ やねうら王":"");}
+function sideLabel(c){return c?"後手 △":"先手 ▲";}
 function setStatus(html){$("status").innerHTML=html;}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
 function showOute(){var e=$("oute");e.classList.add("on");setTimeout(function(){e.classList.remove("on");},800);}
@@ -239,7 +239,7 @@ function aiTurn(lastTxt){
   st.busy=true;
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
-    setStatus('水匠 (やねうら王) を起こしています <span class="think"><i></i><i></i><i></i></span>');
+    setStatus('水匠を起こしています <span class="think"><i></i><i></i><i></i></span>');
     yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では「鬼」が使えないため、「ふつう」で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
     return;
   }
@@ -263,7 +263,7 @@ function aiTurn(lastTxt){
 }
 function showInfo(r){
   if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
-  else if(st.eng===0){var s0=-r.score;$("info").textContent="やねうら王 読み "+r.depth+"手 ・ 評価 "+(s0>0?"+":"")+s0+"(あなたから見て)";}
+  else if(st.eng===0){var s0=-r.score;$("info").textContent="水匠 読み "+r.depth+"手 ・ 評価 "+(s0>0?"+":"")+s0+"(あなたから見て)";}
   else if(r.score>=29000)$("info").textContent=aiName()+"「詰みが見えた」";
   else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s+"(あなたから見て)";}
 }

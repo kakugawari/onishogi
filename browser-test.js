@@ -187,11 +187,11 @@ async function run() {
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
       await yp.click('#segSide button[data-v="1"]'); await yp.click('#segEng button[data-v="0"]');
       await yp.click('#bStart');
-      const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /やねうら王/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /水匠 読み/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
       const info = await yp.textContent('#info');
       ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${info.trim()})`);
-      const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, s: document.getElementById('aiSide').textContent }));
-      ok(nm.n === '水匠' && /やねうら王/.test(nm.s), `鬼で対局すると、あいての名前が「水匠」と出る (${nm.n} / ${nm.s})`);
+      const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, app: document.getElementById('app').innerText }));
+      ok(nm.n === '水匠' && !/やねうら王/.test(nm.app), `鬼で対局すると、あいては「水匠」とだけ出る (やねうら王の字はタイトルの札だけ。名前 ${nm.n})`);
       await yctx.close();
     }
 
