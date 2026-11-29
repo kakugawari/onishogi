@@ -523,7 +523,11 @@ function kifText(){
   }
   return out;
 }
-function openKif(t,rec){$("kifText").value=typeof t==="string"?t:kifText();$("kifGraph").innerHTML=rec?evalGraph(rec.evals,rec.n,rec.opp):(st.over?evalGraph(finalEvals(),st.moves.length):"");$("kifOv").classList.add("on");}
+// 印刷用の画像 (A4。棋譜メーカーの組み方を kifu-sheet.js に移した)。開いている棋譜の中身を控えておく
+var printSrc=null;
+function openKif(t,rec){var kt=typeof t==="string"?t:kifText();
+  printSrc=rec?{kif:rec.kif,evals:rec.evals||[],n:rec.n,me:rec.side,opp:rec.opp,date:rec.date}:{kif:kt,evals:st.over?finalEvals():st.evals.slice(),n:st.moves.length,me:st.player?"後手":"先手",opp:aiName()};
+  $("kifText").value=kt;$("kifGraph").innerHTML=rec?evalGraph(rec.evals,rec.n,rec.opp):(st.over?evalGraph(finalEvals(),st.moves.length):"");$("kifOv").classList.add("on");}
 // ---------- 保存した棋譜 (使う人に頼まれた。投了などで終わったら保存するか聞く) ----------
 var REC_KEY="onishogi_kifs",REC_MAX=50;
 function loadRecs(){try{var a=JSON.parse(localStorage.getItem(REC_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -554,6 +558,25 @@ $("bRecClose").onclick=function(){$("recOv").classList.remove("on");$("bRecs").l
 $("bSave").onclick=function(){if(this.disabled)return;if(saveCurrent()){this.disabled=true;this.textContent="保存しました";$("saveQ").textContent="「保存した棋譜」から見られます";}};
 $("bKif").onclick=openKif;$("bEndKif").onclick=function(){$("endOv").classList.remove("on");openKif();};
 $("bKifClose").onclick=function(){$("kifOv").classList.remove("on");};
+var printBlob=null;
+function makeSheet(src){
+  var g=KifuSheet.parseKif(src.kif);if(src.date)g.date=src.date;
+  var S2=2.5,cv=document.createElement("canvas");cv.width=Math.round(KifuSheet.W*S2);cv.height=Math.round(KifuSheet.H*S2);
+  var ctx=cv.getContext("2d");ctx.scale(S2,S2);KifuSheet.draw(ctx,g,{evals:src.evals,n:src.n,me:src.me,opp:src.opp});
+  return {cv:cv,g:g};
+}
+$("bPrint").onclick=function(){
+  if(!printSrc)return;var r=makeSheet(printSrc),box=$("printBox");
+  if(!r.g.moves.length){toast("まだ指し手がありません");return;}
+  var img=new Image();img.src=r.cv.toDataURL("image/png");img.alt="A4の棋譜 (長押しで保存できます)";
+  box.innerHTML="";box.appendChild(img);printBlob=null;
+  var sh=$("bShare");sh.hidden=true;
+  r.cv.toBlob(function(b){printBlob=b;try{var f=new File([b],"kifu.png",{type:"image/png"});sh.hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}});
+  $("printOv").classList.add("on");
+};
+// 共有: iPhone では共有の画面から「プリント」「"ファイル"に保存」が選べる
+$("bShare").onclick=function(){if(!printBlob)return;var f=new File([printBlob],"kifu.png",{type:"image/png"});navigator.share({files:[f],title:"棋譜"}).catch(function(){});};
+$("bPrintClose").onclick=function(){$("printOv").classList.remove("on");};
 $("bCopy").onclick=function(){
   var t=$("kifText").value;
   var ok=function(){toast("コピーしました");};

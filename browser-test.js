@@ -222,6 +222,21 @@ async function run() {
     const rows = await phone.locator('#recList .rec').count();
     await phone.locator('#recList .recopen').first().tap();
     const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value) && !!document.querySelector('#kifGraph .eg-line'));
+    // 印刷用の画像 (A4): 保存した棋譜から作れる。A4 の比で、指し手が描かれていて、長押しで保存できる (全体の長押しを止めている指定を画像だけ外す)
+    await phone.locator('#bPrint').tap();
+    const pr = await phone.waitForFunction(() => { const im = document.querySelector('#printBox img'); return im && im.complete && im.naturalWidth > 0 && document.getElementById('printOv').classList.contains('on'); }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+    const prInfo = await phone.evaluate(async () => {
+      const im = document.querySelector('#printBox img'), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, Math.round(c.height * 0.5)).data; let dark = 0;
+      for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] < 200) dark++;
+      // -webkit-touch-callout は chromium が読まずに捨てるので、styles.css の字面で見る
+      const css = await (await fetch('styles.css')).text();
+      const o = document.getElementById('printOv').getBoundingClientRect(), r = document.querySelector('#printOv .card').getBoundingClientRect();
+      return { w: im.naturalWidth, h: im.naturalHeight, dark, callout: /#printBox img\{[^}]*-webkit-touch-callout:default/.test(css), inside: r.top >= o.top && r.bottom <= o.bottom };
+    });
+    ok(pr && Math.abs(prInfo.h / prInfo.w - 297 / 210) < 0.01 && prInfo.w >= 1400 && prInfo.dark > 500 && prInfo.callout && prInfo.inside,
+      `「印刷用の画像にする」で A4 の棋譜の画像ができる (${prInfo.w}x${prInfo.h}・字の点 ${prInfo.dark}・長押しで保存 ${prInfo.callout}・札が画面の中 ${prInfo.inside})`);
+    await phone.locator('#bPrintClose').tap();
     await phone.locator('#bKifClose').tap();
     phone.once('dialog', (d) => d.accept());
     await phone.locator('#recList .recdel').first().tap();
