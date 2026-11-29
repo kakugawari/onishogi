@@ -31,7 +31,7 @@ for (const n of [1, 40, 120, 121, 150, 230, 300, 400]) {
   test(`${n} 手: 指し手が外枠の中に収まり、全部の手に場所がある`, () => {
     const L = K.layout(n, true);
     assert.ok(L.cols * L.rows >= n, `${L.cols}列 x ${L.rows}行`);
-    assert.ok(L.movesBottom <= L.inner.b, `指し手の下 ${L.movesBottom.toFixed(1)} / 枠の中 ${L.inner.b.toFixed(1)}`);
+    assert.ok(L.movesBottom <= L.inner.b + 0.01, `指し手の下 ${L.movesBottom.toFixed(1)} / 枠の中 ${L.inner.b.toFixed(1)}`);
     assert.ok(L.fs >= (n <= 300 ? 7.5 : 6), `字の大きさ ${L.fs.toFixed(2)}pt`);
     if (L.graph) assert.ok(L.graph.y + L.graph.h + 10 <= L.inner.b && L.graph.y > L.movesBottom, 'グラフも枠の中で、指し手と重ならない');
   });

@@ -44,8 +44,9 @@
   function layout(nMoves, wantGraph) {
     var fx = 15 * MM, fy = 15 * MM, fw = W - 30 * MM, fh = H - 15 * MM - 14 * MM;
     var ix = fx + 11 * MM, iw = fw - 22 * MM, iy = fy + 7 * MM, ib = fy + fh - 8 * MM;
-    var titleY = iy + 15, ruleY = titleY + 2.5 * MM + 4, playersY = ruleY + 6 * MM + 10, subY = playersY + 2.5 * MM + 9;
-    var movesTop = subY + 5 * MM, avail = ib - movesTop;
+    // 上の見出しは 1 行の表 (棋譜 | 先手 | 後手 | 対局日 | 結果)。前は表題・対局者・日付と結果を 3 段に重ねて 30mm ほど取っていた
+    var tableY = iy, tableH = 9 * MM;
+    var movesTop = tableY + tableH + 5 * MM, avail = ib - movesTop;
     // ふつうは 4 列 x 30 行 (120 手)。長いと 5 列、それでも入らなければ 6 列にして字を縮める (棋譜メーカーは 7.5pt で止めていて、230 手を超えるとはみ出した)
     var cols, rows, fs;
     for (cols = nMoves <= 120 ? 4 : 5; cols <= 6; cols++) {
@@ -56,9 +57,9 @@
     if (cols > 6) { cols = 6; rows = Math.max(30, Math.ceil(nMoves / cols)); fs = Math.min(11.5, avail / (rows * 1.5)); }
     var lh = fs * 1.5, movesBottom = movesTop + rows * lh;
     var graph = null, gTop = movesBottom + 7 * MM;
-    if (wantGraph && ib - gTop >= 28 * MM) graph = { x: ix + 8 * MM, y: gTop + 5 * MM, w: iw - 8 * MM, h: Math.min(ib - gTop - 9 * MM, 44 * MM) };
+    if (wantGraph && ib - gTop >= 28 * MM) graph = { x: ix + 8 * MM, y: gTop + 5 * MM, w: iw - 8 * MM, h: Math.min(ib - gTop - 9 * MM, 60 * MM) };
     return { W: W, H: H, frame: { x: fx, y: fy, w: fw, h: fh }, inner: { x: ix, y: iy, w: iw, b: ib }, cols: cols, rows: rows, fs: fs, lh: lh,
-      titleY: titleY, ruleY: ruleY, playersY: playersY, subY: subY, movesTop: movesTop, movesBottom: movesBottom, colW: iw / cols, graph: graph, graphLabelY: gTop };
+      table: { x: ix, y: tableY, w: iw, h: tableH }, movesTop: movesTop, movesBottom: movesBottom, colW: iw / cols, graph: graph, graphLabelY: gTop };
   }
 
   function spaced(ctx, t, x, y, sp, align) {
@@ -83,24 +84,38 @@
     var f = L.frame;
     ctx.strokeStyle = '#2B2A26'; ctx.lineWidth = 1.05; ctx.strokeRect(f.x, f.y, f.w, f.h);
     ctx.strokeStyle = '#A7A395'; ctx.lineWidth = 0.4; ctx.strokeRect(f.x + 1.8 * MM, f.y + 1.8 * MM, f.w - 3.6 * MM, f.h - 3.6 * MM);
-    var cx = W / 2;
-    // 表題
-    var title = (g.title || '').trim() || '棋譜', long = title.length > 6;
-    ctx.fillStyle = '#1A1A18'; ctx.font = '700 ' + (long ? 13.5 : 15) + 'px ' + MIN;
-    spaced(ctx, title, cx, L.titleY, long ? 13.5 * 0.25 : 15, 'center');
-    ctx.strokeStyle = '#6B6A62'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(cx - 11 * MM, L.ruleY); ctx.lineTo(cx + 11 * MM, L.ruleY); ctx.stroke();
-    // 対局者
-    var lab = function (t) { ctx.font = '7.5px ' + GOT; ctx.fillStyle = '#807D72'; return t; };
-    var nm = function () { ctx.font = '12.5px ' + MIN; ctx.fillStyle = '#1A1A18'; };
-    lab(); var lw = ctx.measureText('先手').width + 7; nm();
-    var sW = ctx.measureText(g.sente || '　　　　').width, gW = ctx.measureText(g.gote || '　　　　').width;
-    var gap = 14 * MM, vsW = 16, total = lw + sW + gap + vsW + gap + lw + gW, x0 = cx - total / 2, py = L.playersY;
-    lab(); ctx.textAlign = 'left'; ctx.fillText('先手', x0, py); nm(); ctx.fillText(g.sente || '', x0 + lw, py);
-    ctx.font = '8px ' + MIN; ctx.fillStyle = '#A7A395'; ctx.fillText('▲△', x0 + lw + sW + gap, py);
-    var x2 = x0 + lw + sW + gap + vsW + gap; lab(); ctx.fillText('後手', x2, py); nm(); ctx.fillText(g.gote || '', x2 + lw, py);
-    // 日付・結果
-    var sub = [g.date, g.result].filter(Boolean).join('　|　');
-    if (sub) { ctx.font = '8.5px ' + GOT; ctx.fillStyle = '#6B6A62'; spaced(ctx, sub, cx, L.subY, 1, 'center'); }
+    // 見出しの表: 棋譜 | 先手 あなた | 後手 水匠 | 対局日 | 結果 (時刻は出さない)
+    var T = L.table, date = (String(g.date || '').match(/\d{4}[\/\-年]\d{1,2}[\/\-月]\d{1,2}日?/) || [g.date || ''])[0];
+    var result = String(g.result || '').replace(/^まで/, '');
+    var cells = [
+      { w: 0.13, title: (g.title || '').trim() || '棋譜' },
+      { w: 0.21, lab: '先手', val: g.sente || '' },
+      { w: 0.21, lab: '後手', val: g.gote || '' },
+      { w: 0.19, lab: '対局日', val: date, got: true },
+      { w: 0.26, lab: '結果', val: result, got: true }
+    ];
+    ctx.fillStyle = '#EFEADC'; ctx.fillRect(T.x, T.y, T.w * cells[0].w, T.h);
+    ctx.strokeStyle = '#2B2A26'; ctx.lineWidth = 0.8; ctx.strokeRect(T.x, T.y, T.w, T.h);
+    var tx = T.x, mid = T.y + T.h / 2;
+    cells.forEach(function (c, k) {
+      var cw = T.w * c.w;
+      if (k) { ctx.strokeStyle = '#A7A395'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(tx, T.y); ctx.lineTo(tx, T.y + T.h); ctx.stroke(); }
+      ctx.textBaseline = 'middle';
+      if (c.title) {
+        var long = c.title.length > 3; ctx.font = '700 ' + (long ? 10 : 13) + 'px ' + MIN; ctx.fillStyle = '#1A1A18';
+        spaced(ctx, c.title, tx + cw / 2, mid + 0.5, long ? 0.5 : 6, 'center');
+      } else {
+        ctx.font = '6.5px ' + GOT; ctx.fillStyle = '#807D72'; ctx.textAlign = 'left';
+        var lw = ctx.measureText(c.lab).width; ctx.fillText(c.lab, tx + 2 * MM, mid + 0.5);
+        ctx.font = (c.got ? '9px ' + GOT : '11px ' + MIN); ctx.fillStyle = '#1A1A18';
+        var room = cw - 2 * MM - lw - 2.5 * MM - 1.5 * MM, v = c.val;
+        while (v.length > 1 && ctx.measureText(v).width > room) v = v.slice(0, -1); // 長い名前は枠に収まるまで縮める
+        if (v !== c.val) v = v.slice(0, -1) + '…';
+        ctx.fillText(v, tx + 2 * MM + lw + 2.5 * MM, mid + 0.5);
+      }
+      tx += cw;
+    });
+    ctx.textBaseline = 'alphabetic';
     // 指し手: 列ごとに上から。先手・後手で字の濃さを少し変える (棋譜メーカーとおなじ)
     var n = g.moves.length;
     for (var c = 0; c < L.cols; c++) {
