@@ -1,5 +1,5 @@
 [hidden]{display:none!important}
-/* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字が入った分だけを置いた (使う人が見比べて選んだ) */
+/* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字と顔の「先」「後」が入った分だけを置いた (使う人が見比べて選んだ) */
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-75-400-normal.woff2) format('woff2');unicode-range:U+6842}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+572d}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-84-400-normal.woff2) format('woff2');unicode-range:U+674f}
@@ -9,7 +9,8 @@
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+9280,U+738b}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+99ac}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+6b69,U+9999}
-@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5148}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1,U+5f8c}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5168}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3068}
 :root{--bg:#0a1226;--panel1:#1b2440;--panel2:#111830;--edge:rgba(160,180,225,.28);--ink:#f3eadb;--sub:#a99f90;--red:#c8372d;--gold:#d9a441;--wood1:#e9c784;--wood2:#d6aa5e;--line:#3a2a14;
@@ -23,18 +24,23 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .bar{display:flex;align-items:center;gap:10px;min-height:60px;border-radius:16px;padding:6px 10px 6px 8px;
   background:linear-gradient(180deg,var(--panel1),var(--panel2));border:1.5px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s}
 .who{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.face{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-family:var(--mincho);font-weight:700;font-size:24px}
-.face.oni{background:radial-gradient(circle at 35% 30%,#e0473a,#a3170f 70%,#6e0d08);color:#fff;box-shadow:0 0 0 2px #6b1610 inset,0 2px 6px rgba(0,0,0,.5);text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.face.you{background:radial-gradient(circle at 35% 30%,#fffaf0,#efe1c4 65%,#d6c19a);color:#2a2018;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* 顔: 駒の形。中の字は先手なら「先」・後手なら「後」(app.js の render)。AI は赤い駒・あなたは金の駒 (使う人が 3 案から選んだ) */
+.face{position:relative;width:40px;height:46px;display:grid;place-items:center;padding-top:6px;font-family:'Koma',var(--mincho);font-size:21px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.face:before,.face:after{content:"";position:absolute;inset:0;z-index:-1}
+.face:before{clip-path:polygon(50% 0,84% 12%,100% 100%,0 100%,16% 12%)}
+.face:after{clip-path:polygon(50% 0,84% 12%,100% 100%,0 100%,16% 12%,50% 0,50% 5%,19% 15%,4% 96%,96% 96%,81% 15%,50% 5%)}
+.face.oni{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.face.oni:before{background:linear-gradient(170deg,#e8503f,#b11d12 60%,#7c0f08)}.face.oni:after{background:#e9bf62}
+.face.you{color:#3a2408}
+.face.you:before{background:linear-gradient(170deg,#ffe7a6,#efc463 55%,#c99634)}.face.you:after{background:#fff3cf}
 .name{font-size:15px;font-weight:600;line-height:1.3}
 .name small{display:block;color:var(--sub);font-size:12px;font-weight:400}
 /* 手番の側: 札をうっすら金に、顔に金の輪が脈打つ、名前を金に (大きさは変えない) */
 .bar.turn{border-color:rgba(217,164,65,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(217,164,65,.28)}
 .bar.turn .name>span{color:var(--gold);font-weight:700}
-.bar.turn .face{animation:turnRing 1.3s ease-in-out infinite}
-.bar.turn .face.oni{animation-name:turnRingOni}
-@keyframes turnRing{0%,100%{box-shadow:0 0 0 3px var(--gold),0 0 8px 2px rgba(217,164,65,.5)}50%{box-shadow:0 0 0 3px var(--gold),0 0 18px 7px rgba(217,164,65,.85)}}
-@keyframes turnRingOni{0%,100%{box-shadow:0 0 0 2px #6b1610 inset,0 0 0 3px var(--gold),0 0 8px 2px rgba(217,164,65,.5)}50%{box-shadow:0 0 0 2px #6b1610 inset,0 0 0 3px var(--gold),0 0 18px 7px rgba(217,164,65,.85)}}
+.bar.turn .face{animation:turnPiece 1.3s ease-in-out infinite}
+@keyframes turnPiece{0%,100%{filter:drop-shadow(0 0 3px rgba(240,190,80,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}50%{filter:drop-shadow(0 0 10px rgba(240,190,80,1)) drop-shadow(0 2px 3px rgba(0,0,0,.5))}}
 .hand{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;min-height:44px;align-items:center;
   border-radius:10px;padding:2px 4px}
 .hand .hk{position:relative;width:34px;height:38px}
