@@ -28,31 +28,26 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .hand .hk .koma{position:absolute;inset:0;font-size:20px}
 .hand .cnt{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#222;font-size:11px;font-weight:700;border-radius:8px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px}
 .hand .hk.sel .koma{filter:drop-shadow(0 0 5px #ffd36a) brightness(1.08);transform:translateY(-3px)}
-/* 盤: 濃い木の縁 (border) の内側に明るい盤 (見本の画面に合わせた) */
-#boardWrap{position:relative;width:100%;aspect-ratio:1/1.04;padding:16px 18px 6px 6px;border-radius:12px;border:8px solid transparent;
-  background:linear-gradient(165deg,#f3d59c,#e5bd77 55%,#d9ab60) padding-box,linear-gradient(160deg,#a8682c,#7a4519 45%,#552c0e) border-box;
-  box-shadow:0 12px 30px rgba(0,0,0,.6),inset 0 0 0 1px rgba(90,50,15,.35),inset 0 2px 6px rgba(0,0,0,.18)}
-#boardWrap:before{content:"";position:absolute;inset:0;border-radius:4px;opacity:.35;pointer-events:none;
-  background:repeating-linear-gradient(92deg,rgba(120,70,20,.0) 0 7px,rgba(120,70,20,.18) 7px 8px,rgba(120,70,20,0) 8px 15px,rgba(150,90,30,.12) 15px 17px)}
-#files{position:absolute;top:1px;left:6px;right:18px;display:grid;grid-template-columns:repeat(9,1fr);font-size:11px;color:#5a3d18;text-align:center}
-#ranks{position:absolute;top:16px;bottom:6px;right:2px;width:16px;display:grid;grid-template-rows:repeat(9,1fr);font-size:11px;color:#5a3d18;align-items:center;text-align:center;font-family:var(--mincho)}
-#board{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
-  border:2px solid var(--line)}
-.cell{position:relative;border-right:1px solid rgba(58,42,20,.8);border-bottom:1px solid rgba(58,42,20,.8)}
-.cell:nth-child(9n){border-right:none}.cell:nth-child(n+73){border-bottom:none}
+/* 盤: 使う人がくれた絵 (board.jpg。駒と座標の数字を消して切り出した 780x799)。
+   線と星も絵に入っているので、#board はその線の内側 (絵の中の px を割合にした値) にぴったり重ねる。座標の数字は先後で入れかわるので字で重ねる */
+#boardWrap{position:relative;width:100%;aspect-ratio:780/799;border-radius:10px;
+  background:url(board.jpg) center/100% 100% no-repeat;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+#files{position:absolute;top:.4%;height:4.2%;left:4.487%;right:4.808%;display:grid;grid-template-columns:repeat(9,1fr);align-items:center;font-size:12px;font-weight:700;color:#f6dfae;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#ranks{position:absolute;top:5.319%;bottom:3.504%;right:.2%;width:4.3%;display:grid;grid-template-rows:repeat(9,1fr);font-size:12px;font-weight:700;color:#f6dfae;align-items:center;text-align:center;font-family:var(--mincho);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#board{position:absolute;left:4.487%;right:4.808%;top:5.319%;bottom:3.504%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
+.cell{position:relative}
 .cell.last{background:rgba(200,55,45,.22)}
 .cell.from{background:rgba(200,55,45,.12)}
 .cell.sel{background:rgba(255,215,100,.55)}
 .cell.hint{background:rgba(70,150,255,.35)}
 .cell.dest:after{content:"";position:absolute;left:50%;top:50%;width:26%;height:26%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(40,90,40,.55)}
 .cell.dest.cap:after{width:86%;height:86%;background:none;border:3px solid rgba(40,90,40,.6)}
-.star{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+.star{display:none;position:absolute;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translate(-50%,-50%);pointer-events:none;z-index:1}
 .koma{position:absolute;inset:6% 9% 4%;display:flex;align-items:center;justify-content:center;
   font-family:var(--mincho);font-weight:700;color:#1d140a;line-height:1;transition:transform .12s;z-index:2;pointer-events:none}
-.koma{filter:drop-shadow(0 2px 1.5px rgba(60,30,5,.45))}
-.koma:before{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,83% 13%,100% 100%,0 100%,17% 13%);
-  background:linear-gradient(170deg,#fff1cf,#f6dca5 45%,#e8c07c);z-index:-1}
-.koma:after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,83% 13%,100% 100%,0 100%,17% 13%,50% 0,50% 3%,19.5% 15%,3% 97%,97% 97%,80.5% 15%,50% 3%);background:rgba(90,55,20,.55);z-index:-1}
+.koma{filter:drop-shadow(0 2px 2px rgba(45,20,0,.6))}
+/* 駒: 使う人がくれた字の無い駒の絵 (piece.png。マゼンタを抜いた) */
+.koma:before{content:"";position:absolute;inset:0;background:url(piece.png) center bottom/contain no-repeat;z-index:-1}
 .koma.up{transform:rotate(180deg)}
 .koma.pro{color:#b3221a}
 .koma span{display:block;transform:translateY(8%)}

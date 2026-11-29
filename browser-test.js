@@ -174,6 +174,9 @@ async function run() {
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
     ok(labels.join(',') === 'まった,ヒント,棋譜,投了', `下のボタンは「まった・ヒント・棋譜・投了」(${labels.join('・')})`);
+    // 盤と駒は使う人がくれた絵 (board.jpg / piece.png)。読めなければ盤が真っ黒・駒が字だけになるので、無ければ落とす
+    const imgs = await phone.evaluate(async () => { const ok = async (u) => { const i = new Image(); i.src = u; try { await i.decode(); return i.naturalWidth; } catch (e) { return 0; } }; return { b: await ok('board.jpg'), p: await ok('piece.png'), bg: getComputedStyle(document.getElementById('boardWrap')).backgroundImage }; });
+    ok(imgs.b === 780 && imgs.p > 0 && /board\.jpg/.test(imgs.bg), `盤と駒の絵が読める (盤 ${imgs.b}px・駒 ${imgs.p}px)`);
     // 王手の大きな字は出さない (品がないと言われた)
     ok(await phone.locator('#oute').count() === 0, '王手の大きな字の札が無い');
     // 投了: 確かめの札 →「つづける」なら何も起きない →「投了する」で負けの札、棋譜の最後が投了、ボタンは「もう一局」
