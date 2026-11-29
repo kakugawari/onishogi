@@ -177,6 +177,9 @@ async function run() {
     // 盤と駒は使う人がくれた絵 (board.jpg / piece.png)。読めなければ盤が真っ黒・駒が字だけになるので、無ければ落とす
     const imgs = await phone.evaluate(async () => { const ok = async (u) => { const i = new Image(); i.src = u; try { await i.decode(); return i.naturalWidth; } catch (e) { return 0; } }; return { b: await ok('board.jpg'), p: await ok('piece.png'), bg: getComputedStyle(document.getElementById('boardWrap')).backgroundImage }; });
     ok(imgs.b === 780 && imgs.p > 0 && /board\.jpg/.test(imgs.bg), `盤と駒の絵が読める (盤 ${imgs.b}px・駒 ${imgs.p}px)`);
+    // 駒の字は Zen Antique (使う人が選んだ)。読めなければ明朝に戻ってしまうので、字の形が読めたかを見る
+    const kf = await phone.evaluate(async () => { await document.fonts.ready; const k = document.querySelector('#board .koma'); return { fam: getComputedStyle(k).fontFamily, ok: (await document.fonts.load("40px Koma", "歩香桂銀金角飛玉王と杏圭全馬龍"), [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === 'Koma').every((f) => f.status === 'loaded')) }; });
+    ok(/Koma/.test(kf.fam) && kf.ok, `駒の字の書体 (Zen Antique) が読める (${kf.fam.split(',')[0]})`);
     // 王手の大きな字は出さない (品がないと言われた)
     ok(await phone.locator('#oute').count() === 0, '王手の大きな字の札が無い');
     // 投了: 確かめの札 →「つづける」なら何も起きない →「投了する」で負けの札、棋譜の最後が投了、ボタンは「もう一局」

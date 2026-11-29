@@ -1,4 +1,17 @@
 [hidden]{display:none!important}
+/* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字が入った分だけを置いた (使う人が見比べて選んだ) */
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-75-400-normal.woff2) format('woff2');unicode-range:U+6842}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+572d}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-84-400-normal.woff2) format('woff2');unicode-range:U+674f}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-92-400-normal.woff2) format('woff2');unicode-range:U+9f8d}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+98db}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+9280,U+738b}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+99ac}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+6b69,U+9999}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5168}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3068}
 :root{--bg:#0a1226;--panel1:#1b2440;--panel2:#111830;--edge:rgba(160,180,225,.28);--ink:#f3eadb;--sub:#a99f90;--red:#c8372d;--gold:#d9a441;--wood1:#e9c784;--wood2:#d6aa5e;--line:#3a2a14;
   --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -44,7 +57,7 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .cell.dest.cap:after{width:86%;height:86%;background:none;border:3px solid rgba(40,90,40,.6)}
 .star{display:none;position:absolute;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translate(-50%,-50%);pointer-events:none;z-index:1}
 .koma{position:absolute;inset:6% 9% 4%;display:flex;align-items:center;justify-content:center;
-  font-family:var(--mincho);font-weight:700;color:#1d140a;line-height:1;transition:transform .12s;z-index:2;pointer-events:none}
+  font-family:'Koma',var(--mincho);font-weight:400;color:#1d140a;line-height:1;transition:transform .12s;z-index:2;pointer-events:none}
 .koma{filter:drop-shadow(0 2px 2px rgba(45,20,0,.6))}
 /* 駒: 使う人がくれた字の無い駒の絵 (piece.png。マゼンタを抜いた) */
 .koma:before{content:"";position:absolute;inset:0;background:url(piece.png) center bottom/contain no-repeat;z-index:-1}
