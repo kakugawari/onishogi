@@ -186,7 +186,7 @@ function render(movedSq){
   // 手番の側の札を光らせる (どちらの番か分かりにくいと言われた)
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
-  $("bResign").textContent=st.over?"もう一局":"投了"; // 終わったあとは新しく始める入口にする
+  $("bResign").querySelector(".lb").textContent=st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over); // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
   var h=S.hand[c],html="";

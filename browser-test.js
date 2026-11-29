@@ -180,12 +180,12 @@ async function run() {
     await phone.locator('#bResign').tap();
     const asked = await phone.evaluate(() => document.getElementById('resignOv').classList.contains('on'));
     await phone.locator('#bResignNo').tap();
-    const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent === '投了' && !document.getElementById('endOv').classList.contains('on'));
+    const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent.trim() === '投了' && !document.getElementById('endOv').classList.contains('on'));
     await phone.locator('#bResign').tap();
     await phone.locator('#bResignYes').tap();
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
-    const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent }));
-    ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局', `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
+    ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
     await phone.locator('#bEndClose').tap();
     await phone.locator('#bResign').tap();
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), '終わったあと「もう一局」を押すと、はじめの札が出る');
