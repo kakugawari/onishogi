@@ -183,6 +183,10 @@ async function run() {
     // 顔は駒の形で、中の字は先手「先」・後手「後」(あなたは先手で始めた)
     const fc = await phone.evaluate(() => ({ you: document.querySelector('.face.you').textContent, ai: document.querySelector('.face.oni').textContent }));
     ok(fc.you === '先' && fc.ai === '後', `顔の駒の字が手番どおり (あなた ${fc.you} / AI ${fc.ai})`);
+    // 持ち駒の数の札: 自分の側は右上、AI の側は右下。駒に隠れず、いちばん上に見えている
+    const badge = await phone.evaluate(() => { const put = (id, up) => { document.getElementById(id).insertAdjacentHTML('beforeend', '<div class="hk" data-test="1"><div class="koma' + (up ? ' up' : '') + '"><span>歩</span></div><div class="cnt">2</div></div>'); const hk = document.querySelector('#' + id + ' [data-test]'), c = hk.querySelector('.cnt').getBoundingClientRect(), k = hk.querySelector('.koma').getBoundingClientRect(); const top = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); const v = { onTop: top && top.classList.contains('cnt'), upper: c.top < k.top + k.height / 2 }; hk.remove(); return v; };
+      return { me: put('handBot', false), ai: put('handTop', true) }; });
+    ok(badge.me.onTop && badge.me.upper && badge.ai.onTop && !badge.ai.upper, `持ち駒の数の札が見える (自分は右上 ${badge.me.onTop}/${badge.me.upper}・AI は右下 ${badge.ai.onTop}/${!badge.ai.upper})`);
     // 王手の大きな字は出さない (品がないと言われた)
     ok(await phone.locator('#oute').count() === 0, '王手の大きな字の札が無い');
     // 投了: 確かめの札 →「つづける」なら何も起きない →「投了する」で負けの札、棋譜の最後が投了、ボタンは「もう一局」
@@ -219,6 +223,11 @@ async function run() {
       ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${info.trim()})`);
       const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, app: document.getElementById('app').innerText }));
       ok(nm.n === '水匠' && !/やねうら王/.test(nm.app), `鬼で対局すると、あいては「水匠」とだけ出る (やねうら王の字はタイトルの札だけ。名前 ${nm.n})`);
+      // 研究用の説明: 水匠が指したあと、形勢と読み筋が出る。出ても下のボタンは画面の中 (安全域を足して測る)
+      const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
+        const v = { shown: !e.hidden, t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight };
+        document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
+      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
       await yctx.close();
     }
 

@@ -45,7 +45,9 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
   border-radius:10px;padding:2px 4px}
 .hand .hk{position:relative;width:34px;height:38px}
 .hand .hk .koma{position:absolute;inset:0;font-size:20px}
-.hand .cnt{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#222;font-size:11px;font-weight:700;border-radius:8px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px}
+.hand .cnt{position:absolute;right:-5px;bottom:-4px;z-index:3;background:#fff;color:#1d140a;font-size:11px;font-weight:800;border-radius:8px;min-width:17px;height:17px;line-height:17px;text-align:center;padding:0 3px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* 自分の持ち駒の数は右上に (右下だと駒の下ふちに隠れて見えにくいと言われた) */
+#handBot .cnt{top:-5px;bottom:auto}
 .hand .hk.sel .koma{filter:drop-shadow(0 0 5px #ffd36a) brightness(1.08);transform:translateY(-3px)}
 /* 盤: 使う人がくれた絵 (board.jpg。駒と座標の数字を消して切り出した 780x799)。
    線と星も絵に入っているので、#board はその線の内側 (絵の中の px を割合にした値) にぴったり重ねる。座標の数字は先後で入れかわるので字で重ねる */
@@ -91,6 +93,16 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 .ctrl .ic{width:26px;height:26px;color:#f3e2bd}
 #bResign .i-again,#bResign.again .i-flag{display:none}#bResign.again .i-again{display:block}
 .ctrl button:disabled{opacity:.35}
+/* 研究用の説明: 形勢・あなたの手の良し悪し・AI の読み筋 (使う人に頼まれた) */
+#study{margin:2px 4px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);font-size:13px;line-height:1.55;color:#e8dcc4}
+.st-form{display:flex;align-items:center;gap:10px;font-weight:700;color:#f6ecd8}
+.st-form span{flex:0 0 auto;min-width:9em}
+.st-bar{flex:1;height:8px;border-radius:4px;background:#b11d12;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.st-bar b{display:block;height:100%;background:linear-gradient(90deg,#c99634,#ffe7a6)}
+.st-line{margin-top:6px}.st-line b{color:#fff;font-family:var(--mincho)}.st-line small{color:var(--sub);margin-left:4px}
+.st-read{color:#cdbfa8}.st-read em{font-style:normal;color:var(--gold);font-weight:700;margin-right:6px}
+.st-g{font-weight:800;padding:0 4px;border-radius:4px}
+.st-g.g{color:#8fe08a}.st-g.n{color:#f6ecd8}.st-g.q{color:#ffd36a}.st-g.b{color:#ff9a6a}.st-g.bb{color:#ff6a5a}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}
 .ov{position:absolute;inset:0;background:rgba(10,10,14,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .ov.on{display:flex}
