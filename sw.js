@@ -5,7 +5,7 @@
  * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
  *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
  * 中身を変えたら VERSION を上げる */
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = 'onishogi-' + VERSION;
 const CORE = ['./', './index.html', './styles.css', './core.js', './app.js', './worker.js', './manifest.json', './icon.svg', './apple-touch-icon.png', './icon-192.png', './board.jpg', './piece.png', './fonts/zen-antique-75-400-normal.woff2', './fonts/zen-antique-82-400-normal.woff2', './fonts/zen-antique-84-400-normal.woff2', './fonts/zen-antique-92-400-normal.woff2', './fonts/zen-antique-102-400-normal.woff2', './fonts/zen-antique-104-400-normal.woff2', './fonts/zen-antique-105-400-normal.woff2', './fonts/zen-antique-107-400-normal.woff2', './fonts/zen-antique-109-400-normal.woff2', './fonts/zen-antique-115-400-normal.woff2', './fonts/zen-antique-116-400-normal.woff2', './fonts/zen-antique-117-400-normal.woff2', './fonts/zen-antique-119-400-normal.woff2'];
 

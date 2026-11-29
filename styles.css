@@ -19,13 +19,13 @@
 html,body{height:100vh;position:relative;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px);
   background:radial-gradient(130% 60% at 50% 0%,#17254a 0%,var(--bg) 55%,#050914 100%)}
-#app{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;flex:1}
+#app{width:100%;max-width:520px;display:flex;flex-direction:column;gap:6px;flex:1}
 /* 名札: 紺のガラスの板に細いふち (見本の画面に合わせた) */
-.bar{display:flex;align-items:center;gap:10px;min-height:60px;border-radius:16px;padding:6px 10px 6px 8px;
+.bar{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:15px;padding:3px 10px 3px 8px;
   background:linear-gradient(180deg,var(--panel1),var(--panel2));border:1.5px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.35);transition:border-color .25s,box-shadow .25s}
 .who{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 /* 顔: 駒の形。中の字は先手なら「先」・後手なら「後」(app.js の render)。AI は赤い駒・あなたは金の駒 (使う人が 3 案から選んだ) */
-.face{position:relative;width:40px;height:46px;display:grid;place-items:center;padding-top:6px;font-family:'Koma',var(--mincho);font-size:21px;
+.face{position:relative;width:36px;height:42px;display:grid;place-items:center;padding-top:5px;font-family:'Koma',var(--mincho);font-size:19px;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .face:before,.face:after{content:"";position:absolute;inset:0;z-index:-1}
 .face:before{clip-path:polygon(50% 0,84% 12%,100% 100%,0 100%,16% 12%)}
@@ -89,33 +89,66 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 @keyframes pon{0%{transform:scale(1.18)}100%{transform:scale(1)}}
 .cell.moved .koma.up{animation:ponu .22s ease-out}
 @keyframes ponu{0%{transform:rotate(180deg) scale(1.18)}100%{transform:rotate(180deg) scale(1)}}
-#status{min-height:24px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
+#status{min-height:22px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
 #status b{color:var(--ink);font-family:var(--mincho);font-size:16px}
 .think{display:inline-flex;gap:3px}.think i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:bl 1s infinite}
 .think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
 @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
-.ctrl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto}
+.ctrl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
-/* 下のボタン: 紺の板に金のふち・絵の下に名前 (見本の画面に合わせた) */
-.ctrl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0 9px;border-radius:16px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#f6ecd8;
-  background:linear-gradient(180deg,#232c48,#10172b);border:1.5px solid #b88a3e;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 4px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.45)}
+/* 下のボタン: 細い 1 行 (絵の横に名前)。前は絵の下に名前の大きなボタン (高さ 74pt) で、研究パネルの場所を取っていた */
+.ctrl button{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:13px;font-size:14px;font-weight:700;letter-spacing:.04em;color:#f6ecd8;
+  background:linear-gradient(180deg,#232c48,#10172b);border:1.5px solid #b88a3e;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 4px rgba(0,0,0,.4),0 3px 8px rgba(0,0,0,.45)}
 .ctrl button:active{background:linear-gradient(180deg,#2d3858,#161f38)}
-.ctrl .ic{width:26px;height:26px;color:#f3e2bd}
+.ctrl .ic{width:20px;height:20px;color:#f3e2bd}
 #bResign .i-again,#bResign.again .i-flag{display:none}#bResign.again .i-again{display:block}
 .ctrl button:disabled{opacity:.35}
-/* 研究用の説明: 形勢・あなたの手の良し悪し・AI の読み筋 (使う人に頼まれた) */
-#study{margin:2px 4px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);font-size:13px;line-height:1.55;color:#e8dcc4}
-.st-form{display:flex;align-items:center;gap:10px;font-weight:700;color:#f6ecd8}
-.st-pct{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:#cdbfa8}
+/* 読み筋の再生: 下のボタンの代わりに出す (同じ高さ)。盤は青いふちで「実際の局面ではない」と分かるように */
+body.pv .ctrl{display:none}
+.pvbar{display:flex;align-items:center;gap:6px;margin-top:auto;height:44px}
+.pvbar button{flex:0 0 auto;height:44px;min-width:46px;border-radius:13px;display:grid;place-items:center;color:#f6ecd8;background:linear-gradient(180deg,#1f3a78,#122450);border:1.5px solid #6f9cf0;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.pvbar button:disabled{opacity:.35}
+.pvbar .ic{width:22px;height:22px}
+.pvbar .pvx{padding:0 14px;font-size:14px;font-weight:700;background:linear-gradient(180deg,#232c48,#10172b);border-color:#b88a3e}
+.pvinfo{flex:1;min-width:0;text-align:center;line-height:1.15}
+.pvinfo b{display:block;font-family:var(--mincho);font-size:18px;color:#fff}
+.pvinfo small{font-size:11px;color:var(--sub)}
+body.pv #boardWrap{box-shadow:0 0 0 3px #4f8ef0,0 0 18px rgba(79,142,240,.55),0 12px 30px rgba(0,0,0,.6)}
+body.pv #status{color:#9cc0ff}
+/* 研究パネル: 形勢・あなたの手の良し悪し・水匠の候補手 3 つ (使う人に頼まれた) */
+#study{margin:0 2px;padding:8px 12px 7px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);font-size:13px;line-height:1.5;color:#e8dcc4}
+.st-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.st-form{font-weight:700;color:#f6ecd8;font-size:14px}
+.st-ev{flex:1;text-align:right;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.st-ev .dot{width:6px;height:6px;border-radius:50%;background:#5c9cf5;animation:bl 1s infinite}.st-ev b{color:#f6ecd8;font-size:13px}
+.st-pct{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:12px;color:#cdbfa8}
 .st-pct b{font-size:15px;color:#f6ecd8;font-variant-numeric:tabular-nums}
 .st-pct .me b{color:#8fbaff}
 .st-bar{flex:1;height:8px;border-radius:4px;background:#b11d12;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
-.st-bar b{display:block;height:100%;background:linear-gradient(90deg,#1f5fd0,#5c9cf5)}
-.st-line{margin-top:6px}.st-line b{color:#fff;font-family:var(--mincho)}.st-line small{color:var(--sub);margin-left:4px}
+.st-bar b{display:block;height:100%;background:linear-gradient(90deg,#1f5fd0,#5c9cf5);transition:width .3s}
+.st-line{margin-top:4px}
+.st-grade{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-line b{color:#fff;font-family:var(--mincho)}.st-line small{color:var(--sub);margin-left:6px}
 .st-read{color:#cdbfa8}.st-read em{font-style:normal;color:var(--gold);font-weight:700;margin-right:6px}
 .st-g{font-weight:800;padding:0 4px;border-radius:4px}
 .st-g.g{color:#8fe08a}.st-g.n{color:#f6ecd8}.st-g.q{color:#ffd36a}.st-g.b{color:#ff9a6a}.st-g.bb{color:#ff6a5a}
+.st-ch{display:flex;align-items:center;gap:8px;margin-top:5px;padding-top:5px;border-top:1px solid rgba(160,180,225,.16);font-size:12px;color:var(--sub)}
+.st-ch em{font-style:normal;font-weight:700;color:var(--gold)}
+.st-ch span{flex:1;display:flex;align-items:center;gap:5px}
+.st-ch .dot{width:6px;height:6px;border-radius:50%;background:#5c9cf5;animation:bl 1s infinite}
+.st-eye{font-size:11px;color:#cdbfa8;border:1px solid var(--edge);border-radius:9px;padding:1px 9px}
+/* 候補手は 3 行ぶんの高さを取っておく (考え中の札と入れかわっても、下のボタンが動かないように) */
+.st-cands{display:flex;flex-direction:column;gap:3px;margin-top:6px;min-height:102px}
+.cand{display:flex;align-items:center;gap:7px;height:32px;padding:0 8px 0 6px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(160,180,225,.14);text-align:left;min-width:0}
+.cand:active,.cand.on{background:rgba(79,142,240,.22);border-color:#6f9cf0}
+.cand .rk{flex:0 0 auto;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#e8dcc4;background:rgba(255,255,255,.12)}
+.cand.best .rk{color:#1d140a;background:linear-gradient(180deg,#ffe7a6,#e2a93f)}
+.cand .mv{flex:0 0 auto;font-family:var(--mincho);font-size:16px;color:#fff;min-width:66px}
+.cand .cv{flex:0 0 auto;font-size:13px;font-weight:700;color:#8fbaff;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.cand .cpv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#a99f90}
+.cand .go{flex:0 0 auto;font-size:10px;color:#6f9cf0}
+.st-ph{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);border:1px dashed rgba(160,180,225,.2);border-radius:10px}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}
+#info:empty{display:none}
 .ov{position:absolute;inset:0;background:rgba(10,10,14,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .ov.on{display:flex}
 .card{background:#f6eedf;color:#2a2018;border-radius:18px;padding:22px 20px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -165,3 +198,4 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
 .eg-line{fill:none;stroke:#5a3a10;stroke-width:2;stroke-linejoin:round}
 .eg-cross{stroke:#5a3a10;stroke-width:1}.eg-dot{fill:#5a3a10;stroke:#f6eedf;stroke-width:2}
 .eg-none{font-size:12px;color:#8a7a65;margin:8px 0}
+.cand .cv.neg{color:#ff8a7a}
