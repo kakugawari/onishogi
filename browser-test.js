@@ -244,16 +244,50 @@ async function run() {
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
       await yp.click('#segSide button[data-v="1"]');
       await yp.click('#bStart');
-      const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /水匠 読み/.test(document.getElementById('info').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
-      const info = await yp.textContent('#info');
-      ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${info.trim()})`);
+      const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /読み \d+手/.test(document.getElementById('study').innerText), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      const head = await yp.evaluate(() => (document.querySelector('#study .st-head') || {}).innerText || '');
+      ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${head.replace(/\s+/g, ' ').trim()})`);
+      ok(!/あなたから見て/.test(await yp.evaluate(() => document.getElementById('app').innerText)), '評価の横に「あなたから見て」の字が無い (ノイズと言われた)');
       const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, app: document.getElementById('app').innerText }));
       ok(nm.n === '水匠' && !/やねうら王/.test(nm.app), `鬼で対局すると、あいては「水匠」とだけ出る (やねうら王の字はタイトルの札だけ。名前 ${nm.n})`);
-      // 研究用の説明: 水匠が指したあと、形勢と読み筋が出る。出ても下のボタンは画面の中 (安全域を足して測る)
+      // 研究パネル: あなたの番のあいだ、水匠が候補手を 3 つ読む (MultiPV)。それぞれに評価と、その先の読み筋
+      const c3 = await yp.waitForFunction(() => document.querySelectorAll('#study .cand').length === 3, null, { timeout: 60000 }).then(() => true).catch(() => false);
+      await yp.waitForTimeout(1500);
+      const cands = await yp.$$eval('#study .cand', (bs) => bs.map((b) => ({ mv: b.querySelector('.mv').textContent, cv: b.querySelector('.cv').textContent, pv: b.querySelector('.cpv').textContent })));
+      const distinct = new Set(cands.map((c) => c.mv)).size;
+      ok(c3 && distinct === 3 && cands.every((c) => /^△/.test(c.mv) && /^[+−±]\d+|詰/.test(c.cv) && (c.pv.match(/[▲△]/g) || []).length >= 4),
+        `あなたの番に、水匠の候補手が 3 つ並ぶ (ちがう手・評価つき・先の読み筋 4 手以上。${cands.map((c) => c.mv + c.cv).join(' / ')})`);
       const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
-        const v = { shown: !e.hidden, t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight };
+        const v = { t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight - 44 };
         document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
-      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && /あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢 (見込みの % つき) と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
+      ok(/あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `形勢 (見込みの % つき) が出て、下のボタンは安全域の上に収まる (ボタンの下 ${sd.bottom} / ${sd.H})`);
+      // 候補を押すと、盤の上で読み筋を 1 手ずつ再生する。再生中は指せず、もどると元の盤
+      const before = await yp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
+      await yp.click('#study .cand[data-k="1"]');
+      const pv1 = await yp.evaluate(() => ({ bar: !document.getElementById('pvBar').hidden, ctrl: getComputedStyle(document.querySelector('.ctrl')).display, cnt: document.getElementById('pvCount').textContent, mv: document.getElementById('pvMove').textContent, b: [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','), pv: document.body.classList.contains('pv') }));
+      await yp.click('#pvNext'); await yp.click('#board .cell[data-i="40"]');
+      const pv3 = await yp.evaluate(() => document.getElementById('pvCount').textContent);
+      ok(pv1.bar && pv1.pv && pv1.ctrl === 'none' && /^1 \//.test(pv1.cnt) && pv1.mv === cands[1].mv && pv1.b !== before && /^3 \//.test(pv3),
+        `候補を押すと、その手を盤で指して見せる。▶ と盤を押すと 1 手ずつすすむ (${pv1.mv} ${pv1.cnt} → ${pv3})`);
+      await yp.click('#pvClose');
+      const back = await yp.evaluate(() => ({ b: [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','), bar: document.getElementById('pvBar').hidden, ctrl: getComputedStyle(document.querySelector('.ctrl')).display, st: document.getElementById('status').textContent }));
+      ok(back.b === before && back.bar && back.ctrl !== 'none' && /あなたの番/.test(back.st), '「もどる」で実際の局面にもどり、下のボタンも戻る');
+      // かくす: 対局に集中したいとき候補手を隠せる。開き直しても覚えている
+      await yp.click('#study .st-eye');
+      const hid = await yp.evaluate(() => ({ n: document.querySelectorAll('#study .cand').length, r: !!document.querySelector('#study .st-reveal'), ls: localStorage.getItem('onishogi_hidecand') }));
+      await yp.click('#study .st-reveal');
+      const shown = await yp.evaluate(() => document.querySelectorAll('#study .cand').length);
+      ok(hid.n === 0 && hid.r && hid.ls === '1' && shown === 3, `「候補をかくす」で候補手を隠せて、押すとまた見える (隠す ${hid.n}・見せる ${shown})`);
+      // 指すと、候補手の読みは止まり、水匠が応える。高さは変わらない (下のボタンが動かない)
+      const y0 = await yp.evaluate(() => Math.round(document.querySelector('.ctrl').getBoundingClientRect().top));
+      const best = cands[0].mv;
+      await yp.click('#board .cell[data-i="60"]'); await yp.click('#board .cell[data-i="51"]');
+      await yp.waitForTimeout(300);
+      const mid = await yp.evaluate(() => ({ ph: /考えています/.test(document.getElementById('study').innerText), y: Math.round(document.querySelector('.ctrl').getBoundingClientRect().top) }));
+      const again = await yp.waitForFunction(() => document.querySelectorAll('#study .cand').length === 3 && /あなたの/.test(document.getElementById('study').innerText), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      const after = await yp.evaluate(() => ({ g: (document.querySelector('#study .st-grade') || {}).innerText || '', y: Math.round(document.querySelector('.ctrl').getBoundingClientRect().top), n: document.querySelectorAll('#board .cell.last').length }));
+      ok(mid.ph && again && /あなたの △７四歩 は/.test(after.g) && mid.y === y0 && after.y === y0,
+        `指すと水匠が考え、応えたあと、あなたの手の良し悪しと新しい候補手が出る。下のボタンは動かない (${after.g.replace(/\s+/g, ' ')} / 最善は ${best} / ボタンの上 ${y0}→${mid.y}→${after.y})`);
       await yctx.close();
     }
 

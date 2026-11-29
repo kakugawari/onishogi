@@ -9,8 +9,8 @@ var AI_MS=3000; // 考える時間。強さはエンジンで選ぶ (前は 1・
 var st={evals:[],player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
 var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
 // 研究用の説明 (使う人に頼まれた): AI が読んだ評価と読み筋から、あなたの手の良し悪し・AI の予想手・読み筋を出す
-var study={prev:null,expect:null,expectText:"",grade:"",read:""};
-function studyReset(){study={prev:null,expect:null,expectText:"",grade:"",read:""};renderStudy(null);}
+var study={prev:null,expect:null,expectText:"",grade:"",read:"",ev:null,depth:0,rank:-1,candLoss:null};
+function studyReset(){study={prev:null,expect:null,expectText:"",grade:"",read:"",ev:null,depth:0,rank:-1,candLoss:null};renderStudy(null);}
 // 形勢の記録 (対局後のグラフ用)。AI が読むたびに「あなたから見た評価」を手数と一緒に持つ。詰みは ±3000 に丸める
 function recordEval(r){var v=r.mate||Math.abs(r.score)>=29000?(r.score>0?-3000:3000):Math.max(-3000,Math.min(3000,-r.score));
   var p=st.moves.length;st.evals=st.evals.filter(function(e){return e.p<p;});st.evals.push({p:p,ev:v});}
@@ -57,32 +57,58 @@ function gradeOf(loss){return loss<=60?["好手","g"]:loss<=180?["まずまず",
 // 評価値 → 勝つ見込み (将棋AI でよく使う 1/(1+e^(-評価/600)))
 function winPct(ev){return Math.round(100/(1+Math.exp(-ev/600)));}
 function formOf(v){var a=Math.abs(v),w=v>=0?"あなた":aiName();return a<200?"互角":(a<600?w+"がやや有利":a<1200?w+"が有利":a<2500?w+"が優勢":w+"が勝勢");}
+// 評価 → 字 (詰みは手数で)
+function evText(v){if(v==null)return "—";if(v>=29000)return "詰みあり "+(30000-v)+"手";if(v<=-29000)return "詰まされ "+(30000+v)+"手";return (v>0?"+":v<0?"−":"±")+Math.abs(Math.round(v));}
+// 研究パネル: 形勢 (見込み %)・あなたの手の良し悪し・水匠の候補手 3 つ (押すと盤で読み筋を再生)
+// 前は「まった・棋譜・投了」の大きなボタンがあり、読み筋は 1 本 6 手だけだった。ボタンを細い 1 行にして、空いた所を候補手にした (使う人に頼まれた)
+var VIEW={hide:false};try{VIEW.hide=localStorage.getItem("onishogi_hidecand")==="1";}catch(e){}
 function renderStudy(ev){
+  if(ev!==undefined)study.ev=ev;
   var el=$("study");if(!el)return;
-  if(ev==null&&!study.grade&&!study.read){el.innerHTML="";el.hidden=true;return;}
-  var h="";
-  if(ev!=null){var pct=winPct(ev);
-    h+='<div class="st-form"><span>'+formOf(ev)+'</span></div><div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';}
-  if(study.grade)h+='<div class="st-line">'+study.grade+'</div>';
-  if(study.read)h+='<div class="st-line st-read"><em>'+aiName()+'の読み</em>'+study.read+'</div>';
+  if(PV)return; // 再生中は盤が実際とちがうので、読み筋の字を作り直さない (作り直すと再生中の盤から数えてしまう)
+  var live=anaLive(),e=live.length?live[0].ev:study.ev,dep=live.length?ANA.depth:study.depth;
+  var busy=st.eng===0&&ANA.on&&live.length;
+  var h='<div class="st-head"><b class="st-form">'+(e==null?"形勢":formOf(e))+'</b><span class="st-ev">'+(busy?'<i class="dot" title="考え中"></i>':'')+(e==null?"":"評価 <b>"+evText(e)+"</b>"+(dep?" ・ 読み "+dep+"手":""))+'</span>'+(st.eng===0&&!st.over?'<button class="st-eye">候補'+(VIEW.hide?"をみる":"をかくす")+'</button>':'')+'</div>';
+  var pct=e==null?50:winPct(e);
+  h+='<div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';
+  if(study.grade)h+='<div class="st-line st-grade">'+study.grade+'</div>';
+  if(st.eng===0){
+    h+='<div class="st-cands">';
+    if(st.over)h+='<div class="st-ph">対局は終わりました</div>';
+    else if(!myTurn())h+='<div class="st-ph">'+aiName()+'が考えています <span class="think"><i></i><i></i><i></i></span></div>';
+    else if(!live.length)h+='<div class="st-ph">あなたの候補手を考えています <span class="think"><i></i><i></i><i></i></span></div>';
+    else if(VIEW.hide)h+='<button class="st-ph st-reveal">'+aiName()+'の候補手はかくしてあります ・ 押すと見る</button>';
+    else live.forEach(function(c,i){var t=pvText(c.pv,1)[0]||"",rest=pvText(c.pv,12).slice(1).join(" ");
+      h+='<button class="cand'+(i===0?" best":"")+'" data-k="'+i+'"><i class="rk">'+(i+1)+'</i><b class="mv">'+t+'</b><span class="cv'+(c.ev<0?' neg':'')+'">'+evText(c.ev)+'</span><span class="cpv">'+rest+'</span><span class="go" aria-hidden="true">▶</span></button>';});
+    h+='</div>';
+  }else if(study.read)h+='<div class="st-line st-read"><em>'+aiName()+'の読み</em>'+study.read+'</div>';
   el.innerHTML=h;el.hidden=false;
 }
 function studyBeforeAiMove(r){
   recordEval(r);
   var big=Math.abs(r.score)>=29000,ev=big?null:-r.score,um=st.moves.length?st.moves[st.moves.length-1]:0;
-  study.grade="";
+  study.grade="";study.depth=r.depth||0;
   if(um&&study.prev!=null&&ev!=null){
-    var loss=Math.max(0,study.prev-ev),g=gradeOf(loss),ut=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
-    var same=study.expect&&usi(um)===study.expect;
-    study.grade='あなたの <b>'+ut+'</b> は <span class="st-g '+g[1]+'">'+(same?"予想どおり":g[0])+'</span>'+(loss>=1?'<small>(評価 −'+Math.round(loss)+')</small>':'')+
-      (!same&&study.expectText&&loss>60?'<br><small>'+aiName()+'のおすすめは '+study.expectText+'</small>':'');
+    // 候補手 (水匠がその局面で読んだ 3 つ) に入っていれば、同じ読みの中の差で決める。入っていなければ、指す前と指したあとの評価の差
+    var rk=study.rank,loss=rk>=0?study.candLoss:Math.max(0,study.prev-ev),g=rk===0?["最善手","g"]:gradeOf(loss),ut=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
+    var same=rk===0||(rk<0&&study.expect&&usi(um)===study.expect);
+    // 1 行に収める (研究パネルの高さを変えないため)
+    study.grade='あなたの <b>'+ut+'</b> は <span class="st-g '+g[1]+'">'+(rk<0&&same?"予想どおり":g[0])+'</span><small>'+[rk>0?'候補'+(rk+1)+'位':'',loss>=1?'評価 −'+Math.round(loss):'',!same&&study.expectText&&loss>60?'おすすめは '+study.expectText:''].filter(Boolean).join(' ・ ')+'</small>';
   }
+  study.rank=-1;study.candLoss=null;
   study.read=r.pv&&r.pv.length?pvText(r.pv,6).join(" "):"";
   return ev;
 }
 function studyAfterAiMove(r){
   var big=Math.abs(r.score)>=29000;study.prev=big?null:-r.score;
   study.expect=r.pv&&r.pv[1]||null;study.expectText=study.expect?(pvText([study.expect],1)[0]||""):"";
+}
+// あなたが指す直前: 候補手の読みを控えておく (良し悪しを決めるのと、形勢グラフの点に使う)
+function studySnap(m){
+  var L=anaLive();study.rank=-1;study.candLoss=null;if(!L.length)return;
+  var u=usi(m);study.prev=L[0].ev;study.expect=L[0].pv[0];study.expectText=pvText([study.expect],1)[0]||"";
+  for(var i=0;i<L.length;i++)if(L[i].pv[0]===u){study.rank=i;study.candLoss=Math.max(0,L[0].ev-L[i].ev);break;}
+  var v=Math.max(-3000,Math.min(3000,L[0].ev)),p=st.moves.length;st.evals=st.evals.filter(function(e){return e.p<p;});st.evals.push({p:p,ev:v});
 }
 var $=function(id){return document.getElementById(id);};
 var boardEl=$("board"),cells=[];
@@ -167,10 +193,42 @@ function askEngine(time,cb){
   if(useWorker){if(!worker)makeWorker();}
   if(useWorker&&worker){wcb=handler;worker.postMessage(req);}else runLocal(req,handler);
 }
-function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;if(YO.mod&&YO.searching>0)yoSend("stop");}
+function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;if(YO.mod&&YO.searching>0)yoSend("stop");anaStop();}
 
 // ---------- YaneuraOu (USI) ----------
-var YO={mod:null,loading:null,waiters:[],info:null,searching:0,failed:false};
+var YO={mod:null,loading:null,waiters:[],info:null,searching:0,failed:false,q:Promise.resolve()};
+// やねうら王への頼みごとは 1 つずつ順に (読んでいる最中に setoption や次の go を送らない)
+function yoQ(fn){var p=YO.q.then(fn);YO.q=p.catch(function(){});return p;}
+// ---------- 候補手の読み (あなたの番のあいだ、水匠に 3 つ並べて読ませる) ----------
+// 水匠の指し手は MultiPV 1 のまま (3 つ読ませると 1 つあたりの読みが浅くなり、弱くなる)。あなたの番のあいだだけ 3 つにする
+var ANA_MS=30000,MPV=3,ANA={on:false,recv:false,wait:null,lines:[],depth:0,key:"",timer:0,tm:0};
+function curKey(){return st.moves.map(usi).join(" ");}
+function anaLive(){return st.eng===0&&!st.over&&myTurn()&&ANA.key===curKey()?ANA.lines.filter(Boolean):[];}
+function anaHalt(){if(!ANA.on)return Promise.resolve();ANA.on=false;clearTimeout(ANA.timer);yoSend("stop");var w=ANA.wait;ANA.wait=null;return w;}
+function anaStop(){if(YO.mod)yoQ(anaHalt);}
+function anaStart(){
+  if(st.eng!==0||st.over||!myTurn()||!yoUsable())return;
+  if(!YO.mod){yoLoad().then(function(){anaStart();},function(){});return;}
+  var key=curKey();
+  yoQ(function(){return anaHalt().then(function(){
+    if(st.over||!myTurn()||curKey()!==key)return;
+    if(ANA.key!==key){ANA.lines=[];ANA.depth=0;}ANA.key=key;
+    yoSend("setoption name MultiPV value "+MPV);
+    ANA.wait=yoWait("bestmove").then(function(){ANA.recv=false;});ANA.on=true;ANA.recv=true;
+    yoSend("position startpos"+(key?" moves "+key:""));yoSend("go infinite");
+    ANA.timer=setTimeout(function(){yoQ(anaHalt).then(anaDirty);},ANA_MS); // 電池のため 30 秒で止める (それまでの読みは残す)
+    anaDirty();
+  });});
+}
+function anaLine(l){
+  if(!ANA.recv||/ (lower|upper)bound/.test(l))return;
+  var mp=l.match(/ multipv (\d+)/),dp=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/),pv=l.match(/ pv (.+)$/);
+  if(!sc||!pv)return;var k=mp?+mp[1]:1;if(k>MPV)return;var v=+sc[2];
+  ANA.lines[k-1]={ev:sc[1]==="cp"?v:(v>0||sc[2]==="+0"?30000-v:-30000-v),pv:pv[1].trim().split(/\s+/),depth:dp?+dp[1]:0};
+  if(k===1&&dp)ANA.depth=+dp[1];anaDirty();
+}
+// 読みは 1 秒に何十回も届くので、描き直しは 0.3 秒に 1 回にまとめる
+function anaDirty(){if(ANA.tm)return;ANA.tm=setTimeout(function(){ANA.tm=0;renderStudy();},300);}
 function yoUsable(){return !YO.failed&&!!window.crossOriginIsolated&&typeof SharedArrayBuffer!=="undefined"&&typeof WebAssembly==="object";}
 function yoSend(c){YO.mod.postMessage(c);}
 function yoWait(tok){return new Promise(function(res){YO.waiters.push({tok:tok,res:res});});}
@@ -179,6 +237,7 @@ function yoLine(l){
     var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
     var pv=l.match(/ pv (.+)$/);
     if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2],pv:pv?pv[1].trim().split(/\s+/):[]};
+    anaLine(l);
   }
   for(var i=0;i<YO.waiters.length;i++){if(l.indexOf(YO.waiters[i].tok)===0){var w=YO.waiters.splice(i,1)[0];w.res(l);break;}}
 }
@@ -212,9 +271,12 @@ function yoLoad(){
 function moveFromUsi(u){var L=S.legalMoves(true);for(var i=0;i<L.length;i++)if(usi(L[i])===u)return L[i];return 0;}
 function yoThink(time,cb){
   var id=reqId,pos="position startpos"+(st.moves.length?" moves "+st.moves.map(usi).join(" "):"");
+  yoQ(function(){return anaHalt().then(function(){
+  if(id!==reqId)return;
+  yoSend("setoption name MultiPV value 1");
   YO.info=null;YO.searching++;
   var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+time);
-  w.then(function(l){
+  return w.then(function(l){
     YO.searching--;if(id!==reqId)return;
     var b=l.split(/\s+/)[1],inf=YO.info||{depth:0,kind:"cp",v:0},r={pv:inf.pv||[],depth:inf.depth,score:inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v)};
     if(inf.kind==="mate")r.mate=inf.v>0?inf.v:0;
@@ -223,6 +285,7 @@ function yoThink(time,cb){
     else{r.move=moveFromUsi(b);if(!r.move){r.resign=true;}}
     cb(r);
   });
+  });});
 }
 // あいての名前。鬼 (やねうら王) は評価関数の名前「水匠」で呼ぶ (使う人に頼まれた)
 function aiName(){return st.eng===0?"水匠":"ふつうのAI";}
@@ -246,9 +309,9 @@ function komaHTML(p,mine){
   return '<div class="'+cls+'"><span>'+nm+'</span></div>';
 }
 function render(movedSq){
-  var last=st.moves.length?st.moves[st.moves.length-1]:0;
+  var hist=PV?st.moves.concat(PV.ms.slice(0,PV.step)):st.moves,last=hist.length?hist[hist.length-1]:0;
   // 動かした跡の色: あなたが動かしたら青、AI なら赤 (使う人に頼まれた。黄色は盤と似て見えにくい)
-  boardEl.classList.toggle("mv-me",!!last&&((st.moves.length-1)%2)===st.player);boardEl.classList.toggle("mv-ai",!!last&&((st.moves.length-1)%2)!==st.player);
+  boardEl.classList.toggle("mv-me",!!last&&((hist.length-1)%2)===st.player);boardEl.classList.toggle("mv-ai",!!last&&((hist.length-1)%2)!==st.player);
   for(var i=0;i<81;i++){
     var s=cellSq(i),p=S.board[s],c=cells[i],cl="cell";
     if(last&&mTo(last)===s)cl+=" last";
@@ -284,17 +347,18 @@ function save(){try{localStorage.setItem("onishogi",JSON.stringify({evals:st.eva
 function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");}catch(e){return null;}}
 function myTurn(){return !st.over&&S.side===st.player;}
 function newGame(player,level,eng){
-  cancelEngine();S.reset();st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  pvClose();cancelEngine();S.reset();st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";studyReset();
   build();afterMove(0,true);
 }
 function resume(g){
-  cancelEngine();S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  pvClose();cancelEngine();S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;studyReset();st.evals=Array.isArray(g.evals)?g.evals:[];
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
   if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;build();afterMove(0,true);
 }
 function doMove(m){
+  if(myTurn()&&st.eng===0)studySnap(m);anaStop();
   st.kif.push(kifMove(m));S.play(m);st.moves.push(m);
   sel=null;dests=[];hintM=0;
   pachi(!mDrop(m));
@@ -310,12 +374,12 @@ function afterMove(movedSq,quiet){
   render(movedSq);
   save();
   var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
-  if(st.over){setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
-  if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+"あなたの番です");}
+  if(st.over){anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
+  if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+"あなたの番です");anaStart();renderStudy();}
   else aiTurn(lastTxt);
 }
 function aiTurn(lastTxt){
-  st.busy=true;
+  st.busy=true;renderStudy();
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
     setStatus('水匠を起こしています <span class="think"><i></i><i></i><i></i></span>');
@@ -342,9 +406,9 @@ function aiTurn(lastTxt){
 }
 function showInfo(r){
   if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
-  else if(st.eng===0){var s0=-r.score;$("info").textContent="水匠 読み "+r.depth+"手 ・ 評価 "+(s0>0?"+":"")+s0+"(あなたから見て)";}
+  else if(st.eng===0)$("info").textContent=""; // 評価と読みの深さは研究パネルの上に出す (「あなたから見て」の字はノイズと言われた)
   else if(r.score>=29000)$("info").textContent=aiName()+"「詰みが見えた」";
-  else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s+"(あなたから見て)";}
+  else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s;}
 }
 // 終わった局面を最後の点に足す (勝ち 100% / 負け 0% / 引き分け 50%)
 function finalEvals(){var o=st.over,a=st.evals.filter(function(e){return e.p<st.moves.length;});if(o)a.push({p:st.moves.length,ev:o.winner===-1?0:o.winner===st.player?9999:-9999});return a;}
@@ -363,7 +427,8 @@ function movesFrom(s){return legal.filter(function(m){return !mDrop(m)&&mFrom(m)
 function movesDrop(t){return legal.filter(function(m){return mDrop(m)===t;});}
 function clearSel(){sel=null;dests=[];render();}
 boardEl.addEventListener("click",function(e){
-  ac();var c=e.target.closest(".cell");if(!c||!myTurn()||st.busy)return;
+  ac();if(PV){pvGo(PV.step+1);return;} // 再生中は盤を押すと 1 手すすむ
+  var c=e.target.closest(".cell");if(!c||!myTurn()||st.busy)return;
   var s=cellSq(+c.dataset.i),p=S.board[s],mine=p&&(p>16?1:0)===st.player;
   if(sel&&dests.indexOf(s)>=0){
     var cand=(sel.drop?movesDrop(sel.drop):movesFrom(sel.sq)).filter(function(m){return mTo(m)===s;});
@@ -378,7 +443,7 @@ boardEl.addEventListener("click",function(e){
   clearSel();
 });
 function handTap(e){
-  ac();var h=e.target.closest(".hk");if(!h||!myTurn()||st.busy)return;
+  ac();var h=e.target.closest(".hk");if(PV||!h||!myTurn()||st.busy)return;
   var t=+h.dataset.t;if(sel&&sel.drop===t){clearSel();return;}
   sel={drop:t};dests=movesDrop(t).map(mTo);hintM=0;render();
 }
@@ -392,6 +457,48 @@ function askPromote(cand){
   $("pN").onclick=function(){$("proOv").classList.remove("on");doMove(non);};
 }
 $("proOv").addEventListener("click",function(e){if(e.target===this){this.classList.remove("on");clearSel();}});
+
+// ---------- 読み筋の再生 (候補手を押すと、盤の上で 1 手ずつ) ----------
+// 盤そのものを読み筋どおりに指して見せ、もどるで元に戻す。再生中は指せない (盤を押すと 1 手すすむ)
+var PV=null;
+function pvOpen(k){
+  var L=anaLive();if(PV||!L[k]||st.busy)return;
+  var list=L[k].pv.slice(0,20),tx=pvText(list,20),ms=[];
+  for(var i=0;i<tx.length;i++){var m=moveFromUsi(list[i]);if(!m)break;ms.push(m);S.play(m);}
+  for(var j=0;j<ms.length;j++)S.undo();
+  if(!ms.length)return;
+  sel=null;dests=[];
+  PV={ms:ms,tx:tx.slice(0,ms.length),step:0,k:k,ev:L[k].ev,status:$("status").innerHTML};
+  document.body.classList.add("pv");$("pvBar").hidden=false;
+  [].forEach.call(document.querySelectorAll("#study .cand"),function(b){b.classList.toggle("on",+b.dataset.k===k);});
+  pvGo(1);
+}
+function pvGo(n){
+  if(!PV)return;n=Math.max(0,Math.min(PV.ms.length,n));
+  while(PV.step<n){S.play(PV.ms[PV.step]);PV.step++;}
+  while(PV.step>n){S.undo();PV.step--;}
+  render(PV.step?mTo(PV.ms[PV.step-1]):null);
+  $("pvMove").textContent=PV.step?PV.tx[PV.step-1]:"いまの局面";
+  $("pvCount").textContent=PV.step+" / "+PV.ms.length+"手";
+  $("pvPrev").disabled=PV.step===0;$("pvFirst").disabled=PV.step===0;$("pvNext").disabled=PV.step===PV.ms.length;
+  setStatus('候補'+(PV.k+1)+'の読み筋 ・ 評価 '+evText(PV.ev));
+  if(PV.step)pachi(!mDrop(PV.ms[PV.step-1]));
+}
+function pvClose(){
+  if(!PV)return;var stt=PV.status;
+  while(PV.step>0){S.undo();PV.step--;}
+  PV=null;document.body.classList.remove("pv");$("pvBar").hidden=true;
+  render();setStatus(stt);renderStudy();
+}
+$("pvFirst").onclick=function(){pvGo(0);};
+$("pvPrev").onclick=function(){if(PV)pvGo(PV.step-1);};
+$("pvNext").onclick=function(){if(PV)pvGo(PV.step+1);};
+$("pvClose").onclick=pvClose;
+$("study").addEventListener("click",function(e){
+  ac();
+  if(e.target.closest(".st-eye")||e.target.closest(".st-reveal")){VIEW.hide=!VIEW.hide;try{localStorage.setItem("onishogi_hidecand",VIEW.hide?"1":"0");}catch(x){}renderStudy();return;}
+  var c=e.target.closest(".cand");if(c){if(PV&&PV.k===+c.dataset.k){pvClose();return;}if(PV)pvClose();pvOpen(+c.dataset.k);}
+});
 
 // ---------- buttons ----------
 $("bUndo").onclick=function(){
