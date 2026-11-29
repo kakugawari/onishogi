@@ -5,7 +5,7 @@ var NAME=["","歩","香","桂","銀","金","角","飛","玉","と","杏","圭","
 var KIFN=["","歩","香","桂","銀","金","角","飛","玉","と","成香","成桂","成銀","","馬","龍"];
 var ZEN="０１２３４５６７８９",KAN="〇一二三四五六七八九";
 var USIR="abcdefghi",USIP=" PLNSGBR";
-var LV_MS=[1000,3000,8000];
+var AI_MS=3000; // 考える時間。強さはエンジンで選ぶ (前は 1・3・8 秒を選べたが、エンジンの選択と意味がかぶった)
 var st={player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false};
 var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
 var $=function(id){return document.getElementById(id);};
@@ -242,7 +242,7 @@ function aiTurn(lastTxt){
   var bm=st.eng===1?bookMove():null;
   if(bm){setTimeout(function(){if(st.busy&&!myTurn()&&!st.over){st.busy=false;$("info").textContent=bm.n?"定跡("+bm.n+")":"定跡";doMove(bm.m);}},700);return;}
   var t0=Date.now();
-  askEngine(LV_MS[st.level],function(r){
+  askEngine(AI_MS,function(r){
     var wait=Math.max(0,500-(Date.now()-t0));
     setTimeout(function(){
       st.busy=false;if(st.over||myTurn())return;
@@ -348,28 +348,28 @@ $("bEndClose").onclick=function(){$("endOv").classList.remove("on");};
 $("bAgain").onclick=function(){$("endOv").classList.remove("on");openStart();};
 $("bMenu").onclick=function(){openStart();};
 
-var pick={side:0,lv:1,eng:0};
+var pick={side:0,eng:0};
 function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pick[key]=+b.dataset.v;mark();});
   function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===pick[key]);});}mark();seg[id]=mark;}
-seg("segSide","side");seg("segLv","lv");seg("segEng","eng");
+seg("segSide","side");seg("segEng","eng");
 function openStart(){
   var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
   var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?"対局にもどる":"つづきから";
-  if(!yoUsable()){pick.eng=1;$("engNote").textContent="この端末ではやねうら王が使えないため、内蔵AIになります";}else $("engNote").textContent="";
-  seg.segSide();seg.segLv();seg.segEng();$("startOv").classList.add("on");
+  if(!yoUsable()){pick.eng=1;$("engNote").textContent="この端末では「鬼」が使えないため、「ふつう」になります";}else $("engNote").textContent="";
+  seg.segSide();seg.segEng();$("startOv").classList.add("on");
 }
 $("bStart").onclick=function(){ac();var side=pick.side===2?(Math.random()<.5?0:1):pick.side;
   try{localStorage.setItem("onishogi_pref",JSON.stringify(pick));}catch(e){}
   $("startOv").classList.remove("on");var eng=pick.eng===0&&yoUsable()?0:1;
   if(eng===0)yoLoad().catch(function(){});
-  newGame(side,pick.lv,eng);
+  newGame(side,1,eng);
   toast(side===0?"あなたは先手です":"あなたは後手です");};
 $("bResume").onclick=function(){ac();$("startOv").classList.remove("on");if(st.moves.length&&!st.over)return;var g=load();if(g)resume(g);};
 
 window.addEventListener("resize",function(){var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");});
 
 // init
-try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;pick.lv=pf.lv;if(pf.eng!=null)pick.eng=pf.eng;}}catch(e){}
+try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;if(pf.eng!=null)pick.eng=pf.eng;}}catch(e){}
 buildBook();S.reset();build();render();setStatus("");
 openStart();
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
