@@ -23,7 +23,6 @@
   <div id="boardWrap">
     <div id="files"></div><div id="ranks"></div>
     <div id="board"></div>
-    <div id="oute">王手</div>
   </div>
   <div class="bar" id="botBar">
     <div class="who"><div class="face you">君</div><div class="name"><span>あなた</span><small id="youSide">先手</small></div></div>
@@ -32,10 +31,10 @@
   <div id="status"></div>
   <div id="info"></div>
   <div class="ctrl">
-    <button id="bUndo"><b>待</b>まった</button>
-    <button id="bHint"><b>助</b>ヒント</button>
-    <button id="bKif"><b>譜</b>棋譜</button>
-    <button id="bMenu"><b>新</b>新しく</button>
+    <button id="bUndo">まった</button>
+    <button id="bHint">ヒント</button>
+    <button id="bKif">棋譜</button>
+    <button id="bResign">投了</button>
   </div>
 </div>
 
@@ -62,6 +61,12 @@
 <div class="ov" id="proOv"><div class="card">
   <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:14px">成りますか?</div>
   <div id="proCard"></div>
+</div></div>
+
+<div class="ov" id="resignOv"><div class="card">
+  <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">投了しますか?</div>
+  <button class="big" id="bResignYes">投了する</button>
+  <button class="sub" id="bResignNo">つづける</button>
 </div></div>
 
 <div class="ov" id="endOv"><div class="card" id="endCard">

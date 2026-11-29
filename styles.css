@@ -63,13 +63,9 @@ body{display:flex;flex-direction:column;align-items:center;padding:calc(env(safe
 .think{display:inline-flex;gap:3px}.think i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:bl 1s infinite}
 .think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
 @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
-#oute{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);font-family:var(--mincho);font-weight:800;font-size:64px;color:#fff;
-  text-shadow:0 0 12px rgba(200,55,45,.9),0 3px 0 #6b1610;opacity:0;pointer-events:none;z-index:5;transition:all .25s}
-#oute.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
 button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
-.ctrl button{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 0 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
-.ctrl button b{font-family:var(--mincho);font-size:18px}
+.ctrl button{background:rgba(255,255,255,.07);border-radius:12px;padding:17px 0;font-size:16px;font-weight:600;letter-spacing:.04em}
 .ctrl button:active{background:rgba(255,255,255,.15)}
 .ctrl button:disabled{opacity:.35}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}

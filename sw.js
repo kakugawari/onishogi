@@ -5,7 +5,7 @@
  * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
  *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
  * 中身を変えたら VERSION を上げる */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'onishogi-' + VERSION;
 const CORE = ['./', './index.html', './styles.css', './core.js', './app.js', './worker.js', './manifest.json', './icon.svg', './apple-touch-icon.png', './icon-192.png'];
 
