@@ -163,12 +163,16 @@ async function run() {
     const dests = await phone.locator('#board .cell.dest').count();
     await phone.locator(cellAt(5, 2)).tap();
     const t1 = await phone.evaluate(turnOf);
+    const trailOf = () => { const c = document.querySelector('#board .cell.last'); if (!c) return null; const m = getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number); return { r: m[0], b: m[2], a: m[3] }; };
+    const tr1 = await phone.evaluate(trailOf);
     ok(t0.me && !t0.ai && !t1.me && t1.ai, `手番の側の札だけに「手番」が出る (あなたの番: あなた ${t0.me}・AI ${t0.ai} / 指した直後: あなた ${t1.me}・AI ${t1.ai})`);
     await phone.waitForFunction(() => /あなたの番/.test(document.getElementById('status').textContent) && document.getElementById('kifText') !== null && document.querySelectorAll('#board .cell.last').length === 1, null, { timeout: 30000 });
     const s1 = await phone.evaluate(() => ({ st: document.getElementById('status').textContent, pawn: (document.querySelector('#board .cell[data-i="47"] .koma') || {}).textContent }));
     ok(dests === 1 && s1.pawn === '歩', `歩に触ると行き先が 1 つ出て、指すと 7 筋の歩が 1 つ進む (${s1.pawn})`);
     ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `AI が応えて、またあなたの番になる (${s1.st.trim()})`);
     const t2 = await phone.evaluate(turnOf);
+    const tr2 = await phone.evaluate(trailOf);
+    ok(tr1 && tr1.b > tr1.r && tr1.a >= 0.35 && tr2 && tr2.r > tr2.b && tr2.a >= 0.35, `動かした跡は、あなたが青・AI が赤で、濃い (あなた rgb ${tr1 && tr1.r}/${tr1 && tr1.b} 濃さ ${tr1 && tr1.a}・AI ${tr2 && tr2.r}/${tr2 && tr2.b} 濃さ ${tr2 && tr2.a})`);
     ok(t2.me && !t2.ai, 'AI が指したあと、「手番」があなたに戻る');
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
@@ -182,6 +186,9 @@ async function run() {
     // 顔は駒の形で、中の字は先手「先」・後手「後」(あなたは先手で始めた)
     const fc = await phone.evaluate(() => ({ you: document.querySelector('.face.you').textContent, ai: document.querySelector('.face.oni').textContent }));
     ok(fc.you === '先' && fc.ai === '後', `顔の駒の字が手番どおり (あなた ${fc.you} / AI ${fc.ai})`);
+    // あなたの色は青: 顔の駒・見込みの棒 (使う人に頼まれた)
+    const blue = await phone.evaluate(() => { const rgb = (t) => (t.match(/rgb\(([^)]+)\)/) || [, '0,0,0'])[1].split(',').map(Number); const f = rgb(getComputedStyle(document.querySelector('.face.you'), '::before').backgroundImage); return { b: f[2], r: f[0] }; });
+    ok(blue.b > blue.r + 60, `あなたの顔の駒は青 (r ${blue.r} / b ${blue.b})`);
     // 持ち駒の数の札: 自分の側は右上、AI の側は右下。駒に隠れず、いちばん上に見えている
     const badge = await phone.evaluate(() => { const put = (id, up) => { document.getElementById(id).insertAdjacentHTML('beforeend', '<div class="hk" data-test="1"><div class="koma' + (up ? ' up' : '') + '"><span>歩</span></div><div class="cnt">2</div></div>'); const hk = document.querySelector('#' + id + ' [data-test]'), c = hk.querySelector('.cnt').getBoundingClientRect(), k = hk.querySelector('.koma').getBoundingClientRect(); const top = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); const v = { onTop: top && top.classList.contains('cnt'), upper: c.top < k.top + k.height / 2 }; hk.remove(); return v; };
       return { me: put('handBot', false), ai: put('handTop', true) }; });
@@ -198,6 +205,9 @@ async function run() {
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
     const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
     ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
+    // 終わると形勢グラフが出る (AI が読んだ評価 + 終わった局面の点)。線が引けていて、最後は負けなので 0%
+    const eg = await phone.evaluate(() => { const w = document.querySelector('#endGraph .eg-wrap'); if (!w) return null; const pts = JSON.parse(w.dataset.pts); return { line: (w.querySelector('.eg-line').getAttribute('d') || '').split('L').length, last: pts[pts.length - 1].pc, n: pts.length }; });
+    ok(eg && eg.line >= 2 && eg.last === 0, `対局が終わると形勢グラフが出る (点 ${eg && eg.n}・最後 ${eg && eg.last}%)`);
     // 終わったら棋譜を保存するか聞く → 保存すると「保存した棋譜」に入り、開くと棋譜が出る・消せる
     const asks = await phone.evaluate(() => /保存しますか/.test(document.getElementById('saveQ').textContent) && !document.getElementById('bSave').disabled);
     await phone.locator('#bSave').tap();
@@ -209,7 +219,7 @@ async function run() {
     await phone.locator('#bRecs').tap();
     const rows = await phone.locator('#recList .rec').count();
     await phone.locator('#recList .recopen').first().tap();
-    const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value));
+    const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value) && !!document.querySelector('#kifGraph .eg-line'));
     await phone.locator('#bKifClose').tap();
     phone.once('dialog', (d) => d.accept());
     await phone.locator('#recList .recdel').first().tap();
@@ -241,7 +251,7 @@ async function run() {
       const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
         const v = { shown: !e.hidden, t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight };
         document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
-      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
+      ok(sd.shown && /水匠の読み/.test(sd.t) && /[▲△]/.test(sd.t) && /あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `水匠が指すと、形勢 (見込みの % つき) と読み筋が出る (${sd.t.replace(/\s+/g, ' ').slice(0, 40)}… / ボタンの下 ${sd.bottom}/${sd.H})`);
       await yctx.close();
     }
 
