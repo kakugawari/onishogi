@@ -265,6 +265,10 @@ async function run() {
       ok(!/あなたから見て/.test(await yp.evaluate(() => document.getElementById('app').innerText)), '評価の横に「あなたから見て」の字が無い (ノイズと言われた)');
       const eid = await yp.evaluate(() => window.__app.engineId());
       ok(/^Suisho5\+YaneuraOu/.test(eid), `あいては水匠5 入りのやねうら王 (名乗り ${eid}。前は水匠ペティットの KP256)`);
+      // はじめの札に書いた版が、エンジンの名乗りと合っている (エンジンを替えたら書き直すのを忘れないように)
+      const cr = await yp.evaluate(() => document.querySelector('#startOv .credit').textContent);
+      const ver = (eid.match(/ (\d+)\.(\d+) /) || []).slice(1).join('.');
+      ok(ver && cr.includes('V' + ver) && cr.includes('水匠5'), `はじめの札の版がエンジンと合っている (札「${cr}」・名乗り ${ver})`);
       const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, app: document.getElementById('app').innerText }));
       ok(nm.n === '水匠' && !/やねうら王/.test(nm.app), `鬼で対局すると、あいては「水匠」とだけ出る (やねうら王の字はタイトルの札だけ。名前 ${nm.n})`);
       // 研究パネル: あなたの番のあいだ、水匠が候補手を 3 つ読む (MultiPV)。それぞれに評価と、その先の読み筋
