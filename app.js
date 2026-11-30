@@ -78,7 +78,7 @@ function renderStudy(ev){
     else if(!myTurn())h+='<div class="st-ph">'+aiName()+'が考えています <span class="think"><i></i><i></i><i></i></span></div>';
     else if(!live.length)h+='<div class="st-ph">あなたの候補手を考えています <span class="think"><i></i><i></i><i></i></span></div>';
     else if(VIEW.hide)h+='<button class="st-ph st-reveal">'+aiName()+'の候補手はかくしてあります ・ 押すと見る</button>';
-    else live.forEach(function(c,i){var t=pvText(c.pv,1)[0]||"",rest=pvText(c.pv,12).slice(1).join(" ");
+    else (study.shown=live.slice(),study.shownKey=curKey(),live).forEach(function(c,i){var t=pvText(c.pv,1)[0]||"",rest=pvText(c.pv,12).slice(1).join(" ");
       h+='<button class="cand'+(i===0?" best":"")+'" data-k="'+i+'"><i class="rk">'+(i+1)+'</i><b class="mv">'+t+'</b><span class="cv'+(c.ev<0?' neg':'')+'">'+evText(c.ev)+'</span><span class="cpv">'+rest+'</span><span class="go" aria-hidden="true">▶</span></button>';});
     h+='</div>';
   }else if(study.read)h+='<div class="st-line st-read"><em>'+aiName()+'の読み</em>'+study.read+'</div>';
@@ -464,7 +464,8 @@ $("proOv").addEventListener("click",function(e){if(e.target===this){this.classLi
 // 盤そのものを読み筋どおりに指して見せ、もどるで元に戻す。再生中は指せない (盤を押すと 1 手すすむ)
 var PV=null;
 function pvOpen(k){
-  var L=anaLive();if(PV||!L[k]||st.busy)return;
+  // 押した行に出ていた読み筋を使う (読みは 0.3 秒ごとに入れかわるので、いまの読みを使うと押した手と別の手が再生されることがあった)
+  var L=study.shownKey===curKey()&&myTurn()?study.shown||[]:[];if(PV||!L[k]||st.busy)return;
   var list=L[k].pv.slice(0,20),tx=pvText(list,20),ms=[];
   for(var i=0;i<tx.length;i++){var m=moveFromUsi(list[i]);if(!m)break;ms.push(m);S.play(m);}
   for(var j=0;j<ms.length;j++)S.undo();
