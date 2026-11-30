@@ -39,7 +39,10 @@
 - `core.js`: 将棋の決まりごとと内蔵AI (DOM を触らない。アーティファクトの `<script id="eng">` の中身)。`core.test.js` で perft (30/900/25470)・詰み・二歩などを見ている
 - `worker.js`: 内蔵AI を裏の糸で考えさせる (`core.js` を読む)。アーティファクトでは `<script id="eng">` の字面から作っていたので、分けたら作れなくなるところだった
 - `app.js`: 画面と操作、定跡、やねうら王とのやりとり (USI)
-- **やねうら王**: npm の `@mizarjp/yaneuraou.k-p` 7.6.3-alpha.0 の `lib/` から `yaneuraou.k-p.js`・`.wasm`・`.worker.js` を直下に置いた (GPL-3.0。`YANEURAOU-LICENSE.md`。ソースは https://github.com/mizar/YaneuraOu.wasm)。
+- **やねうら王 + 水匠5** (2026-11 差し替え): npm の `@mizarjp/yaneuraou.halfkp` **7.6.2-alpha.2** の `lib/` から `yaneuraou.halfkp.js`・`.wasm` (62MB。水匠5 が埋め込み)・`.worker.js` を直下に置いた (GPL-3.0。`YANEURAOU-LICENSE.md`。ソースは https://github.com/mizar/YaneuraOu.wasm)。名乗りは `Suisho5+YaneuraOu NNUE 7.62`。
+  前は `@mizarjp/yaneuraou.k-p` 7.6.3-alpha.0 (やねうら王 7.63 + 水匠ペティット、1.4MB)。同じ条件 (1 手 0.3 秒・5 戦型の先後入れかえ 10 局) で水匠5 の 8 勝 2 敗、読む速さはほぼ同じ (3 秒で 25 手 → 29 手)。
+  **halfkp の 7.6.3-alpha.0 (いちばん新しい版) は評価関数が入っておらず** (`failed to read nn.bin`)、水匠5 入りは 7.6.2-alpha.2 まで。ブラウザで動く版は 7.63 が最後で、もっと新しいやねうら王にするには自分で wasm を作り直す要る。
+  62MB あるので、`sw.js` は `.wasm` だけ手もとの写しを先に使う (開くたびに取り直さない)。読み込みの待ちは 240 秒まで
   いくつもの糸で考えるので `SharedArrayBuffer` が要り、それにはページに COOP/COEP のしるしが要る。GitHub Pages はしるしを付けられないので、
   **`sw.js` が返す物すべてに付け、はじめて開いたときだけ 1 回読み込み直す** (読み込み直すのは app.js のいちばん下。もとのアーティファクトの作り)。
   しるしが付かない (サービスワーカーが使えない) ときは、内蔵AI で指す (`yoUsable()`)
@@ -134,7 +137,7 @@ kifu-sheet.js             棋譜を A4 の用紙に組んで Canvas に描く (�
 worker.js                 内蔵AI を裏で考えさせる
 app.js                    操作・描画・定跡・やねうら王とのやりとり
 fonts/                    駒の字 (Zen Antique の woff2 13 個。OFL)
-yaneuraou.k-p.*           やねうら王 (wasm 版。GPL-3.0、YANEURAOU-LICENSE.md)
+yaneuraou.halfkp.*        やねうら王 + 水匠5 (wasm 版。GPL-3.0、YANEURAOU-LICENSE.md)
 sw.js / manifest.json     ネット優先 + COOP/COEP のしるし / ホーム画面に置くための情報
 core.test.js              ロジックのテスト (node --test)
 browser-test.js           ブラウザで動かすテスト
