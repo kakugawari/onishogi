@@ -111,6 +111,7 @@ function studySnap(m){
   var v=Math.max(-3000,Math.min(3000,L[0].ev)),p=st.moves.length;st.evals=st.evals.filter(function(e){return e.p<p;});st.evals.push({p:p,ev:v});
 }
 var $=function(id){return document.getElementById(id);};
+window.__app={engineId:function(){return YO.id;}}; // テストから中をのぞく入口
 var boardEl=$("board"),cells=[];
 
 // ---------- sound ----------
@@ -196,7 +197,7 @@ function askEngine(time,cb){
 function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;if(YO.mod&&YO.searching>0)yoSend("stop");anaStop();}
 
 // ---------- YaneuraOu (USI) ----------
-var YO={mod:null,loading:null,waiters:[],info:null,searching:0,failed:false,q:Promise.resolve()};
+var YO={id:"",mod:null,loading:null,waiters:[],info:null,searching:0,failed:false,q:Promise.resolve()};
 // やねうら王への頼みごとは 1 つずつ順に (読んでいる最中に setoption や次の go を送らない)
 function yoQ(fn){var p=YO.q.then(fn);YO.q=p.catch(function(){});return p;}
 // ---------- 候補手の読み (あなたの番のあいだ、水匠に 3 つ並べて読ませる) ----------
@@ -233,6 +234,7 @@ function yoUsable(){return !YO.failed&&!!window.crossOriginIsolated&&typeof Shar
 function yoSend(c){YO.mod.postMessage(c);}
 function yoWait(tok){return new Promise(function(res){YO.waiters.push({tok:tok,res:res});});}
 function yoLine(l){
+  if(l.indexOf("id name ")===0)YO.id=l.slice(8); // テストで「水匠5 が入っているか」を見る
   if(l.indexOf("info ")===0&&l.indexOf(" score ")>0){
     var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
     var pv=l.match(/ pv (.+)$/);
@@ -245,12 +247,12 @@ function yoLoad(){
   if(YO.mod)return Promise.resolve();
   if(YO.loading)return YO.loading;
   YO.loading=new Promise(function(res,rej){
-    var tm=setTimeout(function(){rej(new Error("timeout"));},45000);
-    var sc=document.createElement("script");sc.src="yaneuraou.k-p.js";
+    var tm=setTimeout(function(){rej(new Error("timeout"));},240000); // 水匠5 入りは 62MB あり、はじめて開くときは読み込みに時間がかかる
+    var sc=document.createElement("script");sc.src="yaneuraou.halfkp.js";
     sc.onerror=function(){clearTimeout(tm);rej(new Error("no engine file"));};
     sc.onload=function(){
       try{
-        window.YaneuraOu_K_P({locateFile:function(p){return p;}}).then(function(m){
+        window.YaneuraOu_HalfKP({locateFile:function(p){return p;}}).then(function(m){
           YO.mod=m;m.addMessageListener(yoLine);
           var w=yoWait("usiok");yoSend("usi");return w;
         }).then(function(){
@@ -382,7 +384,7 @@ function aiTurn(lastTxt){
   st.busy=true;renderStudy();
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
   if(st.eng===0&&!YO.mod){
-    setStatus('水匠を起こしています <span class="think"><i></i><i></i><i></i></span>');
+    setStatus('水匠を起こしています (はじめてのときは 60MB ほど読み込みます) <span class="think"><i></i><i></i><i></i></span>');
     yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では水匠が使えないため、内蔵AI で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
     return;
   }

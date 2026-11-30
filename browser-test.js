@@ -263,6 +263,8 @@ async function run() {
       const head = await yp.evaluate(() => (document.querySelector('#study .st-head') || {}).innerText || '');
       ok(got, `後手を選ぶと、やねうら王が先に 1 手指す (${head.replace(/\s+/g, ' ').trim()})`);
       ok(!/あなたから見て/.test(await yp.evaluate(() => document.getElementById('app').innerText)), '評価の横に「あなたから見て」の字が無い (ノイズと言われた)');
+      const eid = await yp.evaluate(() => window.__app.engineId());
+      ok(/^Suisho5\+YaneuraOu/.test(eid), `あいては水匠5 入りのやねうら王 (名乗り ${eid}。前は水匠ペティットの KP256)`);
       const nm = await yp.evaluate(() => ({ n: document.getElementById('aiName').textContent, app: document.getElementById('app').innerText }));
       ok(nm.n === '水匠' && !/やねうら王/.test(nm.app), `鬼で対局すると、あいては「水匠」とだけ出る (やねうら王の字はタイトルの札だけ。名前 ${nm.n})`);
       // 研究パネル: あなたの番のあいだ、水匠が候補手を 3 つ読む (MultiPV)。それぞれに評価と、その先の読み筋
