@@ -71,7 +71,6 @@ function renderStudy(ev){
   var h='<div class="st-head"><b class="st-form">'+(e==null?"形勢":formOf(e))+'</b><span class="st-ev">'+(busy?'<i class="dot" title="考え中"></i>':'')+(e==null?"":"評価 <b>"+evText(e)+"</b>"+(dep?" ・ 読み "+dep+"手":""))+'</span>'+(st.eng===0&&!st.over?'<button class="st-eye">候補'+(VIEW.hide?"をみる":"をかくす")+'</button>':'')+'</div>';
   var pct=e==null?50:winPct(e);
   h+='<div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';
-  if(study.grade)h+='<div class="st-line st-grade">'+study.grade+'</div>';
   if(st.eng===0){
     h+='<div class="st-cands">';
     if(st.over)h+='<div class="st-ph">対局は終わりました</div>';
@@ -93,7 +92,8 @@ function studyBeforeAiMove(r){
     var rk=study.rank,loss=rk>=0?study.candLoss:Math.max(0,study.prev-ev),g=rk===0?["最善手","g"]:gradeOf(loss),ut=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
     var same=rk===0||(rk<0&&study.expect&&usi(um)===study.expect);
     // 1 行に収める (研究パネルの高さを変えないため)
-    study.grade='あなたの <b>'+ut+'</b> は <span class="st-g '+g[1]+'">'+(rk<0&&same?"予想どおり":g[0])+'</span><small>'+[rk>0?'候補'+(rk+1)+'位':'',loss>=1?'評価 −'+Math.round(loss):'',!same&&study.expectText&&loss>60?'おすすめは '+study.expectText:''].filter(Boolean).join(' ・ ')+'</small>';
+    // 盤の下の 1 行 (#status) に、水匠の手のうしろへ続けて出す (研究パネルの場所を候補手に使うため)
+    study.grade='<span class="gr"><b>'+ut+'</b>は<span class="st-g '+g[1]+'">'+(rk<0&&same?"予想どおり":g[0])+'</span><small>'+[rk>0?'候補'+(rk+1)+'位':'',loss>=1?'−'+Math.round(loss):'',!same&&study.expectText&&loss>60?'おすすめ '+study.expectText:''].filter(Boolean).join('・')+'</small></span>';
   }
   study.rank=-1;study.candLoss=null;
   study.read=r.pv&&r.pv.length?pvText(r.pv,6).join(" "):"";
@@ -377,7 +377,7 @@ function afterMove(movedSq,quiet){
   save();
   var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
   if(st.over){anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
-  if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+"あなたの番です");anaStart();renderStudy();}
+  if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(study.grade||"あなたの番です"));anaStart();renderStudy();}
   else aiTurn(lastTxt);
 }
 function aiTurn(lastTxt){
