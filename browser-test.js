@@ -253,10 +253,10 @@ async function run() {
       const iso = await yp.evaluate(() => window.crossOriginIsolated && typeof SharedArrayBuffer === 'function');
       ok(iso, 'サービスワーカーのおかげで、やねうら王に要るしくみ (SharedArrayBuffer) が使える');
       // 画面に収まる (対象の iPhone 16 Plus 430x932 で): 安全域 (上 59・下 34) を足しても、いちばん下のボタンが画面の中
-      const fitSafe = await yp.evaluate(() => { document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
-      const r = document.getElementById('bResign').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight, board: Math.round(b.width) };
+      const fitSafe = await yp.evaluate(() => { document.body.style.paddingTop = '61px'; document.body.style.paddingBottom = '22px';
+      const r = document.getElementById('bResign').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight - 22, board: Math.round(b.width) };
       document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
-      ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まる (いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
+      ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まり、下から 22pt は空ける (ホームに戻るしぐさとぶつからないように。いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
       await yp.click('#segSide button[data-v="1"]');
       await yp.click('#bStart');
       const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /読み \d+手/.test(document.getElementById('study').innerText), null, { timeout: 60000 }).then(() => true).catch(() => false);
@@ -278,9 +278,10 @@ async function run() {
       const distinct = new Set(cands.map((c) => c.mv)).size;
       ok(c3 && distinct === 3 && cands.every((c) => /^△/.test(c.mv) && /^[+−±]\d+|詰/.test(c.cv) && (c.pv.match(/[▲△]/g) || []).length >= 4),
         `あなたの番に、水匠の候補手が 3 つ並ぶ (ちがう手・評価つき・先の読み筋 4 手以上。${cands.map((c) => c.mv + c.cv).join(' / ')})`);
-      const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '67px'; document.body.style.paddingBottom = '44px';
-        const v = { t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight - 44 };
+      const sd = await yp.evaluate(() => { const e = document.getElementById('study'); document.body.style.paddingTop = '61px'; document.body.style.paddingBottom = '22px';
+        const v = { rowH: Math.round(document.querySelector('#study .cand').getBoundingClientRect().height), t: e.innerText, bottom: Math.round(document.getElementById('bResign').getBoundingClientRect().bottom), H: innerHeight - 22 };
         document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
+      ok(sd.rowH >= 44, `候補手の行は、空いた高さを使って大きく出る (1 行 ${sd.rowH}pt。前は 32pt)`);
       ok(/あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `形勢 (見込みの % つき) が出て、下のボタンは安全域の上に収まる (ボタンの下 ${sd.bottom} / ${sd.H})`);
       // 候補を押すと、盤の上で読み筋を 1 手ずつ再生する。再生中は指せず、もどると元の盤
       const before = await yp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
@@ -305,9 +306,9 @@ async function run() {
       await yp.click('#board .cell[data-i="60"]'); await yp.click('#board .cell[data-i="51"]');
       await yp.waitForTimeout(300);
       const mid = await yp.evaluate(() => ({ ph: /考えています/.test(document.getElementById('study').innerText), y: Math.round(document.querySelector('.ctrl').getBoundingClientRect().top) }));
-      const again = await yp.waitForFunction(() => document.querySelectorAll('#study .cand').length === 3 && /あなたの/.test(document.getElementById('study').innerText), null, { timeout: 60000 }).then(() => true).catch(() => false);
-      const after = await yp.evaluate(() => ({ g: (document.querySelector('#study .st-grade') || {}).innerText || '', y: Math.round(document.querySelector('.ctrl').getBoundingClientRect().top), n: document.querySelectorAll('#board .cell.last').length }));
-      ok(mid.ph && again && /あなたの △７四歩 は/.test(after.g) && mid.y === y0 && after.y === y0,
+      const again = await yp.waitForFunction(() => document.querySelectorAll('#study .cand').length === 3 && !!document.querySelector('#status .gr'), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      const after = await yp.evaluate(() => ({ g: (document.querySelector('#status .gr') || {}).innerText || '', y: Math.round(document.querySelector('.ctrl').getBoundingClientRect().top), n: document.querySelectorAll('#board .cell.last').length }));
+      ok(mid.ph && again && /△７四歩は/.test(after.g) && mid.y === y0 && after.y === y0,
         `指すと水匠が考え、応えたあと、あなたの手の良し悪しと新しい候補手が出る。下のボタンは動かない (${after.g.replace(/\s+/g, ' ')} / 最善は ${best} / ボタンの上 ${y0}→${mid.y}→${after.y})`);
       await yctx.close();
     }
