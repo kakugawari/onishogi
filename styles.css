@@ -186,6 +186,9 @@ body.pv #status{color:#9cc0ff}
 
 /* 棋譜の札は、保存した棋譜の一覧の上に開く (一覧があとに書いてあるので、何もしないと下に隠れた) */
 #kifOv{z-index:21}
+/* 印刷用の画像は棋譜の札の上に開く */
+#printOv{z-index:22}
+#printBox img{display:block;width:100%;max-height:56vh;object-fit:contain;border:1px solid #d7c8ae;border-radius:6px;background:#fff;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 
 /* 形勢グラフ (対局後・保存した棋譜)。線は 2px、50% に区切り線、上 (あなた) は金・下 (AI) は赤をうすく塗る */
 .eg-wrap{margin:10px 0 4px}

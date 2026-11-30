@@ -86,8 +86,16 @@
   <div style="font-family:var(--mincho);font-size:20px;margin-bottom:10px">棋譜(KIF形式)</div>
   <div id="kifGraph"></div>
   <textarea id="kifText" readonly></textarea>
+  <button class="gold" id="bPrint">印刷用の画像にする</button>
   <button class="big" id="bCopy">コピーする</button>
   <button class="sub" id="bKifClose">とじる</button>
+</div></div>
+<div class="ov" id="printOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:6px">印刷用の棋譜 (A4)</div>
+  <div class="recnote" id="printNote">画像を長押しすると、写真やファイルに保存できます</div>
+  <div id="printBox"></div>
+  <button class="big" id="bShare" hidden>共有・印刷する</button>
+  <button class="sub" id="bPrintClose">とじる</button>
 </div></div>
 <div class="ov" id="recOv"><div class="card">
   <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">保存した棋譜</div>
@@ -98,6 +106,7 @@
 <div id="toast"></div>
 
 <script src="./core.js"></script>
+<script src="./kifu-sheet.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
