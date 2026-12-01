@@ -210,21 +210,10 @@ body.edit #study,body.edit .ctrl,body.edit #info,body.edit #pvBar{display:none!i
 body.edit .bar .who{opacity:1}
 body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.45),0 12px 30px rgba(0,0,0,.6)}
 #editPanel{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0}
-.ed-pal{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.ed-pal{display:grid;grid-template-columns:1.25fr repeat(9,1fr);gap:4px}
 .ed-pal button{height:44px;border-radius:10px;font-family:'Koma',var(--mincho);font-size:21px;color:#1d140a;background:linear-gradient(180deg,#f3dca4,#d9b06a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .ed-pal button.er{font-family:inherit;font-size:13px;font-weight:700;color:#f6ecd8;background:linear-gradient(180deg,#3a2a3a,#241828)}
 .ed-pal button.on{outline:3px solid #4f8ef0;outline-offset:1px;transform:translateY(-2px)}
-.ed-hand{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:13px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge)}
-.ed-lb{flex:0 0 auto;font-size:11px;line-height:1.3;color:var(--sub);text-align:center}
-#edHand{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.edh{display:flex;flex-direction:column;align-items:center;gap:2px}
-.edp{position:relative;width:40px;height:44px}
-.edp .koma{inset:2px 4px;font-size:22px}
-.edh:not(.has) .edp .koma{opacity:.4}
-.edp:disabled .koma{opacity:.2}
-.edp .cnt{position:absolute;right:-4px;top:-3px;z-index:3;background:#fff;color:#1d140a;font-size:11px;font-weight:800;font-style:normal;border-radius:8px;min-width:17px;height:17px;line-height:17px;text-align:center;padding:0 3px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
-.edm{width:40px;height:24px;border-radius:8px;font-size:16px;font-weight:700;line-height:1;color:#f3e2bd;background:rgba(255,255,255,.08);border:1px solid var(--edge)}
-.edm:disabled{opacity:.25}
 .ed-msg{min-height:22px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
 .ed-msg .ok{color:#8fd17a;font-family:var(--mincho);font-size:17px}.ed-msg .ng{color:#f09080}
 .ed-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:auto}
@@ -251,7 +240,16 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .ed-sol .pvinfo{flex:1;text-align:center;min-width:0}
 .ed-sol .pvinfo b{display:block;font-family:var(--mincho);font-size:18px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed-sol .pvinfo small{font-size:11px;color:var(--sub)}
-#editPanel.sol .ed-pal,#editPanel.sol .ed-hand{display:none} /* 詰んだら、駒を置く物はしまう (使う人に頼まれた) */
+#editPanel.sol .ed-pal{display:none} /* 詰んだら、駒を置く物はしまう (使う人に頼まれた) */
 body.edit:has(#editPanel.sol) #boardWrap{box-shadow:0 0 0 3px #4f8ef0,0 0 18px rgba(79,142,240,.55),0 12px 30px rgba(0,0,0,.6)}
 body.edit:has(#editPanel.sol) #status{color:#9cc0ff}
-.edh.has .edp:disabled .koma{opacity:1} /* 持っている駒は、もう足せなくても薄くしない */
+/* 置く駒の向きの切りかえ (攻め方 青 / 玉方 赤)。玉方のときは駒の列を逆さに */
+.ed-pal button.sd{font-family:inherit;font-size:11px;font-weight:800;line-height:1.1;color:#fff;background:linear-gradient(180deg,#3b6fd8,#1d3f8c);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.ed-pal button.sd span{font-size:14px}
+.ed-pal.gote button.sd{background:linear-gradient(180deg,#d8483b,#8c241d)}
+.ed-pal.gote button[data-t]:not(.er){transform:rotate(180deg);box-shadow:inset 0 2px 0 rgba(0,0,0,.18)}
+.ed-pal.gote button[data-t].on{transform:rotate(180deg) translateY(2px)}
+/* 盤面づくり: 駒をえらんでいるあいだ、置き先になる駒台を青く (押すと持ち駒にする / 盤から外す) */
+body.edit .bar.drop{border-color:#6f9cf0;border-style:dashed;box-shadow:0 0 12px rgba(79,142,240,.45)}
+body.edit #botBar,body.edit #topBar{cursor:pointer}
+body.edit #youSide{color:#9cc0ff}
