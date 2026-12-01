@@ -243,3 +243,15 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .tsb{display:flex;gap:6px;margin-top:auto}
 .tsb button{flex:1;border-radius:10px;padding:8px 0;font-size:13px;font-weight:700;background:#f6eedf}
 .tsb .tsgo{background:var(--red);color:#fff}.tsb .tsdel{background:#ead2c9;color:#9a2a1a}
+/* 詰チェックの手順を ◀ ▶ で追う */
+.ed-sol{display:flex;align-items:center;gap:6px;height:44px}
+.ed-sol button{flex:0 0 auto;height:44px;min-width:52px;border-radius:13px;display:grid;place-items:center;color:#f6ecd8;background:linear-gradient(180deg,#1f3a78,#122450);border:1.5px solid #6f9cf0;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.ed-sol button:disabled{opacity:.35}
+.ed-sol .ic{width:22px;height:22px}
+.ed-sol .pvinfo{flex:1;text-align:center;min-width:0}
+.ed-sol .pvinfo b{display:block;font-family:var(--mincho);font-size:18px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-sol .pvinfo small{font-size:11px;color:var(--sub)}
+#editPanel.stepping .ed-pal,#editPanel.stepping .ed-hand{opacity:.35}
+body.edit:has(#editPanel.stepping) #boardWrap{box-shadow:0 0 0 3px #4f8ef0,0 0 18px rgba(79,142,240,.55),0 12px 30px rgba(0,0,0,.6)}
+body.edit:has(#editPanel.stepping) #status{color:#9cc0ff}
+.edh.has .edp:disabled .koma{opacity:1} /* 持っている駒は、もう足せなくても薄くしない */

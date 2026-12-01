@@ -348,9 +348,28 @@ async function run() {
       const P5 = '5Rg1k/9/9/9/9/9/9/9/9 b R2b3g4s4n4l18p 1';
       await tp.evaluate((s) => window.__app.edSet(s), P5);
       await tp.locator('#edCheck').tap();
-      const solved = await tp.waitForFunction(() => document.querySelector('#edMsg .ok,#edMsg .ng'), null, { timeout: 240000 }).then(() => true).catch(() => false);
-      const msg = await tp.locator('#edMsg').innerText();
-      ok(solved && /詰みあり 5手/.test(msg), `「調べる」で水匠が詰みの手数を読む (${msg.replace(/\s+/g, ' ')})`);
+      const solved = await tp.waitForFunction(() => !document.getElementById('edSol').hidden || document.querySelector('#edMsg:not([hidden]) .ng'), null, { timeout: 240000 }).then(() => true).catch(() => false);
+      const msg = await tp.locator('#editPanel').innerText();
+      ok(solved && /詰みあり 5手/.test(msg), `「詰チェック」で水匠が詰みの手数を読む (${msg.replace(/\s+/g, ' ')})`);
+      // 詰チェックの手順を ◀ ▶ で追える。盤を押しても 1 手すすむ。⏮ で問題の局面にもどる
+      const boardOf = () => tp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
+      const b0 = await boardOf();
+      const sol0 = await T();
+      await tp.locator('#solNext').tap();
+      const q1 = await tp.evaluate(() => ({ m: document.getElementById('solMove').textContent, c: document.getElementById('solCount').textContent, last: document.querySelectorAll('#board .cell.last').length }));
+      const b1 = await boardOf();
+      await cell(0).tap(); await tp.locator('#solNext').tap(); await tp.locator('#solNext').tap(); await tp.locator('#solNext').tap();
+      const q5 = await tp.evaluate(() => ({ c: document.getElementById('solCount').textContent, next: document.getElementById('solNext').disabled }));
+      await tp.locator('#solPrev').tap();
+      const q4 = await tp.evaluate(() => document.getElementById('solCount').textContent);
+      await tp.locator('#solFirst').tap();
+      const bBack = await boardOf(), sfBack = (await T()).sfen;
+      const fitS = await tp.evaluate(() => { document.body.style.paddingTop = '61px'; document.body.style.paddingBottom = '22px';
+        const v = { b: Math.round(document.getElementById('edGo').getBoundingClientRect().bottom), H: innerHeight - 22 };
+        document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
+      ok(fitS.b <= fitS.H, `手順の列が出ても、下のボタンが安全域の上に収まる (はじめる の下 ${fitS.b} / ${fitS.H})`);
+      ok(sol0.sol && sol0.sol.length === 5 && /^▲/.test(q1.m) && /^1 \/ 5手/.test(q1.c) && q1.last === 1 && b1 !== b0 && /^5 \/ 5手/.test(q5.c) && q5.next && /^4 \//.test(q4) && bBack === b0 && sfBack === P5,
+        `詰チェックのあと、手順を ◀ ▶ と盤のタップで 1 手ずつ追え、⏮ で問題にもどる (${sol0.sol && sol0.sol.join(' ')})`);
       await tp.locator('#edSave').tap();
       const saved = await tp.evaluate(() => JSON.parse(localStorage.getItem('onishogi_tsume') || '[]'));
       ok(saved.length === 1 && saved[0].n === 5 && saved[0].sfen.startsWith('5Rg1k'), `「保存」で問題が残る (${saved.length} 題・${saved[0] && saved[0].n}手詰)`);

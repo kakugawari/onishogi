@@ -664,12 +664,18 @@ function tsProblem(E){
 // 水匠に詰みを読ませる (5 秒)。{mate: 手数} か {mate: 0}
 var TS_MS=5000;
 function tsSolve(sfen){
-  if(!yoUsable())return new Promise(function(res){setTimeout(function(){S.setSfen(sfen);var r=S.findMate(TS_MS,15);res({mate:r?r.plies:0,inner:true});},30);});
+  if(!yoUsable())return new Promise(function(res){setTimeout(function(){S.setSfen(sfen);var r=S.findMate(TS_MS,15);res({mate:r?r.plies:0,pv:r?[usi(r.move)]:[],inner:true});},30);});
   return yoLoad().then(function(){return yoQ(function(){return anaHalt().then(function(){
     yoSend("setoption name MultiPV value 1");YO.info=null;YO.searching++;
     var w=yoWait("bestmove");yoSend("position sfen "+sfen);yoSend("go movetime "+TS_MS);
-    return w.then(function(){YO.searching--;var inf=YO.info;return {mate:inf&&inf.kind==="mate"&&inf.v>0?inf.v:0};});
+    return w.then(function(){YO.searching--;var inf=YO.info,ok=inf&&inf.kind==="mate"&&inf.v>0;return {mate:ok?inf.v:0,pv:ok?inf.pv:[]};});
   });});});
+}
+// 詰チェックの答え (読み筋) を盤で追えるように、指し手と字にしておく。指せない手が来たらそこまで
+function solOf(sf,r){
+  var o={sfen:sf,mate:r.mate,ms:[],tx:[]};if(!r.mate)return o;
+  S.setSfen(sf);for(var i=0;i<(r.pv||[]).length;i++){var m=moveFromUsi(r.pv[i]);if(!m)break;o.ms.push(m);S.play(m);}
+  S.setSfen(sf);o.tx=pvText(r.pv.slice(0,o.ms.length),99);return o;
 }
 // ---- 盤面づくり ----
 var PAL=[8,7,6,5,4,3,2,1];
@@ -678,28 +684,38 @@ function edOpen(E,id,n){
   st.player=0;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.tsume=null;st.start=null;st.evals=[];sel=null;dests=[];hintM=0;legal=[];studyReset();
   if(!E){try{E=Tsume.fromSfen(localStorage.getItem(TS_DRAFT)||"");}catch(e){}}
   if(!E){E=Tsume.empty();E.b[4]=24;} // はじめは玉方の玉 (5一) だけ
-  ED.on=true;ED.E=E;ED.id=id||null;ED.pick=0;ED.res=n?{sfen:Tsume.toSfen(E),mate:n}:null;
+  ED.on=true;ED.E=E;ED.id=id||null;ED.pick=0;ED.res=n?{sfen:Tsume.toSfen(E),mate:n,ms:[],tx:[]}:null;ED.step=0;
   document.body.classList.add("edit");$("editPanel").hidden=false;$("info").textContent="";
   build();edRender();
 }
 function edClose(){if(!ED.on)return;ED.on=false;document.body.classList.remove("edit");$("editPanel").hidden=true;}
+function edSol(){var sf=Tsume.toSfen(ED.E);return ED.res&&ED.res.sfen===sf&&ED.res.ms.length?ED.res:null;}
 function edRender(){
-  var E=ED.E,sf=Tsume.toSfen(E);S.setSfen(sf);render();
+  var E=ED.E,sf=Tsume.toSfen(E),sol=edSol();S.setSfen(sf);
+  if(!sol)ED.step=0;
+  if(ED.step){for(var j=0;j<ED.step;j++)S.play(sol.ms[j]);st.moves=sol.ms.slice(0,ED.step);render(mTo(sol.ms[ED.step-1]));st.moves=[];} // 手順を追っているあいだは、その局面を見せる (動かした跡も)
+  else render();
   $("aiName").textContent="玉方";$("aiSide").textContent="持ち駒は残りの駒ぜんぶ";$("youSide").textContent="攻め方 (あなた)";
   $("botBar").classList.remove("turn");$("topBar").classList.remove("turn"); // つくっている最中は手番が無い
-  setStatus("駒をえらんでマスへ・もう一度押すと向きと成り");
+  setStatus(ED.step?"詰み手順 "+ED.step+" / "+sol.ms.length+"手 ・ 盤を押すと進む":"駒をえらんでマスへ・もう一度押すと向きと成り");
+  $("editPanel").classList.toggle("stepping",ED.step>0);
+  var sb=$("edSol");sb.hidden=!sol;
+  if(sol){$("solMove").textContent=ED.step?sol.tx[ED.step-1]:"問題の局面";$("solCount").textContent=(ED.step?ED.step+" / "+sol.ms.length+"手":"詰みあり "+sol.mate+"手 ・ ▶ で手順")+(sol.ms.length<sol.mate?" (読めた所まで)":"");
+    $("solFirst").disabled=$("solPrev").disabled=ED.step===0;$("solNext").disabled=ED.step>=sol.ms.length;}
   [].forEach.call($("edPal").children,function(b){b.classList.toggle("on",+b.dataset.t===ED.pick);});
   var h="";[7,6,5,4,3,2,1].forEach(function(t){var left=Tsume.MAX[t]-Tsume.used(E,t);
     h+='<div class="edh'+(E.h[t]?" has":"")+'"><button class="edp" data-t="'+t+'"'+(left?"":" disabled")+' aria-label="'+Tsume.NAME[t]+'を持ち駒に足す">'+komaHTML(t,true)+(E.h[t]?'<i class="cnt">'+E.h[t]+'</i>':'')+'</button><button class="edm" data-t="'+t+'"'+(E.h[t]?"":" disabled")+' aria-label="'+Tsume.NAME[t]+'を 1 つ減らす">−</button></div>';});
   $("edHand").innerHTML=h;
-  var m=$("edMsg");if(ED.busy)return;
+  var m=$("edMsg");if(ED.busy){m.hidden=false;return;}
+  m.hidden=!!sol; // 手順の列に「詰みあり」も出すので、1 行ぶん詰める (下のボタンが安全域にかからないように)
   if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>水匠が読みました</small>':'<b class="ng">'+aiName()+'には詰みが見つかりません</b> <small>'+(TS_MS/1000)+'秒読みました</small>';
-  else m.innerHTML='<small>できたら「調べる」で詰むか確かめられます</small>';
+  else m.innerHTML='<small>できたら「詰チェック」で詰むか確かめられます</small>';
   try{localStorage.setItem(TS_DRAFT,sf);}catch(e){}
 }
 function edTap(i){
   var E=ED.E,p=E.b[i],k=ED.pick,err=null;
   if(ED.busy)return;
+  if(ED.step){var so=edSol();if(so&&ED.step<so.ms.length)edGo(ED.step+1);else toast("⏮ で問題の局面にもどると、駒を置けます");return;} // 手順を見ているあいだは、盤を押すと 1 手すすむ
   if(k===-1){E.b[i]=0;}
   else if(k>0&&(!p||Tsume.base(p)!==k)){
     var q=k;if(k===8)q=Tsume.kingAt(E,true)<0||Tsume.kingAt(E,true)===i?24:8; // 玉は、玉方の玉が無ければ玉方に置く
@@ -711,17 +727,19 @@ function edTap(i){
   else{toast("下の駒をえらんでから、マスを押してください");return;}
   edRender();
 }
-$("edPal").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();var t=+b.dataset.t;ED.pick=ED.pick===t?0:t;edRender();});
-$("edHand").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||ED.busy)return;ac();var t=+b.dataset.t,err=Tsume.handAdd(ED.E,t,b.classList.contains("edm")?-1:1);if(err)toast(err);edRender();});
-$("handBot").addEventListener("click",function(e){if(!ED.on||ED.busy)return;var h=e.target.closest(".hk");if(!h)return;Tsume.handAdd(ED.E,+h.dataset.t,-1);edRender();}); // 持ち駒を押すと 1 つ減る
+$("edPal").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();ED.step=0;var t=+b.dataset.t;ED.pick=ED.pick===t?0:t;edRender();});
+$("edHand").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||ED.busy)return;ac();ED.step=0;var t=+b.dataset.t,err=Tsume.handAdd(ED.E,t,b.classList.contains("edm")?-1:1);if(err)toast(err);edRender();});
+$("handBot").addEventListener("click",function(e){if(!ED.on||ED.busy||ED.step)return;var h=e.target.closest(".hk");if(!h)return;Tsume.handAdd(ED.E,+h.dataset.t,-1);edRender();}); // 持ち駒を押すと 1 つ減る
+function edGo(n){var so=edSol();if(!so)return;n=Math.max(0,Math.min(so.ms.length,n));var fw=n>ED.step;ED.step=n;edRender();if(fw&&n)pachi(!mDrop(so.ms[n-1]));}
+$("solFirst").onclick=function(){edGo(0);};$("solPrev").onclick=function(){edGo(ED.step-1);};$("solNext").onclick=function(){edGo(ED.step+1);};
 $("edBack").onclick=function(){edClose();openStart();};
 $("edClear").onclick=function(){if(ED.busy)return;if(!confirm("盤の駒と持ち駒を全部消しますか?"))return;ED.E=Tsume.empty();ED.E.b[4]=24;ED.pick=0;edRender();};
-function edBusy(on,msg){ED.busy=on;[].forEach.call(document.querySelectorAll("#editPanel .ed-btns button"),function(b){b.disabled=on;});if(msg)$("edMsg").innerHTML=msg;}
+function edBusy(on,msg){ED.busy=on;if(msg)$("edMsg").hidden=false;[].forEach.call(document.querySelectorAll("#editPanel .ed-btns button"),function(b){b.disabled=on;});if(msg)$("edMsg").innerHTML=msg;}
 $("edCheck").onclick=function(){
   var err=tsProblem(ED.E);edRender();if(err){toast(err);return;}
   var sf=Tsume.toSfen(ED.E);
   edBusy(true,(YO.mod||!yoUsable()?aiName()+'が詰みを読んでいます':'水匠を起こしています (はじめてのときは 60MB ほど読み込みます)')+' <span class="think"><i></i><i></i><i></i></span>');
-  tsSolve(sf).then(function(r){ED.res={sfen:sf,mate:r.mate};},function(){ED.res=null;toast("調べられませんでした");}).then(function(){edBusy(false);if(ED.on)edRender();});
+  ED.step=0;tsSolve(sf).then(function(r){ED.res=solOf(sf,r);},function(){ED.res=null;toast("調べられませんでした");}).then(function(){edBusy(false);if(ED.on)edRender();});
 };
 $("edSave").onclick=function(){
   var err=Tsume.problems(ED.E)[0];if(err){toast(err);return;}
@@ -763,7 +781,7 @@ $("tsAgain").onclick=function(){$("tsMenuOv").classList.remove("on");tsRestart()
 $("tsEdit").onclick=function(){$("tsMenuOv").classList.remove("on");var t=st.tsume;if(t)edOpen(Tsume.fromSfen(t.sfen),t.id,t.n);};
 $("tsHome").onclick=function(){$("tsMenuOv").classList.remove("on");openStart();};
 $("tsCont").onclick=function(){$("tsMenuOv").classList.remove("on");};
-window.__app.tsume=function(){return {ed:ED.on,sfen:ED.on?Tsume.toSfen(ED.E):null,st:st.tsume,moves:st.moves.length,over:st.over,legal:legal.map(usi),cands:anaLive().map(function(c){return c.pv[0];}),status:$("status").textContent};};
+window.__app.tsume=function(){return {step:ED.step,sol:edSol()?edSol().tx:null,ed:ED.on,sfen:ED.on?Tsume.toSfen(ED.E):null,st:st.tsume,moves:st.moves.length,over:st.over,legal:legal.map(usi),cands:anaLive().map(function(c){return c.pv[0];}),status:$("status").textContent};};
 window.__app.edSet=function(sfen){ED.E=Tsume.fromSfen(sfen);edRender();};
 
 window.addEventListener("resize",function(){var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");});
