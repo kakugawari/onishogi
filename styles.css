@@ -251,7 +251,7 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .ed-sol .pvinfo{flex:1;text-align:center;min-width:0}
 .ed-sol .pvinfo b{display:block;font-family:var(--mincho);font-size:18px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ed-sol .pvinfo small{font-size:11px;color:var(--sub)}
-#editPanel.stepping .ed-pal,#editPanel.stepping .ed-hand{opacity:.35}
-body.edit:has(#editPanel.stepping) #boardWrap{box-shadow:0 0 0 3px #4f8ef0,0 0 18px rgba(79,142,240,.55),0 12px 30px rgba(0,0,0,.6)}
-body.edit:has(#editPanel.stepping) #status{color:#9cc0ff}
+#editPanel.sol .ed-pal,#editPanel.sol .ed-hand{display:none} /* 詰んだら、駒を置く物はしまう (使う人に頼まれた) */
+body.edit:has(#editPanel.sol) #boardWrap{box-shadow:0 0 0 3px #4f8ef0,0 0 18px rgba(79,142,240,.55),0 12px 30px rgba(0,0,0,.6)}
+body.edit:has(#editPanel.sol) #status{color:#9cc0ff}
 .edh.has .edp:disabled .koma{opacity:1} /* 持っている駒は、もう足せなくても薄くしない */

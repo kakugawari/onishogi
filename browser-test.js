@@ -328,9 +328,14 @@ async function run() {
       ok(ed.edit && ed.ctrl === 'none' && ed.panel && /^4k4\//.test(ed.sf), `「詰将棋をつくる」で盤面づくりになる (玉方の玉 5一 だけ。${ed.sf})`);
       // 駒をえらんでマスを押すと置ける。もう一度押すと 玉方 → 成り → … と回る
       await tp.locator('#edPal button[data-t="4"]').tap(); await cell(40).tap();
-      const s1 = (await T()).sfen; await cell(40).tap(); const s2 = (await T()).sfen; await cell(40).tap(); const s3 = (await T()).sfen;
-      ok(/\/4S4\//.test(s1) && /\/4s4\//.test(s2) && /\/4\+S4\//.test(s3), `銀を置いて押すと 攻め方 → 玉方 → 成銀 (${[s1, s2, s3].map((s) => s.split('/')[4]).join(' → ')})`);
-      await tp.locator('#edPal button[data-t="-1"]').tap(); await cell(40).tap();
+      const s1 = (await T()).sfen; await cell(40).tap(); const selOn = await tp.evaluate(() => document.querySelectorAll('#board .cell.sel').length);
+      await cell(40).tap(); const s2 = (await T()).sfen; await cell(40).tap(); const s3 = (await T()).sfen;
+      ok(selOn === 1 && /\/4S4\//.test(s1) && /\/4s4\//.test(s2) && /\/4\+S4\//.test(s3), `銀を置いて押すとえらばれ、もう一度押すと 攻め方 → 玉方 → 成銀 (${[s1, s2, s3].map((s) => s.split('/')[4]).join(' → ')})`);
+      // えらんだ駒は、空いたマスを押すとそこへ動く
+      await cell(41).tap();
+      const mv = await tp.evaluate(() => ({ sf: window.__app.tsume().sfen, sel: document.querySelectorAll('#board .cell.sel').length }));
+      ok(mv.sf.split('/')[4] === '5+S3' && mv.sel === 0, `盤の駒を押してから別のマスを押すと、そこへ動く (五段目 ${mv.sf.split('/')[4]})`);
+      await tp.locator('#edPal button[data-t="-1"]').tap(); await cell(41).tap();
       // 二歩は置けない
       await tp.locator('#edPal button[data-t="1"]').tap(); await cell(6 * 9 + 2).tap(); await cell(5 * 9 + 2).tap();
       const nifu = await tp.evaluate(() => ({ sf: window.__app.tsume().sfen, t: document.getElementById('toast').textContent }));
@@ -355,6 +360,8 @@ async function run() {
       const boardOf = () => tp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
       const b0 = await boardOf();
       const sol0 = await T();
+      const sv = await tp.evaluate(() => ({ pal: getComputedStyle(document.getElementById('edPal')).display, hand: getComputedStyle(document.querySelector('.ed-hand')).display, btn: document.getElementById('edCheck').textContent }));
+      ok(sv.pal === 'none' && sv.hand === 'none' && sv.btn === 'なおす', `詰んだら、駒の列と持ち駒の欄はしまい、ボタンは「なおす」になる (${JSON.stringify(sv)})`);
       await tp.locator('#solNext').tap();
       const q1 = await tp.evaluate(() => ({ m: document.getElementById('solMove').textContent, c: document.getElementById('solCount').textContent, last: document.querySelectorAll('#board .cell.last').length }));
       const b1 = await boardOf();
@@ -364,6 +371,11 @@ async function run() {
       const q4 = await tp.evaluate(() => document.getElementById('solCount').textContent);
       await tp.locator('#solFirst').tap();
       const bBack = await boardOf(), sfBack = (await T()).sfen;
+      await tp.locator('#edCheck').tap();
+      const ev = await tp.evaluate(() => ({ pal: getComputedStyle(document.getElementById('edPal')).display, sol: document.getElementById('edSol').hidden, btn: document.getElementById('edCheck').textContent }));
+      await tp.locator('#edCheck').tap();
+      const sv2 = await tp.evaluate(() => ({ sol: document.getElementById('edSol').hidden, busy: /読んで/.test(document.getElementById('edMsg').textContent) }));
+      ok(ev.pal !== 'none' && ev.sol && ev.btn === '詰チェック' && !sv2.sol && !sv2.busy, '「なおす」で駒を置く画面にもどり、変えずに「詰チェック」を押すと読み直さずに手順へもどる');
       const fitS = await tp.evaluate(() => { document.body.style.paddingTop = '61px'; document.body.style.paddingBottom = '22px';
         const v = { b: Math.round(document.getElementById('edGo').getBoundingClientRect().bottom), H: innerHeight - 22 };
         document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
