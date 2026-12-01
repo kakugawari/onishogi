@@ -35,7 +35,13 @@
     <div class="ed-pal" id="edPal"><button data-t="8">玉</button><button data-t="7">飛</button><button data-t="6">角</button><button data-t="5">金</button><button data-t="4">銀</button><button data-t="3">桂</button><button data-t="2">香</button><button data-t="1">歩</button><button data-t="-1" class="er">消す</button></div>
     <div class="ed-hand"><span class="ed-lb">あなたの<br>持ち駒</span><div id="edHand"></div></div>
     <div class="ed-msg" id="edMsg"></div>
-    <div class="ed-btns"><button id="edBack">もどる</button><button id="edClear">全部消す</button><button id="edSave">保存</button><button id="edCheck">調べる</button><button id="edGo" class="go">はじめる</button></div>
+    <div class="ed-sol" id="edSol" hidden>
+      <button id="solFirst" aria-label="問題の局面へ"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
+      <button id="solPrev" aria-label="1手もどす"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="pvinfo"><b id="solMove"></b><small id="solCount"></small></div>
+      <button id="solNext" aria-label="1手すすめる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="ed-btns"><button id="edBack">もどる</button><button id="edClear">全部消す</button><button id="edSave">保存</button><button id="edCheck">詰チェック</button><button id="edGo" class="go">はじめる</button></div>
   </div>
   <div class="pvbar" id="pvBar" hidden>
     <button id="pvFirst" aria-label="いまの局面へ"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
