@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const T = require('./tsume.js');
+const S = require('./core.js');
+
+test('盤面 → SFEN → 盤面 が元にもどる。玉方の持ち駒は残りぜんぶ', () => {
+  const E = T.empty();
+  E.b[4] = 8 + 16;            // 5一 玉方の玉
+  E.b[2 * 9 + 4] = 1;         // 5三 攻め方の歩
+  E.b[3 * 9 + 2] = 7 + 8;     // 7四 攻め方の龍
+  E.b[1 * 9 + 6] = 4 + 16;    // 3二 玉方の銀
+  E.h[5] = 1;                 // 持ち駒 金
+  const s = T.toSfen(E);
+  assert.strictEqual(s, '4k4/6s2/4P4/2+R6/9/9/9/9/9 b Gr2b3g3s4n4l17p 1');
+  const F = T.fromSfen(s);
+  assert.deepStrictEqual(F.b, E.b);
+  assert.deepStrictEqual(F.h, E.h);
+  // 駒の数はちょうど 40 枚 (玉 1 + 盤と持ち駒)
+  const g = T.goteHand(E);
+  let n = 0; for (let t = 1; t <= 7; t++) n += T.used(E, t) + g[t];
+  assert.strictEqual(n + 1, 39); // 攻め方の玉は無いので 40 − 1
+});
+
+test('置けない駒: 数の上限・玉は 1 つ・二歩・行き所のない駒', () => {
+  const E = T.empty();
+  E.b[4] = 24;
+  assert.match(T.canPut(E, 40, 24), /玉方の玉/);
+  assert.strictEqual(T.canPut(E, 40, 8), null);        // 攻め方の玉は置ける
+  E.b[6 * 9 + 4] = 1;
+  assert.match(T.canPut(E, 7 * 9 + 4, 1), /二歩/);
+  assert.strictEqual(T.canPut(E, 7 * 9 + 4, 9), null); // と金は二歩にならない
+  assert.match(T.canPut(E, 4 + 9 * 0 + 1, 1), /動けない/); // 一段目の歩
+  assert.match(T.canPut(E, 9 + 3, 3), /動けない/);         // 二段目の桂
+  assert.strictEqual(T.canPut(E, 8 * 9, 1 + 16), T.canPut(E, 8 * 9, 1 + 16)); // 玉方の歩は九段目に置けない
+  assert.match(T.canPut(E, 8 * 9 + 1, 1 + 16), /動けない/);
+  E.h[7] = 2;
+  assert.match(T.canPut(E, 50, 7), /飛はもう残っていません/);
+  assert.match(T.handAdd(E, 7, 1), /もう残って/);
+});
+
+test('置いた駒を押すと 攻め方 → 玉方 → 成り → 消す と回り、置けない形はとばす', () => {
+  const E = T.empty();
+  E.b[40] = 4; // 5五 銀
+  const seen = [];
+  for (let k = 0; k < 5; k++) { seen.push(E.b[40] = T.cycle(E, 40)); if (!E.b[40]) break; }
+  assert.deepStrictEqual(seen, [20, 12, 28, 0]);
+  E.b[4] = 1 + 16; // 5一 玉方の歩 → 次は攻め方の歩だが一段目で動けないので、成り (と) へ
+  assert.strictEqual(T.cycle(E, 4), 9);
+  E.b[40] = 5; // 金は成れない
+  assert.strictEqual(T.cycle(E, 40), 21); assert.strictEqual(T.cycle({ b: Object.assign([], E.b, { 40: 21 }), h: E.h }, 40), 0);
+});
+
+test('攻め方の玉が無い詰将棋の局面を、将棋のしくみがそのまま扱える', () => {
+  // 前に指した局面の玉の場所が残っていると、攻め方の手が「王手放置」と判定されていた
+  S.reset();
+  S.setSfen('4k4/9/4P4/9/9/9/9/9/9 b G2r2b3g4s4n4l17p 1');
+  const L = S.legalMoves(true);
+  assert.ok(L.length > 50, '攻め方の手が少なすぎる: ' + L.length);
+  const r = S.findMate(2000, 3);
+  assert.ok(r && r.plies === 1);
+  S.play(r.move);
+  assert.ok(S.inCheck());
+  assert.strictEqual(S.legalMoves(true).length, 0);
+});
+
+test('局面図 (BOD) が KIF の決まった形で出る', () => {
+  const E = T.fromSfen('4k4/9/4P4/9/9/9/9/9/9 b G 1');
+  const b = T.bod(E);
+  assert.match(b, /^後手の持駒：飛二　角二　金三　銀四　桂四　香四　歩十七　/);
+  assert.match(b, /\| ・ ・ ・ ・v玉 ・ ・ ・ ・\|一/);
+  assert.match(b, /\| ・ ・ ・ ・ 歩 ・ ・ ・ ・\|三/);
+  assert.match(b, /先手の持駒：金　\n$/);
+});

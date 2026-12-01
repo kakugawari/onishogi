@@ -31,6 +31,12 @@
   <div id="status"></div>
   <div id="info"></div>
   <div id="study" hidden></div>
+  <div id="editPanel" hidden>
+    <div class="ed-pal" id="edPal"><button data-t="8">玉</button><button data-t="7">飛</button><button data-t="6">角</button><button data-t="5">金</button><button data-t="4">銀</button><button data-t="3">桂</button><button data-t="2">香</button><button data-t="1">歩</button><button data-t="-1" class="er">消す</button></div>
+    <div class="ed-hand"><span class="ed-lb">あなたの<br>持ち駒</span><div id="edHand"></div></div>
+    <div class="ed-msg" id="edMsg"></div>
+    <div class="ed-btns"><button id="edBack">もどる</button><button id="edClear">全部消す</button><button id="edSave">保存</button><button id="edCheck">調べる</button><button id="edGo" class="go">はじめる</button></div>
+  </div>
   <div class="pvbar" id="pvBar" hidden>
     <button id="pvFirst" aria-label="いまの局面へ"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
     <button id="pvPrev" aria-label="1手もどす"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -59,6 +65,8 @@
   <button class="big" id="bStart">対局はじめ</button>
   <button class="sub" id="bResume" style="display:none">つづきから</button>
   <button class="sub" id="bRecs">保存した棋譜</button>
+  <h3>詰将棋</h3>
+  <div class="row2"><button class="sub" id="bTsMake">詰将棋をつくる</button><button class="sub" id="bTsList">保存した詰将棋</button></div>
 </div></div>
 
 <div class="ov" id="proOv"><div class="card">
@@ -79,6 +87,7 @@
   <button class="gold" id="bSave">棋譜を保存する</button>
   <button class="big" id="bAgain">もう一局</button>
   <button class="sub" id="bEndKif">棋譜をみる</button>
+  <button class="sub" id="bEndMenu" hidden>メニューへ</button>
   <button class="sub" id="bEndClose">盤面をみる</button>
 </div></div>
 
@@ -103,9 +112,23 @@
   <div id="recList"></div>
   <button class="sub" id="bRecClose">とじる</button>
 </div></div>
+<div class="ov" id="tsOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">保存した詰将棋</div>
+  <div class="recnote" id="tsNote"></div>
+  <div id="tsList"></div>
+  <button class="sub" id="bTsClose">とじる</button>
+</div></div>
+<div class="ov" id="tsMenuOv"><div class="card">
+  <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">詰将棋</div>
+  <button class="big" id="tsAgain">はじめから解き直す</button>
+  <button class="sub" id="tsEdit">盤面をなおす</button>
+  <button class="sub" id="tsHome">メニューへ</button>
+  <button class="sub" id="tsCont">つづける</button>
+</div></div>
 <div id="toast"></div>
 
 <script src="./core.js"></script>
+<script src="./tsume.js"></script>
 <script src="./kifu-sheet.js"></script>
 <script src="./app.js"></script>
 </body>

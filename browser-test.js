@@ -313,6 +313,106 @@ async function run() {
       await yctx.close();
     }
 
+    // ------------------------------------------------ 詰将棋 (盤面を自分で作って、水匠を玉方にして解く)
+    section('詰将棋');
+    {
+      const tctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
+      const tp = await tctx.newPage();
+      tp.on('pageerror', (e) => errors.push('詰将棋: ' + e.message));
+      await tp.goto(URL, { waitUntil: 'load' }); await settle(tp);
+      await tp.evaluate(() => localStorage.setItem('onishogi', '{"keep":1}')); // 指しかけの対局 (詰将棋で上書きしないか見る)
+      const cell = (i) => tp.locator('#board .cell').nth(i);
+      const T = () => tp.evaluate(() => window.__app.tsume());
+      await tp.locator('#bTsMake').tap();
+      const ed = await tp.evaluate(() => ({ edit: document.body.classList.contains('edit'), ctrl: getComputedStyle(document.querySelector('.ctrl')).display, panel: !document.getElementById('editPanel').hidden, sf: window.__app.tsume().sfen }));
+      ok(ed.edit && ed.ctrl === 'none' && ed.panel && /^4k4\//.test(ed.sf), `「詰将棋をつくる」で盤面づくりになる (玉方の玉 5一 だけ。${ed.sf})`);
+      // 駒をえらんでマスを押すと置ける。もう一度押すと 玉方 → 成り → … と回る
+      await tp.locator('#edPal button[data-t="4"]').tap(); await cell(40).tap();
+      const s1 = (await T()).sfen; await cell(40).tap(); const s2 = (await T()).sfen; await cell(40).tap(); const s3 = (await T()).sfen;
+      ok(/\/4S4\//.test(s1) && /\/4s4\//.test(s2) && /\/4\+S4\//.test(s3), `銀を置いて押すと 攻め方 → 玉方 → 成銀 (${[s1, s2, s3].map((s) => s.split('/')[4]).join(' → ')})`);
+      await tp.locator('#edPal button[data-t="-1"]').tap(); await cell(40).tap();
+      // 二歩は置けない
+      await tp.locator('#edPal button[data-t="1"]').tap(); await cell(6 * 9 + 2).tap(); await cell(5 * 9 + 2).tap();
+      const nifu = await tp.evaluate(() => ({ sf: window.__app.tsume().sfen, t: document.getElementById('toast').textContent }));
+      ok((nifu.sf.split(' ')[0].match(/P/g) || []).length === 1 && /二歩/.test(nifu.t), `二歩になる所には置けない (${nifu.t})`);
+      // 持ち駒: 押すと増え、− で減る。玉方の持ち駒は残りぜんぶ
+      await tp.locator('#edHand .edp[data-t="5"]').tap(); await tp.locator('#edHand .edp[data-t="5"]').tap(); await tp.locator('#edHand .edm[data-t="5"]').tap();
+      const hd = (await T()).sfen;
+      ok(/ b G2r2b3g4s4n4l17p 1$/.test(hd), `持ち駒の金は 2 → 1。玉方は残りの駒ぜんぶを持つ (${hd.split(' ')[2]})`);
+      // 盤面づくりの画面が、安全域を足しても収まる
+      const fitE = await tp.evaluate(() => { document.body.style.paddingTop = '61px'; document.body.style.paddingBottom = '22px';
+        const v = { b: Math.round(document.getElementById('edGo').getBoundingClientRect().bottom), h: Math.round(document.querySelector('#edHand').getBoundingClientRect().bottom), H: innerHeight - 22 };
+        document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
+      ok(fitE.b <= fitE.H && fitE.h < fitE.b, `盤面づくりのボタンが安全域の上に収まる (はじめる の下 ${fitE.b} / ${fitE.H})`);
+      // 5 手詰 (水匠で確かめた): 調べると「詰みあり 5手」
+      const P5 = '5Rg1k/9/9/9/9/9/9/9/9 b R2b3g4s4n4l18p 1';
+      await tp.evaluate((s) => window.__app.edSet(s), P5);
+      await tp.locator('#edCheck').tap();
+      const solved = await tp.waitForFunction(() => document.querySelector('#edMsg .ok,#edMsg .ng'), null, { timeout: 240000 }).then(() => true).catch(() => false);
+      const msg = await tp.locator('#edMsg').innerText();
+      ok(solved && /詰みあり 5手/.test(msg), `「調べる」で水匠が詰みの手数を読む (${msg.replace(/\s+/g, ' ')})`);
+      await tp.locator('#edSave').tap();
+      const saved = await tp.evaluate(() => JSON.parse(localStorage.getItem('onishogi_tsume') || '[]'));
+      ok(saved.length === 1 && saved[0].n === 5 && saved[0].sfen.startsWith('5Rg1k'), `「保存」で問題が残る (${saved.length} 題・${saved[0] && saved[0].n}手詰)`);
+      await tp.locator('#edGo').tap();
+      await tp.waitForFunction(() => window.__app.tsume().cands.length > 0 && document.querySelector('#study .st-hint'), null, { timeout: 60000 }).catch(() => {});
+      const t0 = await T();
+      const hidden = await tp.evaluate(() => ({ hint: !!document.querySelector('#study .st-hint'), cand: document.querySelectorAll('#study .cand').length, st: document.getElementById('status').textContent, menu: document.querySelector('#bResign .lb').textContent }));
+      ok(t0.st && t0.st.n === 5 && hidden.hint && hidden.cand === 0 && /王手をかけて/.test(hidden.st) && hidden.menu === 'メニュー',
+        `「はじめる」で詰将棋になり、答え (水匠の候補手) ははじめ隠れている (${hidden.st})`);
+      // 攻め方は王手になる手だけ指せる
+      const allChecks = await tp.evaluate(() => window.__app.tsume().legal.length);
+      ok(allChecks > 0 && allChecks < 30, `指せるのは王手になる手だけ (${allChecks} 手)`);
+      const play = async (u) => {
+        const ci = (f, r) => 'abcdefghi'.indexOf(r) * 9 + (9 - (+f));
+        if (u[1] === '*') { await tp.locator('#handBot .hk[data-t="' + ' PLNSGBR'.indexOf(u[0]) + '"]').tap(); await cell(ci(u[2], u[3])).tap(); }
+        else { await cell(ci(u[0], u[1])).tap(); await cell(ci(u[2], u[3])).tap(); if (await tp.locator('#proOv.on').count()) await tp.locator(u.endsWith('+') ? '#pY' : '#pN').tap(); }
+      };
+      // まちがった王手 (1三飛打) を指すと、水匠が逃げて「詰みが見えません」と出る
+      await play('R*1c');
+      const wrong = await tp.waitForFunction(() => /詰みが見えません/.test(document.getElementById('status').textContent), null, { timeout: 60000 }).then(() => true).catch(() => false);
+      ok(wrong, `詰まない王手を指すと「詰みが見えません・まったで戻せます」と出る (${await tp.locator('#status').innerText()})`);
+      await tp.locator('#bUndo').tap();
+      const back0 = await T();
+      ok(back0.moves === 0 && !back0.over, '「まった」で問題の局面にもどる');
+      // ヒントを開き、水匠の答えどおりに指すと詰む
+      await tp.waitForFunction(() => window.__app.tsume().cands.length > 0 && document.querySelector('#study .st-hint'), null, { timeout: 60000 }).catch(() => {});
+      await tp.locator('#study .st-hint').tap();
+      const shown = await tp.evaluate(() => document.querySelectorAll('#study .cand').length);
+      ok(shown >= 1, `ヒントを押すと水匠の答え (候補手) が見える (${shown} つ)`);
+      for (let k = 0; k < 12; k++) {
+        const t = await T(); if (t.over) break;
+        if (t.moves % 2 === 0) {
+          const has = await tp.waitForFunction(() => window.__app.tsume().cands.length > 0 || window.__app.tsume().over, null, { timeout: 60000 }).then(() => true).catch(() => false);
+          if (!has) break;
+          await tp.waitForTimeout(800);
+          const c = (await T()).cands[0]; if (c) await play(c);
+        }
+        await tp.waitForTimeout(600);
+      }
+      await tp.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+      const end = await tp.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, menu: !document.getElementById('bEndMenu').hidden, again: document.getElementById('bAgain').textContent }));
+      ok(end.t === '詰み!' && /5手で詰ませました/.test(end.p) && /最短/.test(end.p) && end.menu && end.again === 'もう一度とく', `詰ませると「詰み!」と手数が出る (${end.p})`);
+      await tp.locator('#bEndKif').tap();
+      const kif = await tp.locator('#kifText').inputValue();
+      ok(/後手の持駒：.*\n.*\n\+-+\+\n\| ・ ・ ・ ・ ・ 飛v金 ・v玉\|一/.test(kif) && /まで5手で先手の勝ち/.test(kif), '棋譜に詰将棋の局面図 (BOD) と手順が入る');
+      await tp.locator('#bKifClose').tap();
+      const keep = await tp.evaluate(() => localStorage.getItem('onishogi'));
+      ok(keep === '{"keep":1}', '詰将棋は、指しかけの対局の保存を上書きしない');
+      // 保存した詰将棋の一覧から解き直せる
+      await tp.locator('#bResign').tap(); await tp.locator('#tsHome').tap(); // 詰将棋のメニュー → はじめの札
+      await tp.locator('#bTsList').tap();
+      const list = await tp.evaluate(() => ({ n: document.querySelectorAll('#tsList .tsr').length, t: document.querySelector('#tsList .tsr') ? document.querySelector('#tsList .tsr').innerText : '', mini: document.querySelectorAll('#tsList .mini i').length }));
+      await tp.locator('#tsList .tsgo').first().tap();
+      const again = await T();
+      ok(list.n === 1 && /5手詰/.test(list.t) && list.mini === 81 && again.st && again.moves === 0, `「保存した詰将棋」に小さな盤つきで並び、「とく」で解き直せる (${list.t.replace(/\s+/g, ' ')})`);
+      // 詰将棋のメニュー: 盤面をなおす
+      await tp.locator('#bResign').tap(); await tp.locator('#tsEdit').tap();
+      const re = await T();
+      ok(re.ed && re.sfen === P5, '詰将棋の「メニュー」から盤面をなおせる');
+      await tctx.close();
+    }
+
     // ------------------------------------------------ 明るい画面・暗い画面
     section('明るい画面と暗い画面');
     for (const scheme of ['light', 'dark']) {

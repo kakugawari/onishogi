@@ -47,7 +47,7 @@ var game=[];
 
 function HVS(c,t){return c?-HV[t]:HV[t];}
 function recompute(){
-  h1=0;h2=0;mat=0;
+  h1=0;h2=0;mat=0;king[0]=0;king[1]=0; // 詰将棋では攻め方の玉が無いことがある (前の局面の玉の場所を残さない)
   for(var i=0;i<SQS.length;i++){var q=SQS[i],p=board[q];if(p){h1^=Z1[p*N+q];h2^=Z2[p*N+q];mat+=PST[p*N+q];if((p&15)===OU)king[p>16?1:0]=q;}}
   for(var c=0;c<2;c++)for(var t=1;t<8;t++){var n=hand[c][t];h1^=HZ1[(c*8+t)*20+n];h2^=HZ2[(c*8+t)*20+n];mat+=n*HVS(c,t);}
   if(side){h1^=SIDE1;h2^=SIDE2;}
@@ -113,6 +113,7 @@ function makeNull(){uMat[usp]=mat;uH1[usp]=h1;uH2[usp]=h2;usp++;side^=1;h1^=SIDE
 function unmakeNull(){usp--;hlen--;side^=1;mat=uMat[usp];h1=uH1[usp];h2=uH2[usp];}
 
 function attacked(s,by){
+  if(!s)return false; // 玉の無い側 (詰将棋の攻め方) は王手されない
   var lo=by?17:1,hi=by?31:15;
   for(var i=0;i<8;i++){
     var d=DIRS[i],t=s+d,p=board[t],bit=1<<((i+4)&7);

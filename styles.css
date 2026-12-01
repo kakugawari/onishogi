@@ -203,3 +203,43 @@ body.pv #status{color:#9cc0ff}
 .eg-cross{stroke:#5a3a10;stroke-width:1}.eg-dot{fill:#5a3a10;stroke:#f6eedf;stroke-width:2}
 .eg-none{font-size:12px;color:#8a7a65;margin:8px 0}
 .cand .cv.neg{color:#ff8a7a}
+
+/* 詰将棋 (盤面づくり・保存した詰将棋の一覧) */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row2 .sub{margin-top:0;padding:11px 4px}
+body.edit #study,body.edit .ctrl,body.edit #info,body.edit #pvBar{display:none!important}
+body.edit .bar .who{opacity:1}
+body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.45),0 12px 30px rgba(0,0,0,.6)}
+#editPanel{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0}
+.ed-pal{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.ed-pal button{height:44px;border-radius:10px;font-family:'Koma',var(--mincho);font-size:21px;color:#1d140a;background:linear-gradient(180deg,#f3dca4,#d9b06a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.ed-pal button.er{font-family:inherit;font-size:13px;font-weight:700;color:#f6ecd8;background:linear-gradient(180deg,#3a2a3a,#241828)}
+.ed-pal button.on{outline:3px solid #4f8ef0;outline-offset:1px;transform:translateY(-2px)}
+.ed-hand{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:13px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge)}
+.ed-lb{flex:0 0 auto;font-size:11px;line-height:1.3;color:var(--sub);text-align:center}
+#edHand{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.edh{display:flex;flex-direction:column;align-items:center;gap:2px}
+.edp{position:relative;width:40px;height:44px}
+.edp .koma{inset:2px 4px;font-size:22px}
+.edh:not(.has) .edp .koma{opacity:.4}
+.edp:disabled .koma{opacity:.2}
+.edp .cnt{position:absolute;right:-4px;top:-3px;z-index:3;background:#fff;color:#1d140a;font-size:11px;font-weight:800;font-style:normal;border-radius:8px;min-width:17px;height:17px;line-height:17px;text-align:center;padding:0 3px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.edm{width:40px;height:24px;border-radius:8px;font-size:16px;font-weight:700;line-height:1;color:#f3e2bd;background:rgba(255,255,255,.08);border:1px solid var(--edge)}
+.edm:disabled{opacity:.25}
+.ed-msg{min-height:22px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
+.ed-msg .ok{color:#8fd17a;font-family:var(--mincho);font-size:17px}.ed-msg .ng{color:#f09080}
+.ed-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:auto}
+.ed-btns button{height:44px;border-radius:13px;font-size:14px;font-weight:700;color:#f6ecd8;background:linear-gradient(180deg,var(--panel1),var(--panel2));border:1.5px solid rgba(217,164,65,.55)}
+.ed-btns button.go{color:#3a2408;background:linear-gradient(180deg,#ffe7a6,#e2a93f);border-color:#e2a93f}
+.ed-btns button:disabled{opacity:.4}
+#study.ts .st-pct{display:none}
+.st-hint{color:#f6dfae!important;border-style:solid!important;border-color:rgba(217,164,65,.5)!important;font-size:14px!important}
+#tsList{max-height:min(520px,60vh);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.tsr{display:flex;gap:10px;background:#e8dcc6;border-radius:12px;padding:8px}
+.mini{flex:0 0 auto;width:108px;height:108px;display:grid;grid-template-columns:repeat(9,1fr);background:#e9c784;border:1px solid #8a6a3a}
+.mini i{font-style:normal;font-family:'Koma',var(--mincho);font-size:10px;line-height:12px;text-align:center;color:#1d140a;border:.5px solid rgba(58,42,20,.35)}
+.mini i.g{transform:rotate(180deg)}
+.tsi{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tsi b{font-family:var(--mincho);font-size:17px}.tsi span{font-size:12px;color:#7a6a55}
+.tsb{display:flex;gap:6px;margin-top:auto}
+.tsb button{flex:1;border-radius:10px;padding:8px 0;font-size:13px;font-weight:700;background:#f6eedf}
+.tsb .tsgo{background:var(--red);color:#fff}.tsb .tsdel{background:#ead2c9;color:#9a2a1a}
