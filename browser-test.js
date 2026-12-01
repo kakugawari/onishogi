@@ -340,6 +340,14 @@ async function run() {
       await tp.locator('#edPal button[data-t="1"]').tap(); await cell(6 * 9 + 2).tap(); await cell(5 * 9 + 2).tap();
       const nifu = await tp.evaluate(() => ({ sf: window.__app.tsume().sfen, t: document.getElementById('toast').textContent }));
       ok((nifu.sf.split(' ')[0].match(/P/g) || []).length === 1 && /二歩/.test(nifu.t), `二歩になる所には置けない (${nifu.t})`);
+      // 「攻め方 / 玉方」の切りかえ: 玉方にすると同じ筋に玉方の歩を置ける (使う人が二歩で止められた)
+      await tp.locator('#edSide').tap(); await cell(5 * 9 + 2).tap();
+      const gs = await tp.evaluate(() => ({ sf: window.__app.tsume().sfen, lb: document.getElementById('edSide').textContent, rot: getComputedStyle(document.querySelector('#edPal button[data-t="1"]')).transform }));
+      await tp.locator('#edSide').tap();
+      const back = await tp.evaluate(() => document.getElementById('edSide').textContent);
+      ok(/玉方/.test(gs.lb) && gs.sf.split('/')[5] === '2p6' && gs.sf.split('/')[6] === '2P6' && gs.rot !== 'none' && /攻め方/.test(back),
+        `「攻め方 / 玉方」を切りかえると、玉方の駒を置ける (六段目 ${gs.sf.split('/')[5]}・駒の列は逆さ)`);
+      await tp.locator('#edPal button[data-t="-1"]').tap(); await cell(5 * 9 + 2).tap(); await tp.locator('#edPal button[data-t="-1"]').tap();
       // 持ち駒: 押すと増え、− で減る。玉方の持ち駒は残りぜんぶ
       await tp.locator('#edHand .edp[data-t="5"]').tap(); await tp.locator('#edHand .edp[data-t="5"]').tap(); await tp.locator('#edHand .edm[data-t="5"]').tap();
       const hd = (await T()).sfen;
