@@ -328,6 +328,10 @@ async function run() {
         await sp.locator('#startTabs button[data-tab="game"]').tap();
         ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && !a.acc && a.tabH >= 50 && !b.game && b.ts && Math.abs(b.card - a.card) <= 2 && c.ts,
           `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える。対局のタブの下に詰将棋のボタンは無い (タブの高さ ${a.tabH}・札の上 ${a.card}→${b.card})`);
+        // 題字の書体は Zen Antique (使う人が選んだ)。4 字とも同じ書体の woff2 が読みこまれている
+        const tf = await sp.evaluate(async () => { await document.fonts.load('44px VSTitle', 'VS水匠'); await document.fonts.ready;
+          return { fam: getComputedStyle(document.querySelector('#startOv h1')).fontFamily, n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'VSTitle' && f.status === 'loaded').length }; });
+        ok(/^"?VSTitle/.test(tf.fam) && tf.n === 3, `題字は Zen Antique (VSTitle) で、V・S / 水 / 匠 の 3 つの woff2 が読みこまれる (${tf.fam}・${tf.n})`);
         // 色: あなたは赤、水匠は青 (使う人に頼まれた)
         const col = await sp.evaluate(() => { const c = (sel) => getComputedStyle(document.querySelector(sel), '::before').backgroundImage; return { you: c('.face.you'), ai: c('.face.oni') }; });
         ok(/232, 80, 63/.test(col.you) && /79, 142, 240/.test(col.ai), `顔の色: あなたは赤・水匠は青`);

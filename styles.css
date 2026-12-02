@@ -1,5 +1,8 @@
 [hidden]{display:none!important}
 /* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字と顔の「先」「後」が入った分だけを置いた (使う人が見比べて選んだ) */
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-75-400-normal.woff2) format('woff2');unicode-range:U+6842}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+572d}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-84-400-normal.woff2) format('woff2');unicode-range:U+674f}
@@ -256,7 +259,7 @@ body.edit #botBar,body.edit #topBar{cursor:pointer}
 body.edit #youSide{color:#ffaaa0}
 /* はじめの札 (使う人がくれた見本に合わせた): 題字「VS水匠」・対局 / 詰将棋 のタブ・下に詰将棋への近道 */
 #startCard{padding:22px 20px 18px}
-.card h1.title{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:800;font-size:40px;letter-spacing:.02em;line-height:1.1}
+.card h1.title{font-family:'VSTitle',"Hiragino Mincho ProN",serif;font-weight:400;font-size:44px;letter-spacing:.04em;line-height:1.1}
 #startCard .credit{font-size:12px;color:#8a7a65;margin:6px 0 14px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:13px;background:#e6dccb}
 .tabs button{height:54px;border-radius:11px;font-size:19px;font-weight:800;color:#5c4e3c}
