@@ -1,5 +1,8 @@
 [hidden]{display:none!important}
 /* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字と顔の「先」「後」が入った分だけを置いた (使う人が見比べて選んだ) */
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
+@font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-75-400-normal.woff2) format('woff2');unicode-range:U+6842}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+572d}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-84-400-normal.woff2) format('woff2');unicode-range:U+674f}
@@ -256,12 +259,20 @@ body.edit #botBar,body.edit #topBar{cursor:pointer}
 body.edit #youSide{color:#ffaaa0}
 /* はじめの札 (使う人がくれた見本に合わせた): 題字「VS水匠」・対局 / 詰将棋 のタブ・下に詰将棋への近道 */
 #startCard{padding:22px 20px 18px}
-.card h1.title{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:800;font-size:40px;letter-spacing:.02em;line-height:1.1}
+.card h1.title{font-family:'VSTitle',"Hiragino Mincho ProN",serif;font-weight:400;font-size:44px;letter-spacing:.04em;line-height:1.1}
 #startCard .credit{font-size:12px;color:#8a7a65;margin:6px 0 14px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:13px;background:#e6dccb}
-.tabs button{height:54px;border-radius:11px;font-size:19px;font-weight:800;color:#5c4e3c}
-.tabs button.on{background:#fffaf0;color:#2a2018;box-shadow:0 2px 6px rgba(60,40,10,.18)}
-.tabp h3{margin-top:16px}
+/* タブはファイルの見出しのように下の区画とつなげ、えらんだ側の色 (対局 = 赤・詰将棋 = 青) で区画ごと塗る。下の 先手/後手 の切りかえと見分けるため */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end}
+.tabs button{height:48px;border-radius:14px 14px 0 0;font-size:18px;font-weight:800;color:#8a7a65;background:#e9dfcd;display:flex;align-items:center;justify-content:center;gap:7px}
+.tabs button .ti{width:20px;height:20px;flex:none}
+.tabs button.on{height:56px;color:#fff;font-size:20px}
+.tabs button[data-tab=game].on{background:#c8392c}.tabs button[data-tab=tsume].on{background:#2a5bbf}
+.tabp{border-radius:0 0 14px 14px;padding:2px 12px 14px;border:2px solid;border-top-width:5px}
+#tabGame{background:#fbe8e2;border-color:#c8392c}#tabTsume{background:#e4ecfa;border-color:#2a5bbf}
+.tabp h3{margin-top:12px}
+.tabp{min-height:247px} /* 対局と詰将棋で区画の高さをそろえる (切りかえても下のふちが動かない) */
+#tabTsume:not([hidden]){display:flex;flex-direction:column;justify-content:center}
+.tabp .seg button,.tabp .sub{background:#fff8ee}.tabp .seg button.on{background:#2a2018}
 .tslead{font-size:13px;color:#7a6a55;text-align:center;margin:18px 0 0}
 .big.blue{background:linear-gradient(180deg,#3b6fd8,#1d4fae)}
-#startCard{min-height:411px} /* タブを切りかえても札の高さを変えない (題字がとばないように) */
+#startCard{min-height:428px} /* タブを切りかえても札の高さを変えない (題字がとばないように) */

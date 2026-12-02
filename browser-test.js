@@ -328,6 +328,19 @@ async function run() {
         await sp.locator('#startTabs button[data-tab="game"]').tap();
         ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && !a.acc && a.tabH >= 50 && !b.game && b.ts && Math.abs(b.card - a.card) <= 2 && c.ts,
           `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える。対局のタブの下に詰将棋のボタンは無い (タブの高さ ${a.tabH}・札の上 ${a.card}→${b.card})`);
+        // タブは下の 先手/後手 の切りかえと見分けがつくように、えらんだ側の色 (対局 赤・詰将棋 青) で塗り、下の区画のふちも同じ色。区画の高さはそろえる
+        const tc = await sp.evaluate(() => { const g = (q, k) => getComputedStyle(document.querySelector(q))[k];
+          return { tab: g('#startTabs button.on', 'backgroundColor'), seg: g('#segSide button.on', 'backgroundColor'), segOff: g('#segSide button:not(.on)', 'backgroundColor'), edge: g('#tabGame', 'borderTopColor'),
+            h: Math.round(document.getElementById('startCard').getBoundingClientRect().height) }; });
+        await sp.locator('#startTabs button[data-tab="tsume"]').tap();
+        const tc2 = await sp.evaluate(() => ({ tab: getComputedStyle(document.querySelector('#startTabs button.on')).backgroundColor, edge: getComputedStyle(document.querySelector('#tabTsume')).borderTopColor, h: Math.round(document.getElementById('startCard').getBoundingClientRect().height) }));
+        await sp.locator('#startTabs button[data-tab="game"]').tap();
+        ok(tc.tab === 'rgb(200, 57, 44)' && tc.edge === tc.tab && tc.tab !== tc.seg && tc.tab !== tc.segOff && tc2.tab === 'rgb(42, 91, 191)' && tc2.edge === tc2.tab && Math.abs(tc.h - tc2.h) <= 1,
+          `えらんだタブは色で塗られ (対局 ${tc.tab}・詰将棋 ${tc2.tab})、下の区画のふちと同じ色。先手/後手 のボタン (${tc.seg}) とちがう。札の高さ ${tc.h}/${tc2.h}`);
+        // 題字の書体は Zen Antique (使う人が選んだ)。4 字とも同じ書体の woff2 が読みこまれている
+        const tf = await sp.evaluate(async () => { await document.fonts.load('44px VSTitle', 'VS水匠'); await document.fonts.ready;
+          return { fam: getComputedStyle(document.querySelector('#startOv h1')).fontFamily, n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'VSTitle' && f.status === 'loaded').length }; });
+        ok(/^"?VSTitle/.test(tf.fam) && tf.n === 3, `題字は Zen Antique (VSTitle) で、V・S / 水 / 匠 の 3 つの woff2 が読みこまれる (${tf.fam}・${tf.n})`);
         // 色: あなたは赤、水匠は青 (使う人に頼まれた)
         const col = await sp.evaluate(() => { const c = (sel) => getComputedStyle(document.querySelector(sel), '::before').backgroundImage; return { you: c('.face.you'), ai: c('.face.oni') }; });
         ok(/232, 80, 63/.test(col.you) && /79, 142, 240/.test(col.ai), `顔の色: あなたは赤・水匠は青`);
