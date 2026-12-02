@@ -285,11 +285,12 @@ async function run() {
       ok(/あなた\s*\d+%/.test(sd.t) && /\d+%\s*水匠/.test(sd.t) && sd.bottom <= sd.H, `形勢 (見込みの % つき) が出て、下のボタンは安全域の上に収まる (ボタンの下 ${sd.bottom} / ${sd.H})`);
       // 候補を押すと、盤の上で読み筋を 1 手ずつ再生する。再生中は指せず、もどると元の盤
       const before = await yp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
-      await yp.click('#study .cand[data-k="1"]');
+      // 押す直前に、押す行の手を読む (候補の順位は読みが深まると入れかわる。1.5 秒前に読んだ並びと比べると、まれに落ちた)
+      const mvAtTap = await yp.evaluate(() => { const b = document.querySelector('#study .cand[data-k="1"]'); const t = b.querySelector('.mv').textContent; b.click(); return t; });
       const pv1 = await yp.evaluate(() => ({ bar: !document.getElementById('pvBar').hidden, ctrl: getComputedStyle(document.querySelector('.ctrl')).display, cnt: document.getElementById('pvCount').textContent, mv: document.getElementById('pvMove').textContent, b: [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','), pv: document.body.classList.contains('pv') }));
       await yp.click('#pvNext'); await yp.click('#board .cell[data-i="40"]');
       const pv3 = await yp.evaluate(() => document.getElementById('pvCount').textContent);
-      ok(pv1.bar && pv1.pv && pv1.ctrl === 'none' && /^1 \//.test(pv1.cnt) && pv1.mv === cands[1].mv && pv1.b !== before && /^3 \//.test(pv3),
+      ok(pv1.bar && pv1.pv && pv1.ctrl === 'none' && /^1 \//.test(pv1.cnt) && pv1.mv === mvAtTap && pv1.b !== before && /^3 \//.test(pv3),
         `候補を押すと、その手を盤で指して見せる。▶ と盤を押すと 1 手ずつすすむ (${pv1.mv} ${pv1.cnt} → ${pv3})`);
       await yp.click('#pvClose');
       const back = await yp.evaluate(() => ({ b: [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','), bar: document.getElementById('pvBar').hidden, ctrl: getComputedStyle(document.querySelector('.ctrl')).display, st: document.getElementById('status').textContent }));
