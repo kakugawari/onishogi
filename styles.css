@@ -16,7 +16,7 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
@@ -236,9 +236,20 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .ed-pal button.on{outline:3px solid #e0402f;outline-offset:1px;transform:translateY(-2px)}
 .ed-msg{min-height:22px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
 .ed-msg .ok{color:#8fd17a;font-family:var(--mincho);font-size:17px}.ed-msg .ng{color:#f09080}
-.ed-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:auto}
-.ed-btns button{height:44px;border-radius:13px;font-size:14px;font-weight:700;color:#f6ecd8;background:linear-gradient(180deg,var(--panel1),var(--panel2));border:1.5px solid rgba(217,164,65,.55)}
-.ed-btns button.go{color:#3a2408;background:linear-gradient(180deg,#ffe7a6,#e2a93f);border-color:#e2a93f}
+/* 盤面づくりのボタン: 主役は「詰チェック」と「解いてみる」(使う人に言われた)。大きく 2 つ並べ、ほかの 3 つ (メニュー・保存・全部消す) は下に小さく。
+   盤のすぐ下に寄せる (前は画面のいちばん下に 5 つ同じ形で並び、「下すぎる」「もどると全部消すが似ていて分かりにくい」と言われた) */
+.ed-main{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.ed-main button{height:60px;border-radius:16px;font-family:'StartUI',var(--mincho);font-size:21px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.ed-main .ic{width:24px;height:24px;flex:none}
+.ed-main button.chk{color:#fff;background:linear-gradient(180deg,#3b6fd8,#1d4fae);border:1.5px solid #8fb4ff}
+.ed-main button.chk.fix{color:#f6ecd8;background:linear-gradient(180deg,var(--panel1),var(--panel2));border-color:rgba(217,164,65,.55)}
+.ed-main button.go{color:#3a2408;background:linear-gradient(180deg,#ffe7a6,#e2a93f);border:1.5px solid #ffe7a6}
+.ed-main button:disabled{opacity:.45}
+.ed-main .ic2,.ed-main .chk.fix .ic:not(.ic2){display:none}.ed-main .chk.fix .ic2{display:block}
+.ed-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:2px}
+.ed-btns button{height:38px;border-radius:11px;font-size:13px;font-weight:700;color:#cfd8e6;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;gap:5px}
+.ed-btns .ic{width:16px;height:16px;flex:none}
+.ed-btns button.del{color:#f2a090;border-color:rgba(240,120,100,.4);background:rgba(200,57,44,.1)}
 .ed-btns button:disabled{opacity:.4}
 #study.ts .st-pct{display:none}
 .st-hint{color:#f6dfae!important;border-style:solid!important;border-color:rgba(217,164,65,.5)!important;font-size:14px!important}
