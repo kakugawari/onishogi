@@ -629,7 +629,7 @@ function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=
 seg("segSide","side");
 function openStart(){
   var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
-  var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?(st.tsume?"詰将棋にもどる":"対局にもどる"):"つづきから";var nts="保存した詰将棋 ("+tsLoad().length+")";$("bTsList").textContent=nts;$("bTsList2").textContent=nts;startTab(START.tab);
+  var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?(st.tsume?"詰将棋にもどる":"対局にもどる"):"つづきから";var nts="保存した詰将棋 ("+tsLoad().length+")";$("bTsList").textContent=nts;startTab(START.tab);
   pick.eng=0; // あいては水匠だけ (使う人に頼まれた)。使えない端末では内蔵AI に代わる
   $("engNote").textContent=yoUsable()?"":"この端末では水匠が使えないため、内蔵AI で指します";
   seg.segSide();$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";$("startOv").classList.add("on");
@@ -811,13 +811,13 @@ $("tsList").addEventListener("click",function(e){
   else if(e.target.closest(".tsed"))edOpen(Tsume.fromSfen(r.sfen),r.id,r.n);
   else if(e.target.closest(".tsdel")){if(!confirm("この詰将棋を消しますか?"))return;tsSaveAll(a.filter(function(x){return x.id!==id;}));tsOpenList();}
 });
-$("bTsMake").onclick=$("bTsMake2").onclick=function(){ac();edOpen();};
-$("bTsList").onclick=$("bTsList2").onclick=function(){ac();tsOpenList();};
-// はじめの札のタブ: 対局 / 詰将棋 (使う人がくれた見本の画面に合わせた)。対局のタブの下にも詰将棋への近道を置く。えらんだタブは覚える
+$("bTsMake").onclick=function(){ac();edOpen();};
+$("bTsList").onclick=function(){ac();tsOpenList();};
+// はじめの札のタブ: 対局 / 詰将棋 (使う人がくれた見本の画面に合わせた)。えらんだタブは覚える
 var START={tab:"game"};try{START.tab=localStorage.getItem("onishogi_tab")==="tsume"?"tsume":"game";}catch(e){}
 function startTab(t){START.tab=t;try{localStorage.setItem("onishogi_tab",t);}catch(e){}
   [].forEach.call($("startTabs").children,function(b){var on=b.dataset.tab===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");});
-  $("tabGame").hidden=t!=="game";$("tabTsume").hidden=t!=="tsume";$("tsAcc").hidden=t!=="game";}
+  $("tabGame").hidden=t!=="game";$("tabTsume").hidden=t!=="tsume";}
 $("startTabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();startTab(b.dataset.tab);});
 $("bTsClose").onclick=function(){$("tsOv").classList.remove("on");openStart();};
 // 詰将棋のメニュー (投了のボタンの代わり)

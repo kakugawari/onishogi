@@ -162,7 +162,7 @@ async function run() {
     await phone.locator(cellAt(6, 2)).tap();
     const dests = await phone.locator('#board .cell.dest').count();
     const dcol = await phone.evaluate(() => { const rgb = (t) => t.match(/[\d.]+/g).map(Number); const d = rgb(getComputedStyle(document.querySelector('#board .cell.dest'), '::after').backgroundColor), sl = rgb(getComputedStyle(document.querySelector('#board .cell.sel')).backgroundColor); return { d, sl }; });
-    ok(dcol.d[2] > dcol.d[0] + 100 && dcol.sl[2] > dcol.sl[0] + 100, `えらんだ駒と行ける所の印は青 (印 ${dcol.d.slice(0, 3)}・えらんだ所 ${dcol.sl.slice(0, 3)})`);
+    ok(dcol.d[0] > dcol.d[2] + 100 && dcol.sl[0] > dcol.sl[2] + 100, `えらんだ駒と行ける所の印は赤 (あなたの色) (印 ${dcol.d.slice(0, 3)}・えらんだ所 ${dcol.sl.slice(0, 3)})`);
     await phone.locator(cellAt(5, 2)).tap();
     const t1 = await phone.evaluate(turnOf);
     const trailOf = () => { const c = document.querySelector('#board .cell.last'); if (!c) return null; const m = getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number); return { r: m[0], b: m[2], a: m[3] }; };
@@ -174,7 +174,7 @@ async function run() {
     ok(/△/.test(s1.st) && /あなたの番/.test(s1.st), `AI が応えて、またあなたの番になる (${s1.st.trim()})`);
     const t2 = await phone.evaluate(turnOf);
     const tr2 = await phone.evaluate(trailOf);
-    ok(tr1 && tr1.b > tr1.r && tr1.a >= 0.35 && tr2 && tr2.r > tr2.b && tr2.a >= 0.35, `動かした跡は、あなたが青・AI が赤で、濃い (あなた rgb ${tr1 && tr1.r}/${tr1 && tr1.b} 濃さ ${tr1 && tr1.a}・AI ${tr2 && tr2.r}/${tr2 && tr2.b} 濃さ ${tr2 && tr2.a})`);
+    ok(tr1 && tr1.r > tr1.b && tr1.a >= 0.35 && tr2 && tr2.b > tr2.r && tr2.a >= 0.35, `動かした跡は、あなたが赤・水匠が青で、濃い (あなた rgb ${tr1 && tr1.r}/${tr1 && tr1.b} 濃さ ${tr1 && tr1.a}・AI ${tr2 && tr2.r}/${tr2 && tr2.b} 濃さ ${tr2 && tr2.a})`);
     ok(t2.me && !t2.ai, 'AI が指したあと、「手番」があなたに戻る');
     // 下のボタンは字だけ (漢字 1 字の飾りはやめた)。「新しく」は「投了」に替えた
     const labels = await phone.$$eval('.ctrl button', (bs) => bs.map((b) => b.textContent.trim()));
@@ -188,9 +188,9 @@ async function run() {
     // 顔は駒の形で、中の字は先手「先」・後手「後」(あなたは先手で始めた)
     const fc = await phone.evaluate(() => ({ you: document.querySelector('.face.you').textContent, ai: document.querySelector('.face.oni').textContent }));
     ok(fc.you === '先' && fc.ai === '後', `顔の駒の字が手番どおり (あなた ${fc.you} / AI ${fc.ai})`);
-    // あなたの色は青: 顔の駒・見込みの棒 (使う人に頼まれた)
+    // あなたの色は赤・水匠は青: 顔の駒 (2026-12 使う人に頼まれた。前は逆)
     const blue = await phone.evaluate(() => { const rgb = (t) => (t.match(/rgb\(([^)]+)\)/) || [, '0,0,0'])[1].split(',').map(Number); const f = rgb(getComputedStyle(document.querySelector('.face.you'), '::before').backgroundImage); return { b: f[2], r: f[0] }; });
-    ok(blue.b > blue.r + 60, `あなたの顔の駒は青 (r ${blue.r} / b ${blue.b})`);
+    ok(blue.r > blue.b + 60, `あなたの顔の駒は赤 (r ${blue.r} / b ${blue.b})`);
     // 持ち駒の数の札: 自分の側は右上、AI の側は右下。駒に隠れず、いちばん上に見えている
     const badge = await phone.evaluate(() => { const put = (id, up) => { document.getElementById(id).insertAdjacentHTML('beforeend', '<div class="hk" data-test="1"><div class="koma' + (up ? ' up' : '') + '"><span>歩</span></div><div class="cnt">2</div></div>'); const hk = document.querySelector('#' + id + ' [data-test]'), c = hk.querySelector('.cnt').getBoundingClientRect(), k = hk.querySelector('.koma').getBoundingClientRect(); const top = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); const v = { onTop: top && top.classList.contains('cnt'), upper: c.top < k.top + k.height / 2 }; hk.remove(); return v; };
       return { me: put('handBot', false), ai: put('handTop', true) }; });
@@ -321,12 +321,15 @@ async function run() {
         const sctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
         const sp = await sctx.newPage(); await sp.goto(URL, { waitUntil: 'load' }); await settle(sp);
         const h = () => sp.evaluate(() => ({ t: document.title, h1: document.querySelector('#startOv h1').textContent, app: document.querySelector('meta[name=apple-mobile-web-app-title]').content,
-          game: !document.getElementById('tabGame').hidden, ts: !document.getElementById('tabTsume').hidden, acc: !document.getElementById('tsAcc').hidden, card: Math.round(document.getElementById('startCard').getBoundingClientRect().top) }));
+          game: !document.getElementById('tabGame').hidden, ts: !document.getElementById('tabTsume').hidden, acc: !!document.getElementById('tsAcc'), tabH: Math.round(document.querySelector('#startTabs button').getBoundingClientRect().height), card: Math.round(document.getElementById('startCard').getBoundingClientRect().top) }));
         const a = await h(); await sp.locator('#startTabs button[data-tab="tsume"]').tap(); const b = await h();
         await sp.reload(); await settle(sp); const c = await h();
         await sp.locator('#startTabs button[data-tab="game"]').tap();
-        ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && a.acc && !b.game && b.ts && !b.acc && Math.abs(b.card - a.card) <= 2 && c.ts,
-          `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える (札の上 ${a.card}→${b.card})`);
+        ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && !a.acc && a.tabH >= 50 && !b.game && b.ts && Math.abs(b.card - a.card) <= 2 && c.ts,
+          `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える。対局のタブの下に詰将棋のボタンは無い (タブの高さ ${a.tabH}・札の上 ${a.card}→${b.card})`);
+        // 色: あなたは赤、水匠は青 (使う人に頼まれた)
+        const col = await sp.evaluate(() => { const c = (sel) => getComputedStyle(document.querySelector(sel), '::before').backgroundImage; return { you: c('.face.you'), ai: c('.face.oni') }; });
+        ok(/232, 80, 63/.test(col.you) && /79, 142, 240/.test(col.ai), `顔の色: あなたは赤・水匠は青`);
         await sctx.close();
       }
       const tctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
@@ -336,6 +339,7 @@ async function run() {
       await tp.evaluate(() => localStorage.setItem('onishogi', '{"keep":1}')); // 指しかけの対局 (詰将棋で上書きしないか見る)
       const cell = (i) => tp.locator('#board .cell').nth(i);
       const T = () => tp.evaluate(() => window.__app.tsume());
+      await tp.locator('#startTabs button[data-tab="tsume"]').tap(); // 詰将棋のボタンは詰将棋のタブの中
       await tp.locator('#bTsMake').tap();
       const ed = await tp.evaluate(() => ({ edit: document.body.classList.contains('edit'), ctrl: getComputedStyle(document.querySelector('.ctrl')).display, panel: !document.getElementById('editPanel').hidden, sf: window.__app.tsume().sfen }));
       ok(ed.edit && ed.ctrl === 'none' && ed.panel && /^4k4\//.test(ed.sf), `「詰将棋をつくる」で盤面づくりになる (玉方の玉 5一 だけ。${ed.sf})`);
