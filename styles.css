@@ -1,5 +1,22 @@
 [hidden]{display:none!important}
 /* 駒の字: Zen Antique (OFL。fonts/ZEN-ANTIQUE-LICENSE.txt)。駒に使う 15 字と顔の「先」「後」が入った分だけを置いた (使う人が見比べて選んだ) */
+/* はじめの画面の字 (タブ・ボタン・説明) も Zen Antique (題字・駒と同じ書体)。使う字を含む woff2 だけ、その字だけに絞って読む */
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-79-400-normal.woff2) format('woff2');unicode-range:U+68cb}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-80-400-normal.woff2) format('woff2');unicode-range:U+8b5c}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-94-400-normal.woff2) format('woff2');unicode-range:U+8a70}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-97-400-normal.woff2) format('woff2');unicode-range:U+5c06}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-98-400-normal.woff2) format('woff2');unicode-range:U+76e4}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
@@ -276,3 +293,32 @@ body.edit #youSide{color:#ffaaa0}
 .tslead{font-size:13px;color:#7a6a55;text-align:center;margin:18px 0 0}
 .big.blue{background:linear-gradient(180deg,#3b6fd8,#1d4fae)}
 #startCard{min-height:428px} /* タブを切りかえても札の高さを変えない (題字がとばないように) */
+
+/* はじめの画面は使う人がくれた絵 (水の中のガラスの駒「水匠」。1290x2796 = iPhone 16 Plus の画面ちょうど) を敷く。
+   題字は上の光の所、タブと区画は駒の下の水の所に、すりガラスの板で置く (駒を隠さない) */
+#startOv{background:linear-gradient(180deg,rgba(5,22,39,0) calc(100% - 120px),#051627 calc(100% - 58px)),#051627 url(title.webp) center -56px/100% auto no-repeat; /* 駒の台座がタブに切れないよう、絵を 56pt 上げる (下にできる空きは絵の下はしの水の色) */
+  padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+#startOv .card#startCard{background:none;box-shadow:none;max-width:none;height:100%;min-height:0;border-radius:0;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 34px) 16px calc(env(safe-area-inset-bottom) + 10px);color:#eef3fb}
+#startOv h1.title{color:#fff;font-size:46px;text-shadow:0 0 18px rgba(120,190,255,.75),0 2px 6px rgba(0,20,50,.8)}
+#startOv .credit{color:rgba(225,236,250,.78);text-shadow:0 1px 3px rgba(0,20,50,.9)}
+#startOv .startBottom{margin-top:auto}
+#startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#startOv .tabs button.on{color:#fff}
+#startOv .tabs button[data-tab=game].on{background:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#2a5bbf}
+#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px 12px 12px;min-height:202px}
+#startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
+#startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
+#startOv .seg button small{color:#9fb0c8}
+#startOv .seg button{padding:8px 4px}
+#startOv .seg button.on{background:#f6eedf;color:#2a2018}#startOv .seg button.on small{color:#7a6a55}
+#startOv .big{margin-top:8px}
+#startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
+#startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
+#startOv .tslead{color:#c4d2e6;margin:4px 0 0}
+#tabTsume:not([hidden]){justify-content:space-evenly}
+#startOv .startBottom,#startOv .startBottom button{font-family:'StartUI',"Hiragino Mincho ProN",serif;font-weight:400}
+#startOv .tabs button{font-size:21px;letter-spacing:.06em}#startOv .tabs button.on{font-size:22px}
+#startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
+#startOv .big{font-size:20px;letter-spacing:.12em}#startOv .sub{font-size:15px;letter-spacing:.04em}
+#startOv .tslead{font-size:14px;letter-spacing:.03em}
