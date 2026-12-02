@@ -316,6 +316,19 @@ async function run() {
     // ------------------------------------------------ 詰将棋 (盤面を自分で作って、水匠を玉方にして解く)
     section('詰将棋');
     {
+      {
+        // はじめの札: 題字は「VS水匠」、対局 / 詰将棋 のタブ (使う人がくれた見本に合わせた)
+        const sctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
+        const sp = await sctx.newPage(); await sp.goto(URL, { waitUntil: 'load' }); await settle(sp);
+        const h = () => sp.evaluate(() => ({ t: document.title, h1: document.querySelector('#startOv h1').textContent, app: document.querySelector('meta[name=apple-mobile-web-app-title]').content,
+          game: !document.getElementById('tabGame').hidden, ts: !document.getElementById('tabTsume').hidden, acc: !document.getElementById('tsAcc').hidden, card: Math.round(document.getElementById('startCard').getBoundingClientRect().top) }));
+        const a = await h(); await sp.locator('#startTabs button[data-tab="tsume"]').tap(); const b = await h();
+        await sp.reload(); await settle(sp); const c = await h();
+        await sp.locator('#startTabs button[data-tab="game"]').tap();
+        ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && a.acc && !b.game && b.ts && !b.acc && Math.abs(b.card - a.card) <= 2 && c.ts,
+          `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える (札の上 ${a.card}→${b.card})`);
+        await sctx.close();
+      }
       const tctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
       const tp = await tctx.newPage();
       tp.on('pageerror', (e) => errors.push('詰将棋: ' + e.message));

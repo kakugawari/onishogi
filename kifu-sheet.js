@@ -155,7 +155,7 @@
       path(); ctx.strokeStyle = '#5A3A10'; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
     }
     // 右下の名入れ
-    ctx.font = '700 6.5px ' + GOT; ctx.fillStyle = '#8A8574'; spaced(ctx, opt.app || '鬼しょうぎ', f.x + f.w, H - 7 * MM, 1.5, 'right');
+    ctx.font = '700 6.5px ' + GOT; ctx.fillStyle = '#8A8574'; spaced(ctx, opt.app || 'VS水匠', f.x + f.w, H - 7 * MM, 1.5, 'right');
     return L;
   }
 

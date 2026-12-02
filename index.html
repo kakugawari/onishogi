@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="鬼しょうぎ">
+<meta name="apple-mobile-web-app-title" content="VS水匠">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>鬼しょうぎ</title>
+<title>VS水匠</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -56,22 +56,31 @@
   </div>
 </div>
 
-<div class="ov" id="startOv"><div class="card">
-  <h1><em>鬼</em>しょうぎ</h1>
-  <div class="lead">とっても強いAIと対局</div>
-  <div class="credit">やねうら王 V7.62 (GPLv3)・水匠5 (たややん)</div>
-  <h3>あなたの手番</h3>
-  <div class="seg" id="segSide">
-    <button data-v="0">先手<small>さきに指す</small></button>
-    <button data-v="1">後手<small>あとに指す</small></button>
-    <button data-v="2">ふりごま<small>おまかせ</small></button>
+<div class="ov" id="startOv"><div class="card" id="startCard">
+  <h1 class="title">VS水匠</h1>
+  <div class="credit">水匠5 (たややん) / やねうら王 V7.62 (GPLv3)</div>
+  <div class="tabs" id="startTabs" role="tablist"><button data-tab="game" role="tab">対局</button><button data-tab="tsume" role="tab">詰将棋</button></div>
+  <div class="tabp" id="tabGame">
+    <h3>あなたの番</h3>
+    <div class="seg" id="segSide">
+      <button data-v="0">先手<small>さきに指す</small></button>
+      <button data-v="1">後手<small>あとに指す</small></button>
+      <button data-v="2">ふりごま<small>おまかせ</small></button>
+    </div>
+    <div id="engNote" style="font-size:11px;color:#9a5a2a;margin-top:6px;min-height:14px"></div>
+    <button class="big" id="bStart">対局をはじめる</button>
+    <button class="sub" id="bResume" style="display:none">つづきから</button>
+    <button class="sub" id="bRecs">保存した棋譜</button>
   </div>
-  <div id="engNote" style="font-size:11px;color:#9a5a2a;margin-top:6px;min-height:14px"></div>
-  <button class="big" id="bStart">対局はじめ</button>
-  <button class="sub" id="bResume" style="display:none">つづきから</button>
-  <button class="sub" id="bRecs">保存した棋譜</button>
-  <h3>詰将棋</h3>
-  <div class="row2"><button class="sub" id="bTsMake">詰将棋をつくる</button><button class="sub" id="bTsList">保存した詰将棋</button></div>
+  <div class="tabp" id="tabTsume" hidden>
+    <p class="tslead">盤面を自分でつくって、水匠を玉方にして解く</p>
+    <button class="big blue" id="bTsMake2">詰将棋をつくる</button>
+    <button class="sub" id="bTsList2">保存した詰将棋</button>
+  </div>
+  <div class="tsacc" id="tsAcc">
+    <h3>詰将棋へのアクセス</h3>
+    <div class="row2"><button class="sub ts" id="bTsMake">詰将棋をつくる</button><button class="sub ts" id="bTsList">保存した詰将棋</button></div>
+  </div>
 </div></div>
 
 <div class="ov" id="proOv"><div class="card">
