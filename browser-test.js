@@ -424,6 +424,12 @@ async function run() {
       // 5 手詰 (水匠で確かめた): 調べると「詰みあり 5手」
       const P5 = '5Rg1k/9/9/9/9/9/9/9/9 b R2b3g4s4n4l18p 1';
       await tp.evaluate((s) => window.__app.edSet(s), P5);
+      // 主役は「詰チェック」と「解いてみる」: 大きく並べ、盤のすぐ下に置く。メニュー・保存・全部消すは小さく、全部消すは赤で見分ける
+      const lay = await tp.evaluate(() => { const R = (id) => document.getElementById(id).getBoundingClientRect(), cs = (id) => getComputedStyle(document.getElementById(id));
+        return { ch: Math.round(R('edCheck').height), gh: Math.round(R('edGo').height), bh: Math.round(R('edBack').height), gap: Math.round(R('edCheck').top - document.getElementById('edMsg').getBoundingClientRect().bottom),
+          back: cs('edBack').color, clr: cs('edClear').color, chkBg: cs('edCheck').backgroundImage, goBg: cs('edGo').backgroundImage }; });
+      ok(lay.ch >= 56 && lay.gh >= 56 && lay.bh <= 40 && lay.gap <= 16 && lay.back !== lay.clr && lay.chkBg !== lay.goBg,
+        `詰チェックと解いてみるは大きく (${lay.ch}/${lay.gh}pt)、盤の下の説明のすぐ下 (すき間 ${lay.gap}pt)。メニュー・保存・全部消すは小さく (${lay.bh}pt)、全部消すは色がちがう`);
       await tp.locator('#edCheck').tap();
       const solved = await tp.waitForFunction(() => !document.getElementById('edSol').hidden || document.querySelector('#edMsg:not([hidden]) .ng'), null, { timeout: 240000 }).then(() => true).catch(() => false);
       const msg = await tp.locator('#editPanel').innerText();

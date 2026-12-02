@@ -706,7 +706,7 @@ function edRender(){
   $("botBar").classList.remove("turn");$("topBar").classList.remove("turn"); // つくっている最中は手番が無い
   setStatus(sol?(ED.step?"詰み手順 "+ED.step+" / "+sol.ms.length+"手":"詰み手順")+" ・ ▶ か盤を押すと進む":ED.sel>=0?"動かす先のマス・駒台を押す (もう一度押すと向きと成り)":ED.hsel?"持ち駒の"+Tsume.NAME[ED.hsel]+"を置くマスを押す":"駒をえらんでマスへ・盤の駒は押して動かせる");
   // 詰チェックで詰んだら、駒を置く物 (駒の列・持ち駒) はしまって手順を追う画面にする。「なおす」でもどる
-  $("editPanel").classList.toggle("sol",!!sol);$("edCheck").textContent=sol?"なおす":"詰チェック";
+  $("editPanel").classList.toggle("sol",!!sol);$("edCheck").querySelector(".lb").textContent=sol?"なおす":"詰チェック";$("edCheck").classList.toggle("fix",!!sol);
   var sb=$("edSol");sb.hidden=!sol;
   if(sol){$("solMove").textContent=ED.step?sol.tx[ED.step-1]:"問題の局面";$("solCount").textContent=(ED.step?ED.step+" / "+sol.ms.length+"手":sol.ms.length+"手の手順")+(sol.ms.length<sol.mate?" (読めた所まで)":"");
     $("solFirst").disabled=$("solPrev").disabled=ED.step===0;$("solNext").disabled=ED.step>=sol.ms.length;}
