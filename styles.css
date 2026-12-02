@@ -322,3 +322,34 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
 #startOv .big{font-size:20px;letter-spacing:.12em}#startOv .sub{font-size:15px;letter-spacing:.04em}
 #startOv .tslead{font-size:14px;letter-spacing:.03em}
+
+/* はじめの画面の動き (使う人に頼まれた)。絵は動かさず (光の点を絵の星に合わせるため)、上に重ねた層だけを transform と opacity で動かす (塗り直しが要らない) */
+#startOv .tfx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#startOv .card#startCard{position:relative;z-index:1}
+/* 上から差す光がゆっくり揺れる */
+#startOv .rays{position:absolute;left:-30%;right:-30%;top:-10%;height:75%;opacity:.5;mix-blend-mode:screen;
+  background:repeating-linear-gradient(100deg,rgba(170,215,255,0) 0 34px,rgba(170,215,255,.16) 52px,rgba(170,215,255,0) 74px,rgba(170,215,255,0) 118px);
+  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 45%,transparent 100%);
+  filter:blur(6px);animation:tRays 9s ease-in-out infinite alternate}
+@keyframes tRays{0%{transform:translateX(-28px) skewX(-4deg);opacity:.35}50%{opacity:.6}100%{transform:translateX(28px) skewX(4deg);opacity:.4}}
+/* 駒の字の星がまたたく (絵の星の場所に重ねる) */
+#startOv .spk{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transform:scale(calc(.4*var(--k)));
+  background:radial-gradient(circle,#fff 0 1.5px,rgba(200,230,255,.9) 2.5px,rgba(150,200,255,0) 7px),
+    linear-gradient(90deg,transparent 0 46%,rgba(235,245,255,.95) 50%,transparent 54% 100%) center/100% 2px no-repeat,
+    linear-gradient(0deg,transparent 0 46%,rgba(235,245,255,.95) 50%,transparent 54% 100%) center/2px 100% no-repeat;
+  animation:tSpk 3.4s ease-in-out var(--w) infinite}
+@keyframes tSpk{0%,100%{opacity:0;transform:scale(calc(.4*var(--k))) rotate(0)}18%{opacity:1;transform:scale(calc(1.25*var(--k))) rotate(45deg)}40%{opacity:0;transform:scale(calc(.5*var(--k))) rotate(90deg)}}
+/* 泡が下から上へのぼる */
+#startOv .bub{position:absolute;left:var(--x);bottom:-20px;width:var(--s);height:var(--s);border-radius:50%;opacity:0;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9) 0 18%,rgba(190,225,255,.25) 40%,rgba(190,225,255,.08) 70%);box-shadow:inset 0 0 0 1px rgba(210,235,255,.45);
+  animation:tBub var(--d) linear var(--w) infinite}
+@keyframes tBub{0%{transform:translate(0,0);opacity:0}10%{opacity:.85}50%{transform:translate(var(--sx),-480px)}90%{opacity:.6}100%{transform:translate(0,-960px);opacity:0}}
+/* 開いたとき: 題字は光りながら浮かび、区画は下からすべりこむ */
+#startOv.on h1.title{animation:tTitle 1.1s cubic-bezier(.2,.7,.2,1) both,tGlow 4s ease-in-out 1.1s infinite}
+#startOv.on .credit{animation:tFade .9s ease .35s both}
+#startOv.on .startBottom{animation:tUp .6s cubic-bezier(.2,.7,.2,1) .15s both}
+@keyframes tTitle{0%{opacity:0;transform:translateY(14px);letter-spacing:.3em;filter:blur(6px)}100%{opacity:1;transform:none;letter-spacing:.04em;filter:none}}
+@keyframes tGlow{0%,100%{text-shadow:0 0 18px rgba(120,190,255,.75),0 2px 6px rgba(0,20,50,.8)}50%{text-shadow:0 0 30px rgba(150,210,255,1),0 0 8px rgba(200,235,255,.7),0 2px 6px rgba(0,20,50,.8)}}
+@keyframes tFade{0%{opacity:0}100%{opacity:1}}
+@keyframes tUp{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#startOv .tfx{display:none}#startOv.on h1.title,#startOv.on .credit,#startOv.on .startBottom{animation:none}}

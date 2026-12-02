@@ -350,6 +350,14 @@ async function run() {
         const uf = await sp.evaluate(async () => { await document.fonts.ready; const b = document.getElementById('bStart');
           await document.fonts.load('20px StartUI', b.textContent); return { fam: getComputedStyle(b).fontFamily, ok: document.fonts.check('20px StartUI', b.textContent) }; });
         ok(/^"?StartUI/.test(uf.fam) && uf.ok, `区画のボタンの字は Zen Antique (StartUI) で読みこまれる (${uf.fam})`);
+        // はじめの画面の動き: 光・泡・星の層は押すのをじゃましない (pointer-events none)。動きを減らす設定では出さない
+        const fx = await sp.evaluate(() => { const t = document.querySelector('#startOv .tfx'); return { pe: getComputedStyle(t).pointerEvents, spk: t.querySelectorAll('.spk').length, bub: t.querySelectorAll('.bub').length,
+          an: getComputedStyle(t.querySelector('.bub')).animationName, z: +getComputedStyle(document.getElementById('startCard')).zIndex }; });
+        await sp.emulateMedia({ reducedMotion: 'reduce' });
+        const fxr = await sp.evaluate(() => getComputedStyle(document.querySelector('#startOv .tfx')).display);
+        await sp.emulateMedia({ reducedMotion: 'no-preference' });
+        ok(fx.pe === 'none' && fx.spk === 7 && fx.bub >= 10 && fx.an === 'tBub' && fx.z >= 1 && fxr === 'none',
+          `はじめの画面の動き (星 ${fx.spk}・泡 ${fx.bub}) は押すのをじゃませず、動きを減らす設定では消える (${fxr})`);
         // 題字の書体は Zen Antique (使う人が選んだ)。4 字とも同じ書体の woff2 が読みこまれている
         const tf = await sp.evaluate(async () => { await document.fonts.load('44px VSTitle', 'VS水匠'); await document.fonts.ready;
           return { fam: getComputedStyle(document.querySelector('#startOv h1')).fontFamily, n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'VSTitle' && f.status === 'loaded').length }; });
