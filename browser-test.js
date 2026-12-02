@@ -346,6 +346,10 @@ async function run() {
           const im = new Image(); im.src = 'title.webp'; await im.decode().catch(() => {}); a.w = im.naturalWidth; a.h = im.naturalHeight; return a; });
         ok(/title\.webp/.test(bg.img) && bg.w === 1290 && bg.h === 2796 && bg.t >= 600 && bg.t2 >= 600 && bg.b2 <= 932 - 34,
           `はじめの画面に絵 (title.webp ${bg.w}x${bg.h}) を敷き、タブは駒の字の下 (上 ${bg.t}・安全域を入れて ${bg.t2})、区画は画面の中 (下 ${bg.b2})`);
+        // 区画の字 (タブ・ボタン・説明) も Zen Antique (StartUI)。「字が貧相」と言われた
+        const uf = await sp.evaluate(async () => { await document.fonts.ready; const b = document.getElementById('bStart');
+          await document.fonts.load('20px StartUI', b.textContent); return { fam: getComputedStyle(b).fontFamily, ok: document.fonts.check('20px StartUI', b.textContent) }; });
+        ok(/^"?StartUI/.test(uf.fam) && uf.ok, `区画のボタンの字は Zen Antique (StartUI) で読みこまれる (${uf.fam})`);
         // 題字の書体は Zen Antique (使う人が選んだ)。4 字とも同じ書体の woff2 が読みこまれている
         const tf = await sp.evaluate(async () => { await document.fonts.load('44px VSTitle', 'VS水匠'); await document.fonts.ready;
           return { fam: getComputedStyle(document.querySelector('#startOv h1')).fontFamily, n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'VSTitle' && f.status === 'loaded').length }; });
