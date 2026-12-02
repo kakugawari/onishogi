@@ -498,6 +498,12 @@ async function run() {
     }
 
     // ------------------------------------------------ アイコン (用意していれば)
+    {
+      const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+      const list = (swText.match(/const CORE = \[([^\]]*)\]/) || [, ''])[1].match(/'[^']+'/g) || [];
+      const dup = list.filter((x, i) => list.indexOf(x) !== i);
+      ok(list.length > 5 && dup.length === 0, `sw.js の先読みの一覧に同じ物が無い (同じ物が 2 つあると先読みが失敗して水匠が動かない。${dup.join(' ') || 'なし'})`);
+    }
     section('アイコン');
     const desk = await browser.newPage();
     await desk.goto(URL); await settle(desk);
