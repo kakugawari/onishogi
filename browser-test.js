@@ -337,6 +337,15 @@ async function run() {
         await sp.locator('#startTabs button[data-tab="game"]').tap();
         ok(tc.tab === 'rgb(200, 57, 44)' && tc.edge === tc.tab && tc.tab !== tc.seg && tc.tab !== tc.segOff && tc2.tab === 'rgb(42, 91, 191)' && tc2.edge === tc2.tab && Math.abs(tc.h - tc2.h) <= 1,
           `えらんだタブは色で塗られ (対局 ${tc.tab}・詰将棋 ${tc2.tab})、下の区画のふちと同じ色。先手/後手 のボタン (${tc.seg}) とちがう。札の高さ ${tc.h}/${tc2.h}`);
+        // はじめの画面は使う人がくれた絵 (水のガラスの駒) を敷き、タブと区画は駒の「匠」の字 (上から 約 600pt) より下に置く。実機の安全域 (上 59・下 34) を差し込んでも見る
+        const bg = await sp.evaluate(async () => { const ov = document.getElementById('startOv'), c = document.getElementById('startCard');
+          const top = () => Math.round(document.getElementById('startTabs').getBoundingClientRect().top), bot = () => Math.round(document.querySelector('.tabp:not([hidden])').getBoundingClientRect().bottom);
+          const a = { img: getComputedStyle(ov).backgroundImage, t: top(), b: bot() };
+          c.style.setProperty('padding-top', '93px', 'important'); c.style.setProperty('padding-bottom', '44px', 'important');
+          a.t2 = top(); a.b2 = bot(); c.style.removeProperty('padding-top'); c.style.removeProperty('padding-bottom');
+          const im = new Image(); im.src = 'title.webp'; await im.decode().catch(() => {}); a.w = im.naturalWidth; a.h = im.naturalHeight; return a; });
+        ok(/title\.webp/.test(bg.img) && bg.w === 1290 && bg.h === 2796 && bg.t >= 600 && bg.t2 >= 600 && bg.b2 <= 932 - 34,
+          `はじめの画面に絵 (title.webp ${bg.w}x${bg.h}) を敷き、タブは駒の字の下 (上 ${bg.t}・安全域を入れて ${bg.t2})、区画は画面の中 (下 ${bg.b2})`);
         // 題字の書体は Zen Antique (使う人が選んだ)。4 字とも同じ書体の woff2 が読みこまれている
         const tf = await sp.evaluate(async () => { await document.fonts.load('44px VSTitle', 'VS水匠'); await document.fonts.ready;
           return { fam: getComputedStyle(document.querySelector('#startOv h1')).fontFamily, n: [...document.fonts].filter(f => f.family.replace(/["']/g, '') === 'VSTitle' && f.status === 'loaded').length }; });

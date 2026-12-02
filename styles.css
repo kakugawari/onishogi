@@ -276,3 +276,26 @@ body.edit #youSide{color:#ffaaa0}
 .tslead{font-size:13px;color:#7a6a55;text-align:center;margin:18px 0 0}
 .big.blue{background:linear-gradient(180deg,#3b6fd8,#1d4fae)}
 #startCard{min-height:428px} /* タブを切りかえても札の高さを変えない (題字がとばないように) */
+
+/* はじめの画面は使う人がくれた絵 (水の中のガラスの駒「水匠」。1290x2796 = iPhone 16 Plus の画面ちょうど) を敷く。
+   題字は上の光の所、タブと区画は駒の下の水の所に、すりガラスの板で置く (駒を隠さない) */
+#startOv{background:#0b2340 url(title.webp) center/cover no-repeat;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+#startOv .card#startCard{background:none;box-shadow:none;max-width:none;height:100%;min-height:0;border-radius:0;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 34px) 16px calc(env(safe-area-inset-bottom) + 10px);color:#eef3fb}
+#startOv h1.title{color:#fff;font-size:46px;text-shadow:0 0 18px rgba(120,190,255,.75),0 2px 6px rgba(0,20,50,.8)}
+#startOv .credit{color:rgba(225,236,250,.78);text-shadow:0 1px 3px rgba(0,20,50,.9)}
+#startOv .startBottom{margin-top:auto}
+#startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#startOv .tabs button.on{color:#fff}
+#startOv .tabs button[data-tab=game].on{background:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#2a5bbf}
+#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px 12px 12px;min-height:186px}
+#startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
+#startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
+#startOv .seg button small{color:#9fb0c8}
+#startOv .seg button{padding:8px 4px}
+#startOv .seg button.on{background:#f6eedf;color:#2a2018}#startOv .seg button.on small{color:#7a6a55}
+#startOv .big{margin-top:8px}
+#startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
+#startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
+#startOv .tslead{color:#c4d2e6;margin:4px 0 0}
+#tabTsume:not([hidden]){justify-content:space-evenly}
