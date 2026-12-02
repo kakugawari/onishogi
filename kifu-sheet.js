@@ -151,11 +151,11 @@
       var pts = [{ p: 0, pc: 50 }].concat(evals.map(function (e) { return { p: e.p, pc: winPct(e.ev) }; }));
       var path = function () { ctx.beginPath(); pts.forEach(function (q, k) { if (k) ctx.lineTo(X(q.p), Y(q.pc)); else ctx.moveTo(X(q.p), Y(q.pc)); }); };
       var fill = function (clipY, clipH, col) { ctx.save(); ctx.beginPath(); ctx.rect(gr.x, clipY, gr.w, clipH); ctx.clip(); path(); ctx.lineTo(X(pts[pts.length - 1].p), Y(50)); ctx.lineTo(X(0), Y(50)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.restore(); };
-      fill(gr.y, gr.h / 2, 'rgba(31,95,208,.22)'); fill(Y(50), gr.h / 2, 'rgba(177,29,18,.18)');
+      fill(gr.y, gr.h / 2, 'rgba(177,29,18,.18)'); fill(Y(50), gr.h / 2, 'rgba(31,95,208,.22)'); // あなた 赤 / 水匠 青
       path(); ctx.strokeStyle = '#5A3A10'; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
     }
     // 右下の名入れ
-    ctx.font = '700 6.5px ' + GOT; ctx.fillStyle = '#8A8574'; spaced(ctx, opt.app || '鬼しょうぎ', f.x + f.w, H - 7 * MM, 1.5, 'right');
+    ctx.font = '700 6.5px ' + GOT; ctx.fillStyle = '#8A8574'; spaced(ctx, opt.app || 'VS水匠', f.x + f.w, H - 7 * MM, 1.5, 'right');
     return L;
   }
 
