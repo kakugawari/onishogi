@@ -253,3 +253,7 @@ body.edit:has(#editPanel.sol) #status{color:#9cc0ff}
 body.edit .bar.drop{border-color:#6f9cf0;border-style:dashed;box-shadow:0 0 12px rgba(79,142,240,.45)}
 body.edit #botBar,body.edit #topBar{cursor:pointer}
 body.edit #youSide{color:#9cc0ff}
+/* はじめの札の詰将棋の欄は、青い地で対局と分ける (使う人に頼まれた) */
+.tsbox{margin-top:16px;padding:10px 12px 12px;border-radius:14px;background:linear-gradient(180deg,#dbe7fb,#c5d8f6);border:1px solid #9db8e6}
+.tsbox h3{margin:0 0 8px;color:#2a4f8f}
+.tsbox .sub{background:#f2f6fd;color:#1d3566;box-shadow:inset 0 -2px 0 rgba(29,53,102,.12)}
