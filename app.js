@@ -426,6 +426,7 @@ function aiTurn(lastTxt){
     setTimeout(function(){
       st.busy=false;if(st.over||myTurn())return;
       if(r.win){st.over={winner:st.player^1,reason:"入玉宣言"};afterMove(null);return;}
+      if(st.tsume&&r.mated){st.over={winner:st.player,reason:"詰み (無駄合いしか無い)"};afterMove(null);return;} // 無駄合いは数えない決まり
       if(st.tsume&&!r.move){r.move=legal[0];r.resign=false;} // 詰将棋の玉方は投了しない (詰むまで逃げる)
       if(!r.move&&r.resign){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(null);return;}
@@ -443,7 +444,7 @@ function aiTurn(lastTxt){
 function tsDefend(time,cb){
   var key=curKey();tsWork("defend",st.start,st.moves,time).then(function(r){if(curKey()!==key)return;
     var pv=r.move?usiLine(st.start,st.moves,[r.move].concat(r.pv)):[];
-    cb({move:r.move,pv:pv,depth:r.plies,score:r.plies?-(30000-r.plies):0});});
+    cb({move:r.move,mated:!!r.mated,pv:pv,depth:r.plies,score:r.plies?-(30000-r.plies):0});});
 }
 function showInfo(r){
   if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
@@ -744,7 +745,7 @@ function edRender(){
   // 置く駒の向き: 攻め方 (青・▲) / 玉方 (赤・△)。玉方のときは駒の列を逆さに見せる
   $("edPal").classList.toggle("gote",ED.side===1);$("edSide").innerHTML=ED.side?"<span>△</span>玉方":"<span>▲</span>攻め方";
   var m=$("edMsg");m.hidden=false;if(ED.busy)return;
-  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>王手の連続で読みました</small>':ED.res.timeout?'<b class="ng">'+(TS_MS/1000)+'秒では詰みが見つかりません</b> <small>長い詰みは読み切れないことがあります</small>':'<b class="ng">王手の連続では詰みません</b>';
+  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>王手の連続で読みました・無駄合いは数えません</small>':ED.res.timeout?'<b class="ng">'+(TS_MS/1000)+'秒では詰みが見つかりません</b> <small>長い詰みは読み切れないことがあります</small>':'<b class="ng">王手の連続では詰みません</b>';
   else m.innerHTML='<small>できたら「詰チェック」で詰むか確かめられます</small>';
   try{localStorage.setItem(TS_DRAFT,sf);}catch(e){}
 }
