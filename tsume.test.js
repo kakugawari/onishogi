@@ -75,7 +75,7 @@ test('局面図 (BOD) が KIF の決まった形で出る', () => {
 test('詰チェックの読みは、攻め方が王手だけで詰ませる (水匠のふつうの読みは王手でない手を混ぜていた)', () => {
   const cases = [
     ['4k4/9/4P4/9/9/9/9/9/9 b G2r2b3g4s4n4l17p 1', 1],
-    ['3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1', 9],
+    ['3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1', 7], // 前は最後に無駄合い (9二合 同飛成) を数えて 9手
   ];
   for (const [sf, n] of cases) {
     S.setSfen(sf);
@@ -84,7 +84,8 @@ test('詰チェックの読みは、攻め方が王手だけで詰ませる (水
     assert.strictEqual(r.pv.length, n, '手順が最後まで出る');
     S.setSfen(sf);
     r.pv.forEach((m, i) => { S.play(m); if (i % 2 === 0) assert.ok(S.inCheck(), (i + 1) + '手目が王手でない'); });
-    assert.strictEqual(S.legalMoves(true).length, 0, '最後は詰み');
+    const L = S.legalMoves(true);
+    assert.ok(L.length === 0 || S.tsumeDefend(3000).mated, '最後は詰み (受けが無いか、無駄合いしか無い)');
   }
 });
 
@@ -94,8 +95,22 @@ test('玉方はいちばん長く逃げる受けを選ぶ。詰まない受け�
   S.setSfen(sf); S.play(r.pv[0]);
   const d = S.tsumeDefend(5000);
   assert.strictEqual(d.move, r.pv[1]);
-  assert.strictEqual(d.plies, 7);
+  assert.strictEqual(d.plies, 5);
   // 王手をかけずに攻め方が待つと、詰まない (攻め方の持ち駒が飛だけ・攻めの駒が遠い)
   S.setSfen('4k4/9/9/9/9/9/9/9/9 b R2r2b4g4s4n4l18p 1');
   assert.strictEqual(S.tsumeSolve(2000, 9).plies, 0);
+});
+
+test('無駄合いは数えない: 合駒しか受けが無く、どれも取られて同じに詰むなら、その王手で詰み', () => {
+  // 玉 1一・攻め方 金 3一・銀 3三・桂 2四。1九飛打 に 1二〜1八 のどこへ合駒しても、同飛で同じに詰む
+  S.setSfen('6G1k/9/6S2/7N1/9/9/9/9/9 b R2b3g3s3n4l18p 1');
+  const m = S.legalMoves(true).find((x) => ((x >> 17) & 15) === 7 && ((x >> 8) & 255) === S.SQ(8, 8));
+  S.play(m);
+  assert.ok(S.legalMoves(true).length > 30, '合駒はたくさん打てる');
+  assert.ok(S.tsumeDefend(3000).mated, '無駄合いしか無いので詰み');
+  // 桂が無いと、1二の合駒を同飛と取っても同玉と取り返せる (有効な合駒) → 詰みではない
+  S.setSfen('6G1k/9/6S2/9/9/9/9/9/9 b R2b3g3s4n4l18p 1');
+  S.play(S.legalMoves(true).find((x) => ((x >> 17) & 15) === 7 && ((x >> 8) & 255) === S.SQ(8, 8)));
+  const d = S.tsumeDefend(3000);
+  assert.ok(!d.mated && d.move && d.plies === 0, '有効な合駒で逃れる');
 });
