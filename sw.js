@@ -5,7 +5,7 @@
  * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
  *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
  * 中身を変えたら VERSION を上げる */
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CACHE = 'onishogi-' + VERSION;
 const CORE = ['./', './index.html', './styles.css', './core.js', './kifu-sheet.js', './tsume.js', './app.js', './worker.js', './manifest.json', './apple-touch-icon.png', './icon-192.png', './board.jpg', './title.webp', './piece.png', './fonts/zen-antique-75-400-normal.woff2', './fonts/zen-antique-82-400-normal.woff2', './fonts/zen-antique-84-400-normal.woff2', './fonts/zen-antique-92-400-normal.woff2', './fonts/zen-antique-102-400-normal.woff2', './fonts/zen-antique-104-400-normal.woff2', './fonts/zen-antique-105-400-normal.woff2', './fonts/zen-antique-107-400-normal.woff2', './fonts/zen-antique-109-400-normal.woff2', './fonts/zen-antique-115-400-normal.woff2', './fonts/zen-antique-116-400-normal.woff2', './fonts/zen-antique-117-400-normal.woff2', './fonts/zen-antique-118-400-normal.woff2', './fonts/zen-antique-119-400-normal.woff2', './fonts/zen-antique-79-400-normal.woff2', './fonts/zen-antique-80-400-normal.woff2', './fonts/zen-antique-94-400-normal.woff2', './fonts/zen-antique-97-400-normal.woff2', './fonts/zen-antique-98-400-normal.woff2', './fonts/zen-antique-113-400-normal.woff2', './fonts/zen-antique-114-400-normal.woff2'];
 

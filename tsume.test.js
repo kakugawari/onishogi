@@ -71,3 +71,31 @@ test('局面図 (BOD) が KIF の決まった形で出る', () => {
   assert.match(b, /\| ・ ・ ・ ・ 歩 ・ ・ ・ ・\|三/);
   assert.match(b, /先手の持駒：金　\n$/);
 });
+
+test('詰チェックの読みは、攻め方が王手だけで詰ませる (水匠のふつうの読みは王手でない手を混ぜていた)', () => {
+  const cases = [
+    ['4k4/9/4P4/9/9/9/9/9/9 b G2r2b3g4s4n4l17p 1', 1],
+    ['3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1', 9],
+  ];
+  for (const [sf, n] of cases) {
+    S.setSfen(sf);
+    const r = S.tsumeSolve(5000);
+    assert.strictEqual(r.plies, n, sf);
+    assert.strictEqual(r.pv.length, n, '手順が最後まで出る');
+    S.setSfen(sf);
+    r.pv.forEach((m, i) => { S.play(m); if (i % 2 === 0) assert.ok(S.inCheck(), (i + 1) + '手目が王手でない'); });
+    assert.strictEqual(S.legalMoves(true).length, 0, '最後は詰み');
+  }
+});
+
+test('玉方はいちばん長く逃げる受けを選ぶ。詰まない受けがあればそれ', () => {
+  const sf = '3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1';
+  S.setSfen(sf); const r = S.tsumeSolve(5000);
+  S.setSfen(sf); S.play(r.pv[0]);
+  const d = S.tsumeDefend(5000);
+  assert.strictEqual(d.move, r.pv[1]);
+  assert.strictEqual(d.plies, 7);
+  // 王手をかけずに攻め方が待つと、詰まない (攻め方の持ち駒が飛だけ・攻めの駒が遠い)
+  S.setSfen('4k4/9/9/9/9/9/9/9/9 b R2r2b4g4s4n4l18p 1');
+  assert.strictEqual(S.tsumeSolve(2000, 9).plies, 0);
+});
