@@ -440,7 +440,7 @@ async function run() {
       await tp.locator('#edCheck').tap();
       const solved = await tp.waitForFunction(() => !document.getElementById('edSol').hidden || document.querySelector('#edMsg:not([hidden]) .ng'), null, { timeout: 240000 }).then(() => true).catch(() => false);
       const msg = await tp.locator('#editPanel').innerText();
-      ok(solved && /詰みあり 5手/.test(msg), `「詰チェック」で水匠が詰みの手数を読む (${msg.replace(/\s+/g, ' ')})`);
+      ok(solved && /詰みあり 5手/.test(msg) && /王手の連続で読みました/.test(msg), `「詰チェック」で王手の連続の詰みを読む (${msg.replace(/\s+/g, ' ')})`);
       // 詰チェックの手順を ◀ ▶ で追える。盤を押しても 1 手すすむ。⏮ で問題の局面にもどる
       const boardOf = () => tp.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.textContent + (c.querySelector('.up') ? 'v' : '')).join(','));
       const b0 = await boardOf();

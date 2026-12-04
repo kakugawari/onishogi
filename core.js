@@ -420,6 +420,81 @@ function findMate(ms,maxD){
   for(var d=1;d<=(maxD||9);d+=2){var m=mateOr(d,0);if(stopF)break;if(m)return {move:m,plies:d};}
   stopF=false;return null;
 }
+// ---- 詰将棋の読み: 攻め方は王手だけ・玉方はすべての受け (水匠のふつうの読みは、王手でない手も混ぜて詰ませる) ----
+// 深さを 1・3・5…と増やす読み + 置き換え表。表は「この局面は d 手以内に詰む / 詰まない」を覚え、読みをまたいで使う
+var TSB=20,TSS=1<<TSB,TSM=TSS-1,TMAX=63;
+var tk1=new Int32Array(TSS),tk2=new Int32Array(TSS),tPr=new Uint8Array(TSS),tDis=new Uint8Array(TSS),tMv=new Int32Array(TSS);
+var TL=[],TSC=[];for(var i=0;i<TMAX+8;i++){TL.push(new Int32Array(1500));TSC.push(new Int32Array(1500));}
+function tget(){var i=h1&TSM;return tk1[i]===h1&&tk2[i]===h2?i:-1;}
+function tput(pr,dis,mv){var i=h1&TSM;if(tk1[i]!==h1||tk2[i]!==h2){tk1[i]=h1;tk2[i]=h2;tPr[i]=0;tDis[i]=0;tMv[i]=0;}
+  if(pr&&(!tPr[i]||pr<tPr[i]))tPr[i]=pr;if(dis>tDis[i])tDis[i]=dis;if(mv)tMv[i]=mv;}
+function nReplies(k){var l=TL[k],n=gen(l,false,true),c=0;for(var i=0;i<n;i++){make(l[i]);if(legalAfter(l[i]))c++;unmake(l[i]);}return c;}
+function tick(){if((++nodes&1023)===0&&now()>deadline)stopF=true;return stopF;}
+// 攻め方の番: d 手以内 (d は奇数) に王手の連続で詰むか
+function tOr(d,k){
+  if(tick())return false;
+  var e=tget();if(e>=0){if(tPr[e]&&tPr[e]<=d)return true;if(tDis[e]>=d)return false;}
+  var hm=e>=0?tMv[e]:0,list=TL[k],sc=TSC[k],n=gen(list,false,true),c=0;
+  for(var i=0;i<n;i++){var m=list[i];make(m);
+    if(legalAfter(m)&&inCheck()){var r=nReplies(k+1);if(r===0){unmake(m);tput(1,0,m);return true;}list[c]=m;sc[c]=m===hm?-1:r;c++;}
+    unmake(m);}
+  if(d>1){
+    for(var i=1;i<c;i++){var m=list[i],v=sc[i],j=i-1;while(j>=0&&sc[j]>v){list[j+1]=list[j];sc[j+1]=sc[j];j--;}list[j+1]=m;sc[j+1]=v;} // 受けの少ない王手から
+    for(var i=0;i<c;i++){var m=list[i];make(m);var ok=tAnd(d-1,k+1);unmake(m);
+      if(ok){tput(d,0,m);return true;}if(stopF)return false;}
+  }
+  if(!stopF)tput(0,d,0);return false;
+}
+// 玉方の番 (王手されている): どう受けても d 手以内に詰むか
+function tAnd(d,k){
+  if(tick())return false;
+  var e=tget();if(e>=0){if(tPr[e]&&tPr[e]<=d)return true;if(tDis[e]>=d)return false;}
+  var hm=e>=0?tMv[e]:0,list=TL[k],sc=TSC[k],n=gen(list,false,true),c=0;
+  for(var i=0;i<n;i++){var m=list[i];make(m);
+    if(legalAfter(m)){list[c]=m;sc[c]=m===hm?-1:(m>>17)?3:((m>>8)&255)===king[side^1]?0:uCap[usp-1]?1:2;c++;} // 逃げる・取る・動いて合い・打って合い の順
+    unmake(m);}
+  if(!c)return true;
+  for(var i=1;i<c;i++){var m=list[i],v=sc[i],j=i-1;while(j>=0&&sc[j]>v){list[j+1]=list[j];sc[j+1]=sc[j];j--;}list[j+1]=m;sc[j+1]=v;}
+  for(var i=0;i<c;i++){var m=list[i];make(m);var ok=tOr(d-1,k+1);unmake(m);
+    if(!ok){if(stopF)return false;tput(0,d,m);return false;}}
+  tput(d,0,0);return true;
+}
+function orLen(k,maxD){for(var d=1;d<=maxD;d+=2){if(tOr(d,k))return d;if(stopF)return -1;}return 0;}
+// 手順を取り出す: 攻め方はいちばん短く詰む王手、玉方はいちばん長く逃げる受け (同じ長さなら、打つ合いより逃げる・取る手)
+function tsLine(L,pv){
+  var ml=new Int32Array(1500);
+  while(L>0&&!stopF){
+    var n=gen(ml,false,true),pick=0;
+    for(var i=0;i<n&&!pick;i++){var m=ml[i];make(m);if(legalAfter(m)&&inCheck()&&(L===1?nReplies(TMAX+2)===0:tAnd(L-1,1)))pick=m;unmake(m);}
+    if(!pick)break;make(pick);pv.push(pick);if(L===1)break;
+    n=gen(ml,false,true);var best=0,bl=-1,bs=9;
+    for(var i=0;i<n;i++){var m=ml[i];make(m);if(legalAfter(m)){var l=orLen(2,L-2),s=(m>>17)?2:uCap[usp-1]?0:1;if(l>bl||(l===bl&&s<bs)){best=m;bl=l;bs=s;}}unmake(m);if(stopF)break;}
+    if(!best||bl<=0)break;make(best);pv.push(best);L=bl;
+  }
+  for(var i=pv.length-1;i>=0;i--)unmake(pv[i]);
+  return pv;
+}
+// 攻め方の番で: {plies: 詰みの手数 (0 = 詰まない), pv: 手順, timeout: 読み切れなかった}
+function tsumeSolve(ms,maxD){
+  nodes=0;stopF=false;deadline=now()+ms;maxD=Math.min(maxD||TMAX,TMAX);
+  var L=orLen(0,maxD),to=stopF;if(L<=0)return {plies:0,pv:[],timeout:to};
+  stopF=false;deadline=now()+Math.max(1000,ms/2);
+  var pv=tsLine(L,[]);stopF=false;return {plies:L,pv:pv,timeout:false};
+}
+// 玉方の番で: いちばん長く逃げる受け。{move, plies: その手のあと詰むまでの手数 (0 = 逃れる), pv: そのあとの手順}
+function tsumeDefend(ms,maxD){
+  nodes=0;stopF=false;deadline=now()+ms;maxD=Math.min(maxD||TMAX,TMAX);
+  var ml=new Int32Array(1500),n=gen(ml,false,true),best=0,bl=-1,bs=9,to=false;
+  for(var i=0;i<n;i++){var m=ml[i];make(m);if(legalAfter(m)){
+      var l=orLen(1,maxD-1),s=(m>>17)?2:uCap[usp-1]?0:1;
+      if(l<0){to=true;if(!best)best=m;unmake(m);break;}
+      if(l===0){unmake(m);stopF=false;return {move:m,plies:0,pv:[],timeout:false};} // 詰まない受けがある
+      if(l>bl||(l===bl&&s<bs)){best=m;bl=l;bs=s;}}
+    unmake(m);}
+  if(!best){stopF=false;return {move:0,plies:0,pv:[],timeout:false};}
+  var pv=[];if(!to&&bl>0){make(best);stopF=false;deadline=now()+Math.max(1000,ms/2);tsLine(bl,pv);unmake(best);}
+  stopF=false;return {move:best,plies:to?0:bl,pv:pv,timeout:to};
+}
 function think(ms,maxDepth,onInfo){
   maxDepth=maxDepth||64;nodes=0;stopF=false;var t0=now();deadline=t0+ms;
   killers.fill(0);for(var z=0;z<hist.length;z++)hist[z]>>=2;
@@ -452,7 +527,7 @@ function repetitionStatus(){
   if(opAll)return {loser:side};
   return {draw:true};
 }
-return {hash:function(){return h1+":"+h2;},reset:reset,setSfen:setSfen,play:play,undo:undo,legalMoves:legalMoves,think:think,findMate:findMate,perft:perft,inCheck:inCheck,
+return {hash:function(){return h1+":"+h2;},reset:reset,setSfen:setSfen,play:play,undo:undo,legalMoves:legalMoves,think:think,findMate:findMate,tsumeSolve:tsumeSolve,tsumeDefend:tsumeDefend,perft:perft,inCheck:inCheck,
   evaluate:evaluate,repetitionStatus:repetitionStatus,SQ:SQ,ROW:ROW,COL:COL,board:board,hand:hand,
   get side(){return side;},get game(){return game;},king:king,
   attacked:attacked};
