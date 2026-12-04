@@ -204,6 +204,13 @@ async function run() {
     const kept = await phone.evaluate(() => !document.getElementById('resignOv').classList.contains('on') && document.getElementById('bResign').textContent.trim() === '投了' && !document.getElementById('endOv').classList.contains('on'));
     await phone.locator('#bResign').tap();
     await phone.locator('#bResignYes').tap();
+    // 終わっても札で盤を隠さない: 盤の下に結果の帯が出て、札は「結果を見る」で開く (最後の手を見る余韻のため。使う人に頼まれた)
+    await phone.waitForFunction(() => !document.getElementById('endBar').hidden, null, { timeout: 5000 });
+    await phone.waitForTimeout(1200);
+    const eb = await phone.evaluate(() => { const b = document.getElementById('endBar').getBoundingClientRect(), bd = document.getElementById('board').getBoundingClientRect();
+      return { ov: document.getElementById('endOv').classList.contains('on'), t: document.getElementById('ebT').textContent, below: b.top >= bd.bottom - 1, cls: document.getElementById('endBar').className }; });
+    ok(!eb.ov && /負け/.test(eb.t) && eb.below && eb.cls === 'lose', `終わっても 1 秒たって札は出ず、盤の下に結果の帯 (${eb.t})。盤は隠れない`);
+    await phone.locator('#bEndOpen').tap();
     await phone.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 });
     const rs = await phone.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, b: document.getElementById('bResign').textContent.trim(), ic: !!document.querySelector('#bResign svg') }));
     ok(asked && kept && /負け/.test(rs.t) && /投了/.test(rs.p) && rs.b === 'もう一局' && rs.ic, `投了は確かめてから。投了すると負けの札が出て、ボタンは「もう一局」になる (${rs.t} ${rs.p} / ${rs.b})`);
@@ -499,7 +506,12 @@ async function run() {
         }
         await tp.waitForTimeout(600);
       }
-      await tp.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+      await tp.waitForFunction(() => !document.getElementById('endBar').hidden, null, { timeout: 20000 }).catch(() => {});
+      // 詰ませた局面: 札で隠さず、詰んだ玉が光る
+      const mt = await tp.evaluate(() => ({ n: document.querySelectorAll('#board .cell.mated').length, k: (document.querySelector('#board .cell.mated') || {}).textContent, ov: document.getElementById('endOv').classList.contains('on'), t: document.getElementById('ebT').textContent }));
+      ok(mt.n === 1 && /玉|王/.test(mt.k) && !mt.ov && mt.t === '詰み!', `詰ませると、盤を隠さずに詰んだ玉が光り、下に「詰み!」の帯 (${mt.n} マス・${mt.k})`);
+      await tp.locator('#bEndOpen').tap();
+      await tp.waitForFunction(() => document.getElementById('endOv').classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
       const end = await tp.evaluate(() => ({ t: document.getElementById('endT').textContent, p: document.getElementById('endP').textContent, menu: !document.getElementById('bEndMenu').hidden, again: document.getElementById('bAgain').textContent }));
       ok(end.t === '詰み!' && /5手で詰ませました/.test(end.p) && /最短/.test(end.p) && end.menu && end.again === 'もう一度とく', `詰ませると「詰み!」と手数が出る (${end.p})`);
       await tp.locator('#bEndKif').tap();

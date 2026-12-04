@@ -334,6 +334,7 @@ function render(movedSq){
     if(hintM&&(mTo(hintM)===s||(!mDrop(hintM)&&mFrom(hintM)===s)))cl+=" hint";
     if(dests.indexOf(s)>=0){cl+=" dest";if(p)cl+=" cap";}
     if(movedSq===s)cl+=" moved";
+    if(st.over&&st.over.winner>=0&&/詰み/.test(st.over.reason)&&p&&(p&15)===8&&(p>16?1:0)===(st.over.winner^1))cl+=" mated";
     c.className=cl;
     c.innerHTML=p?komaHTML(p,(p>16?1:0)===st.player):"";
   }
@@ -343,6 +344,7 @@ function render(movedSq){
   // 手番の側の札を光らせる (どちらの番か分かりにくいと言われた)
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
+  if(!st.over||ED.on)$("endBar").hidden=true;
   $("bResign").querySelector(".lb").textContent=st.tsume?"メニュー":st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over||!!st.tsume); // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
@@ -391,7 +393,9 @@ function afterMove(movedSq,quiet){
   render(movedSq);
   save();
   var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
-  if(st.over){anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");if(!quiet)setTimeout(showEnd,600);else showEnd();return;}
+  // 終わったら: 札で盤を隠さない。最後の手と詰んだ玉を盤に残し、盤の下に結果の帯 (#endBar) を出す。札は「結果を見る」で開く
+  // (前は 0.6 秒後に札が盤をおおい、最後の手が見えないまま「負け」と出て、余韻がないと言われた)
+  if(st.over){anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
   if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(study.grade||(st.tsume?"王手をかけて、玉を詰ませてください":"あなたの番です")));anaStart();renderStudy();}
   else aiTurn(lastTxt);
 }
@@ -432,23 +436,23 @@ function showInfo(r){
 }
 // 終わった局面を最後の点に足す (勝ち 100% / 負け 0% / 引き分け 50%)
 function finalEvals(){var o=st.over,a=st.evals.filter(function(e){return e.p<st.moves.length;});if(o)a.push({p:st.moves.length,ev:o.winner===-1?0:o.winner===st.player?9999:-9999});return a;}
-function showEnd(){
+// 終わったときの見出しと説明 (結果の帯と札で同じものを出す)
+function endInfo(){
   var o=st.over,w=o.winner;
-  $("bAgain").textContent=st.tsume?"もう一度とく":"もう一局";$("bEndMenu").hidden=!st.tsume;
-  if(st.tsume){
-    var n=st.tsume.n,k=st.moves.length,win=w===0;
-    $("endT").textContent=win?"詰み!":"詰みませんでした";$("endT").style.color=win?"#c8372d":"#2a2018";
-    $("endP").textContent=win?k+"手で詰ませました"+(n?(k<=n?" ・ 最短の手数です":" ・ 最短は "+n+"手"):""):o.reason+" ・ まったで戻してやり直せます";
-    var b2=$("bSave");b2.disabled=false;b2.textContent="棋譜を保存する";$("saveQ").textContent="この手順を棋譜に保存しますか?";
-    $("endGraph").innerHTML="";$("endOv").classList.add("on");gong(win);return;
-  }
-  $("endT").textContent=w===-1?"引き分け":w===st.player?"勝ち!":"負け…";
-  $("endT").style.color=w===st.player?"#c8372d":"#2a2018";
-  $("endP").textContent=st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち");
-  var b=$("bSave");b.disabled=false;b.textContent="棋譜を保存する";$("saveQ").textContent="この対局の棋譜を保存しますか?";
-  $("endGraph").innerHTML=evalGraph(finalEvals(),st.moves.length);
-  $("endOv").classList.add("on");gong(w===st.player);
+  if(st.tsume){var n=st.tsume.n,k=st.moves.length,win=w===0;
+    return {win:win,t:win?"詰み!":"詰みませんでした",p:win?k+"手で詰ませました"+(n?(k<=n?" ・ 最短の手数です":" ・ 最短は "+n+"手"):""):o.reason+" ・ まったで戻してやり直せます"};}
+  return {win:w===st.player,draw:w===-1,t:w===-1?"引き分け":w===st.player?"勝ち!":"負け…",p:st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち")};
 }
+function endBar(){var e=endInfo();$("ebT").textContent=e.t;$("ebP").textContent=e.p;var b=$("endBar");b.className=e.win?"win":e.draw?"draw":"lose";b.hidden=false;}
+function showEnd(){
+  var e=endInfo();
+  $("bAgain").textContent=st.tsume?"もう一度とく":"もう一局";$("bEndMenu").hidden=!st.tsume;
+  $("endT").textContent=e.t;$("endT").style.color=e.win?"#c8372d":"#2a2018";$("endP").textContent=e.p;
+  var b=$("bSave");b.disabled=false;b.textContent="棋譜を保存する";$("saveQ").textContent=st.tsume?"この手順を棋譜に保存しますか?":"この対局の棋譜を保存しますか?";
+  $("endGraph").innerHTML=st.tsume?"":evalGraph(finalEvals(),st.moves.length);
+  $("endOv").classList.add("on");
+}
+$("bEndOpen").onclick=function(){ac();showEnd();};
 
 // ---------- input ----------
 function movesFrom(s){return legal.filter(function(m){return !mDrop(m)&&mFrom(m)===s;});}
