@@ -551,6 +551,27 @@ async function run() {
       const found = await tp.waitForFunction(() => !document.getElementById('edSol').hidden, null, { timeout: 30000 }).then(() => true).catch(() => false);
       const fm = await tp.locator('#edMsg').innerText();
       ok(found && /詰みあり 7手/.test(fm), `「もっと読む」で詰みが見つかると、手順の画面になる (${gotMore ? '' : '5ミリ秒で読み切れてしまった・'}${fm.replace(/\s+/g, ' ')})`);
+      // 解いてみる のヒントも、読み切れなければ「もっと読む」。止めるとすぐもどる
+      await tp.locator('#edCheck').tap(); // なおす
+      await tp.evaluate(() => { window.__app.tsTime(30, 300); window.__app.edSet('9/9/9/9/4k4/9/9/9/9 b RB 1'); }); // 読み切るのに時間のかかる局面 (真ん中の玉)。すぐ読み切れる局面だと、押した直後に「詰みません」まで進んでしまう
+      await tp.locator('#edGo').tap();
+      const hm0 = await tp.waitForSelector('#study .st-more', { timeout: 20000 }).then(() => true).catch(() => false);
+      const hs0 = await tp.locator('#study .st-cands').innerText();
+      if (hm0) await tp.locator('#study .st-more').tap();
+      await tp.waitForTimeout(1200);
+      const hs1 = await tp.evaluate(() => ({ t: document.querySelector('#study .st-cands').innerText, stop: !!document.querySelector('#study .st-stop') }));
+      if (hs1.stop) await tp.locator('#study .st-stop').tap();
+      const hs2 = await tp.evaluate(() => ({ t: document.querySelector('#study .st-cands').innerText, more: !!document.querySelector('#study .st-more') }));
+      ok(hm0 && /手までは詰みなし|まだ詰みが見つかりません/.test(hs0) && hs1.stop && /手までは詰みなし/.test(hs1.t) && hs2.more,
+        `解いてみる のヒントも、読み切れなければ「もっと読む」。押すと読みつづけ、「止める」でもどる (${hs0.replace(/\s+/g, ' ')} → ${hs1.t.replace(/\s+/g, ' ')} → ${hs2.t.replace(/\s+/g, ' ')})`);
+      // 読みつづけて詰みが見つかると、ヒントに答えが出る
+      await tp.locator('#bResign').tap(); await tp.locator('#tsEdit').tap();
+      await tp.evaluate(() => { window.__app.tsTime(5, 40); window.__app.edSet('3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1'); });
+      await tp.locator('#edGo').tap();
+      const hm1 = await tp.waitForSelector('#study .st-more', { timeout: 20000 }).then(() => true).catch(() => false);
+      if (hm1) await tp.locator('#study .st-more').tap();
+      const hf = await tp.waitForFunction(() => window.__app.tsume().cands.length > 0, null, { timeout: 30000 }).then(() => true).catch(() => false);
+      ok(hf, `ヒントの「もっと読む」で詰みが見つかると、答えが出る (${hm1 ? 'もっと読むを押した' : 'はじめの読みで見つかった'})`);
       await tctx.close();
     }
 
