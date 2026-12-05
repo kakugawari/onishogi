@@ -10,7 +10,7 @@ var st={evals:[],player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false,sta
 // 詰将棋: st.start は始めの局面 (SFEN。null なら平手)、st.tsume は {sfen, n (水匠が読んだ詰みの手数), id (保存した問題)}
 function posReset(){if(st.start)S.setSfen(st.start);else S.reset();}
 function posCmd(key){return (st.start?"position sfen "+st.start:"position startpos")+(key?" moves "+key:"");}
-var TS={reveal:false,none:null,busy:null};
+var TS={reveal:false,none:null,busy:null,wait:null,tok:0,moreOn:false};
 var ED={on:false,E:null,pick:0,id:null,res:null,busy:false,view:"edit",step:0,sel:-1,side:0,hsel:0}; // hsel: 盤へ置くためにえらんだ持ち駒の種類。side: 置く駒の向き (0 攻め方 / 1 玉方) // view: edit (駒を置く) / sol (詰チェックの手順を追う)。sel: 動かすためにえらんだマス // 盤面づくり (下の「詰将棋」のところ)
 var sel=null,dests=[],legal=[],hintM=0,lastResult=null;
 // 研究用の説明 (使う人に頼まれた): AI が読んだ評価と読み筋から、あなたの手の良し悪し・AI の予想手・読み筋を出す
@@ -82,6 +82,7 @@ function renderStudy(ev){
     if(st.over)h+='<div class="st-ph">対局は終わりました</div>';
     else if(!myTurn())h+='<div class="st-ph">'+aiName()+'が考えています <span class="think"><i></i><i></i><i></i></span></div>';
     else if(st.tsume&&!live.length&&TS.none===curKey())h+='<div class="st-ph">王手の連続では詰みません ・ まったで戻せます</div>';
+    else if(st.tsume&&!live.length&&TS.wait&&TS.wait.key===curKey())h+='<div class="st-ph st-wait"><b>'+(TS.wait.depth?TS.wait.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b>'+(TS.moreOn?'<span class="think"><i></i><i></i><i></i></span><button class="st-stop">止める</button>':'<button class="st-more">もっと読む</button>')+'</div>';
     else if(!live.length)h+='<div class="st-ph">あなたの候補手を考えています <span class="think"><i></i><i></i><i></i></span></div>';
     else if(st.tsume&&!TS.reveal)h+='<button class="st-ph st-hint">ヒント ・ 答えを見る</button>'; // 詰将棋は答えになるので、はじめはかくす
     else if(VIEW.hide&&!st.tsume)h+='<button class="st-ph st-reveal">'+aiName()+'の候補手はかくしてあります ・ 押すと見る</button>';
@@ -106,7 +107,7 @@ function studyBeforeAiMove(r){
   if(st.tsume&&um){
     // 詰将棋: 良し悪しの代わりに「まだ詰むか」を出す (評価の差は詰みの手数どうしでは意味がない)
     var rest=r.score<=-29000?30000+r.score:0,ut2=st.kif.length?"▲"+st.kif[st.kif.length-1].replace(/\(.*\)/,""):"";
-    study.grade='<span class="gr"><b>'+ut2+'</b>'+(rest?'　<span class="st-g g">詰みが続く</span><small>'+['あと '+rest+'手',study.rank===0?'答えと同じ手':''].filter(Boolean).join('・')+'</small>':'　<span class="st-g bb">詰みが見えません</span><small>まったで戻せます</small>')+'</span>';
+    study.grade='<span class="gr"><b>'+ut2+'</b>'+(rest?'　<span class="st-g g">詰みが続く</span><small>'+['あと '+rest+'手',study.rank===0?'答えと同じ手':''].filter(Boolean).join('・')+'</small>':(r.tsTimeout?'　<span class="st-g">読み切れません</span><small>ヒントの「もっと読む」で続きを読めます</small>':'　<span class="st-g bb">詰みが見えません</span><small>まったで戻せます</small>'))+'</span>';
   }
   study.rank=-1;study.candLoss=null;
   study.read=r.pv&&r.pv.length?pvText(r.pv,6).join(" "):"";
@@ -237,12 +238,26 @@ function anaStart(){
 }
 // 詰将棋のヒント: 攻め方の番に、王手だけの詰み手順を読んでおく (水匠の候補手は王手でない手が混ざる)
 function tsHint(){
-  if(st.over||!myTurn())return;var key=curKey();if(ANA.key===key&&(ANA.lines.length||TS.none===key))return;
-  ANA.key=key;ANA.lines=[];ANA.depth=0;TS.none=null;TS.busy=key;
+  if(st.over||!myTurn())return;var key=curKey();if(ANA.key===key&&(ANA.lines.length||TS.none===key||(TS.wait&&TS.wait.key===key)))return;
+  ANA.key=key;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;TS.busy=key;
   tsWork("solve",st.start,st.moves,TS_MS).then(function(r){
-    if(curKey()!==key||!st.tsume)return;TS.busy=null;
-    if(r.plies){ANA.lines=[{ev:30000-r.plies,pv:usiLine(st.start,st.moves,r.pv),depth:r.plies}];ANA.depth=r.plies;}else TS.none=key;
-    renderStudy();});
+    if(curKey()!==key||!st.tsume)return;TS.busy=null;tsHintGot(key,r);renderStudy();});
+}
+// 読んだ結果を、詰みあり (答えの手順) / 読み切れない (「もっと読む」) / 詰まない に分ける
+function tsHintGot(key,r){
+  if(r.plies){TS.wait=null;ANA.lines=[{ev:30000-r.plies,pv:usiLine(st.start,st.moves,r.pv),depth:r.plies}];ANA.depth=r.plies;}
+  else if(r.timeout){if(!TS.wait||TS.wait.key!==key)TS.wait={key:key,depth:0};TS.wait.depth=Math.max(TS.wait.depth,r.depth||0);}
+  else{TS.wait=null;TS.none=key;}
+}
+// ヒントの「もっと読む」: 詰チェックと同じく 1.5 秒ずつ区切って、止めるか詰みが見つかるまで読みつづける。指すと止まる
+function tsHintMore(){
+  var key=curKey();if(!TS.wait||TS.wait.key!==key||st.over)return;
+  var tok=++TS.tok;TS.moreOn=true;renderStudy();
+  (function step(){tsWork("solve",st.start,st.moves,TS_STEP).then(function(r){
+    if(TS.tok!==tok)return;
+    if(curKey()!==key||!st.tsume||st.over){TS.moreOn=false;return;}
+    tsHintGot(key,r);if(!TS.wait||TS.wait.key!==key){TS.moreOn=false;renderStudy();return;}
+    renderStudy();step();});})();
 }
 function anaLine(l){
   if(!ANA.recv||/ (lower|upper)bound/.test(l))return;
@@ -375,12 +390,13 @@ function save(){if(st.tsume||ED.on)return; // 詰将棋は保存しない (指�
 function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");}catch(e){return null;}}
 function myTurn(){return !st.over&&S.side===st.player;}
 function newGame(player,level,eng,start,tsume){
-  edClose();pvClose();cancelEngine();st.start=start||null;st.tsume=tsume||null;TS.reveal=false;posReset();st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  edClose();pvClose();cancelEngine();st.start=start||null;st.tsume=tsume||null;TS.reveal=false;ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false; // 前の問題の読みを残さない (手順の鍵は手数だけなので、どの問題も始めは同じ鍵になる)
+  posReset();st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";studyReset();
   build();afterMove(0,true);
 }
 function resume(g){
-  edClose();pvClose();cancelEngine();st.start=null;st.tsume=null;S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  edClose();pvClose();cancelEngine();ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;st.start=null;st.tsume=null;S.reset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;studyReset();st.evals=Array.isArray(g.evals)?g.evals:[];
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
   if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;build();afterMove(0,true);
@@ -444,7 +460,9 @@ function aiTurn(lastTxt){
 function tsDefend(time,cb){
   var key=curKey();tsWork("defend",st.start,st.moves,time).then(function(r){if(curKey()!==key)return;
     var pv=r.move?usiLine(st.start,st.moves,[r.move].concat(r.pv)):[];
-    cb({move:r.move,mated:!!r.mated,pv:pv,depth:r.plies,score:r.plies?-(30000-r.plies):0});});
+    // 読み切れなくても、問題の手数 (n) で詰むはずの残りの手数まで「詰みなし」と分かっていれば、その手では最短で詰まない
+    var n=st.tsume&&st.tsume.n,left=n?n-st.moves.length:0,noShort=r.timeout&&n&&left>0&&(r.depth||0)>=left;
+    cb({move:r.move,mated:!!r.mated,tsTimeout:!!r.timeout&&!noShort,pv:pv,depth:r.plies,score:r.plies?-(30000-r.plies):0});});
 }
 function showInfo(r){
   if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
@@ -549,6 +567,8 @@ $("pvClose").onclick=pvClose;
 $("study").addEventListener("click",function(e){
   ac();
   if(e.target.closest(".st-hint")){TS.reveal=true;renderStudy();return;}
+  if(e.target.closest(".st-more")){ac();tsHintMore();return;}
+  if(e.target.closest(".st-stop")){ac();TS.tok++;TS.moreOn=false;renderStudy();return;}
   if(e.target.closest(".st-eye")||e.target.closest(".st-reveal")){VIEW.hide=!VIEW.hide;try{localStorage.setItem("onishogi_hidecand",VIEW.hide?"1":"0");}catch(x){}renderStudy();return;}
   var c=e.target.closest(".cand");if(c){if(PV&&PV.k===+c.dataset.k){pvClose();return;}if(PV)pvClose();pvOpen(+c.dataset.k);}
 });

@@ -509,8 +509,9 @@ function tsumeSolve(ms,maxD){
 // mated: 無駄合いしか無い (= 詰み)}
 function tsumeDefend(ms,maxD){
   nodes=0;stopF=false;deadline=now()+ms;maxD=Math.min(maxD||TMAX,TMAX);
-  var ml=new Int32Array(1500),D=andLen(1,maxD-1);
-  if(D===-1){stopF=false;var L=legalMoves(true);return {move:L[0]||0,plies:0,pv:[],timeout:true};}
+  var ml=new Int32Array(1500),D=-2,done=-1;
+  for(var d=0;d<=maxD-1;d+=2){if(tAnd(d,1)){D=d;break;}if(stopF){D=-1;break;}done=d;}
+  if(D===-1){stopF=false;var L=legalMoves(true);return {move:L[0]||0,plies:0,pv:[],timeout:true,depth:done};} // depth: この手数以内には詰まないと分かった
   if(D===-2){ // 詰まない受けがある。それを選ぶ (無駄合いのつもりで打った合駒も、取っても詰まなければ逃れ)
     stopF=false;deadline=now()+ms;var n=gen(ml,false,true),pick=0;
     for(var i=0;i<n&&!pick;i++){var m=ml[i];make(m);if(legalAfter(m)&&orLen(1,maxD-1)===0&&!stopF)pick=m;unmake(m);}

@@ -168,6 +168,7 @@ body.pv #status{color:#9cc0ff}
 .cand .cpv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:#b3a996}
 .cand .go{flex:0 0 auto;font-size:11px;color:#6f9cf0}
 .st-ph{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);border:1px dashed rgba(160,180,225,.2);border-radius:10px}
+.st-wait b{color:#f0c8b0;font-weight:700;font-size:14px}.st-wait button{font:inherit;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;border:1px solid #6f8fd6;background:#1d3a78;color:#fff}.st-wait .st-stop{border-color:#c98a80;background:#4a2428}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}
 #info:empty{display:none}
 .ov{position:absolute;inset:0;background:rgba(10,10,14,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:20px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
