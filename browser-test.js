@@ -531,6 +531,26 @@ async function run() {
       await tp.locator('#bResign').tap(); await tp.locator('#tsEdit').tap();
       const re = await T();
       ok(re.ed && re.sfen === P5, '詰将棋の「メニュー」から盤面をなおせる');
+      // 読み切れなかったら「もっと読む」。止めるまで「N手までは詰みなし」を出しながら読みつづけ、「止める」ですぐもどる
+      await tp.evaluate(() => { window.__app.tsTime(30, 300); window.__app.edSet('4k4/9/9/9/9/9/9/9/9 b R2r2b4g4s4n4l18p 1'); });
+      await tp.locator('#edCheck').tap();
+      await tp.waitForSelector('#edMsg .ed-more', { timeout: 20000 }).catch(() => {});
+      const m0 = await tp.locator('#edMsg').innerText();
+      await tp.locator('#edMsg .ed-more').tap();
+      await tp.waitForTimeout(1500);
+      const m1 = await tp.evaluate(() => ({ t: document.getElementById('edMsg').innerText, stop: !!document.querySelector('#edMsg .ed-stop'), dis: document.getElementById('edGo').disabled && document.getElementById('edBack').disabled }));
+      await tp.locator('#edMsg .ed-stop').tap();
+      const m2 = await tp.evaluate(() => ({ more: !!document.querySelector('#edMsg .ed-more'), dis: document.getElementById('edGo').disabled || document.getElementById('edBack').disabled, t: document.getElementById('edMsg').innerText }));
+      ok(/もっと読む/.test(m0) && m1.stop && m1.dis && /手までは詰みなし/.test(m1.t) && m2.more && !m2.dis,
+        `5秒で読み切れないと「もっと読む」。押すと「N手までは詰みなし」を出しつづけ、「止める」ですぐもどる (${m0.replace(/\s+/g, ' ')} → ${m1.t.replace(/\s+/g, ' ')} → ${m2.t.replace(/\s+/g, ' ')})`);
+      // 読みつづけて詰みが見つかれば、そのまま手順の画面へ
+      await tp.evaluate(() => { window.__app.tsTime(5, 40); window.__app.edSet('3ks4/3B5/9/2B6/9/9/9/9/9 b Rr4g3s4n4l18p 1'); });
+      await tp.locator('#edCheck').tap();
+      const gotMore = await tp.waitForSelector('#edMsg .ed-more', { timeout: 20000 }).then(() => true).catch(() => false);
+      if (gotMore) await tp.locator('#edMsg .ed-more').tap();
+      const found = await tp.waitForFunction(() => !document.getElementById('edSol').hidden, null, { timeout: 30000 }).then(() => true).catch(() => false);
+      const fm = await tp.locator('#edMsg').innerText();
+      ok(found && /詰みあり 7手/.test(fm), `「もっと読む」で詰みが見つかると、手順の画面になる (${gotMore ? '' : '5ミリ秒で読み切れてしまった・'}${fm.replace(/\s+/g, ' ')})`);
       await tctx.close();
     }
 

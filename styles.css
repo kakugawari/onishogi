@@ -236,6 +236,8 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .ed-pal button.on{outline:3px solid #e0402f;outline-offset:1px;transform:translateY(-2px)}
 .ed-msg{min-height:22px;text-align:center;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:8px}
 .ed-msg .ok{color:#8fd17a;font-family:var(--mincho);font-size:17px}.ed-msg .ng{color:#f09080}
+.ed-msg b{font-weight:700}.ed-msg button{font:inherit;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;border:1px solid #6f8fd6;background:#1d3a78;color:#fff;margin-left:4px}
+.ed-msg .ed-stop{border-color:#c98a80;background:#4a2428}.ed-msg .think{display:inline-flex}
 /* 盤面づくりのボタン: 主役は「詰チェック」と「解いてみる」(使う人に言われた)。大きく 2 つ並べ、ほかの 3 つ (メニュー・保存・全部消す) は下に小さく。
    盤のすぐ下に寄せる (前は画面のいちばん下に 5 つ同じ形で並び、「下すぎる」「もどると全部消すが似ていて分かりにくい」と言われた) */
 .ed-main{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}

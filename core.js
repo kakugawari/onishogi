@@ -496,10 +496,12 @@ function tsLine(L,pv){
   for(var i=pv.length-1;i>=0;i--)unmake(pv[i]);
   return pv;
 }
-// 攻め方の番で: {plies: 詰みの手数 (0 = 詰まない), pv: 手順, timeout: 読み切れなかった}
+// 攻め方の番で: {plies: 詰みの手数 (0 = 詰まない), pv: 手順, timeout: 読み切れなかった, depth: 詰みが無いと分かった手数}
 function tsumeSolve(ms,maxD){
   nodes=0;stopF=false;deadline=now()+ms;maxD=Math.min(maxD||TMAX,TMAX);
-  var L=orLen(0,maxD),to=stopF;if(L<=0)return {plies:0,pv:[],timeout:to};
+  // 深さを 1・3・5… と増やす。区切って何度も呼んでも、表に残った「d 手では詰まない」で読んだ所まではすぐ通る
+  var L=0,done=0;for(var d=1;d<=maxD;d+=2){if(tOr(d,0)){L=d;break;}if(stopF)break;done=d;}
+  var to=stopF;if(!L)return {plies:0,pv:[],timeout:to,depth:done};
   stopF=false;deadline=now()+Math.max(1000,ms/2);
   var pv=tsLine(L,[]);stopF=false;return {plies:L,pv:pv,timeout:false};
 }
