@@ -532,7 +532,7 @@ async function run() {
       const re = await T();
       ok(re.ed && re.sfen === P5, '詰将棋の「メニュー」から盤面をなおせる');
       // 読み切れなかったら「もっと読む」。止めるまで「N手までは詰みなし」を出しながら読みつづけ、「止める」ですぐもどる
-      await tp.evaluate(() => { window.__app.tsTime(30, 300); window.__app.edSet('4k4/9/9/9/9/9/9/9/9 b R2r2b4g4s4n4l18p 1'); });
+      await tp.evaluate(() => { window.__app.tsTime(30, 300); window.__app.edSet('9/9/9/9/4k4/9/9/9/9 b RB 1'); }); // 真ん中の玉は読み切るのに時間がかかる。端の玉 (4k4…) は新しい読みだとすぐ「詰みません」と分かってしまう
       await tp.locator('#edCheck').tap();
       await tp.waitForSelector('#edMsg .ed-more', { timeout: 20000 }).catch(() => {});
       const m0 = await tp.locator('#edMsg').innerText();
