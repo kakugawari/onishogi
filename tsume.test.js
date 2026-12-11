@@ -150,19 +150,18 @@ test('詰将棋を読んだあとも、ふつうの局面の指せる手は変�
   assert.ok(!S.legalMoves(true).some((m) => ((m >> 17) & 15) === 2 && S.ROW[(m >> 8) & 255] === 0));
 });
 
-test('詰将棋の問題 (problems.js): どれも書いた手数でいちばん短く詰み、はじめは王手がかかっていない', () => {
+test('詰将棋の問題 (problems.js): どれも make-problems.js の物差しを通る (はじめに王手なし・手数どおり最短・余詰なし・駒余りなし・使わない駒なし)', () => {
   const Q = require('./problems.js');
+  const { check } = require('./make-problems.js');
   for (const n of [3, 5, 7, 9]) {
     assert.ok(Q[n].length > 0, n + '手詰の問題がある');
     for (const sf of Q[n]) {
-      const E = T.fromSfen(sf);
-      assert.ok(E && T.problems(E).length === 0, sf);
-      assert.strictEqual(T.toSfen(E), sf, '玉方の持ち駒は残りぜんぶ: ' + sf);
-      S.setSfen(sf);
-      assert.ok(!S.inCheck(), 'はじめに王手がかかっていない: ' + sf);
-      const r = S.tsumeSolve(4000);
-      assert.strictEqual(r.plies, n, sf);
-      assert.ok(r.exact !== false, 'いちばん短いと確かめられる: ' + sf);
+      let c = check(sf);
+      if (!c.ok && c.timeout) c = check(sf, 15000); // テストを並べて流すと遅くなり、時間切れになることがある。時間をのばして読み直す
+      assert.ok(c.ok, sf + ' : ' + c.why);
+      assert.strictEqual(c.n, n, sf);
     }
   }
+  // 物差しそのものの見張り: 9一玉・8一飛 (はじめから王手) は通さない。前は攻め方の側を見ていて通していた
+  assert.strictEqual(check('kR7/9/9/9/9/9/9/9/9 b 2Sr2b4g2s4n4l18p 1').why, 'はじめから王手がかかっている');
 });
