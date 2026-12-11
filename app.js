@@ -422,7 +422,8 @@ function afterMove(movedSq,quiet){
   var lastTxt=st.kif.length?((st.kif.length%2?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
   // 終わったら: 札で盤を隠さない。最後の手と詰んだ玉を盤に残し、盤の下に結果の帯 (#endBar) を出す。札は「結果を見る」で開く
   // (前は 0.6 秒後に札が盤をおおい、最後の手が見えないまま「負け」と出て、余韻がないと言われた)
-  if(st.over){anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
+  qzButtons();
+  if(st.over){qzMark();anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
   if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(study.grade||(st.tsume?"王手をかけて、玉を詰ませてください":"あなたの番です")));anaStart();renderStudy();}
   else aiTurn(lastTxt);
 }
@@ -689,12 +690,34 @@ function givesCheck(m){S.play(m);var c=S.inCheck();S.undo();return c;}
 var TS_KEY="onishogi_tsume",TS_MAX=100,TS_DRAFT="onishogi_tsume_draft";
 function tsLoad(){try{var a=JSON.parse(localStorage.getItem(TS_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function tsSaveAll(a){try{localStorage.setItem(TS_KEY,JSON.stringify(a));return true;}catch(e){return false;}}
-function tsRestart(){if(!st.tsume)return;var t=st.tsume;tsStart(t.sfen,t.n,t.id);}
-function tsStart(sfen,n,id){
+function tsRestart(){if(!st.tsume)return;var t=st.tsume;tsStart(t.sfen,t.n,t.id,t.q);}
+function tsStart(sfen,n,id,q){
   edClose();$("startOv").classList.remove("on");$("tsOv").classList.remove("on");
   var eng=yoUsable()?0:1;if(eng===0)yoLoad().catch(function(){});
-  newGame(0,1,eng,sfen,{sfen:sfen,n:n||null,id:id||null});
+  newGame(0,1,eng,sfen,{sfen:sfen,n:n||null,id:id||null,q:q||null});
+  qzButtons();
 }
+// ---------- 詰将棋の問題 (2026-12 使う人に頼まれた「3・5・7・9手詰くらいの問題を出してほしい」。problems.js の TSQ。自作の問題) ----------
+// えらんだ手数と、解いた問題の番号を onishogi_q に覚える。「詰将棋を解く」「つぎの問題」は、その手数でまだ解いていない問題を順に出す
+var QZ={lv:3,done:{}};try{var q0=JSON.parse(localStorage.getItem("onishogi_q")||"null");if(q0){if(TSQ[q0.lv])QZ.lv=q0.lv;QZ.done=q0.done||{};}}catch(e){}
+function qzSave(){try{localStorage.setItem("onishogi_q",JSON.stringify(QZ));}catch(e){}}
+function qzDone(lv){return QZ.done[lv]||(QZ.done[lv]=[]);}
+function qzPick(lv,after){var a=TSQ[lv]||[],d=qzDone(lv),n=a.length;if(!n)return -1;
+  if(d.length>=n){QZ.done[lv]=[];d=QZ.done[lv];toast(lv+"手詰をぜんぶ解きました! もう一度はじめから");}
+  for(var k=1;k<=n;k++){var i=((after==null?-1:after)+k)%n;if(d.indexOf(i)<0)return i;}return 0;}
+function qzStart(lv,i){var a=TSQ[lv];if(!a||i<0)return;QZ.lv=lv;qzSave();
+  tsStart(a[i],lv,null,{lv:lv,i:i});toast(lv+"手詰 ・ 第"+(i+1)+"問 (全"+a.length+"問)");}
+function qzNext(){var q=st.tsume&&st.tsume.q,lv=q?q.lv:QZ.lv;qzStart(lv,qzPick(lv,q?q.i:null));}
+// 解けたら覚える (最短の手数でなくても、詰ませたら解いたことにする)
+function qzMark(){var q=st.tsume&&st.tsume.q;if(!q||!st.over||st.over.winner!==0)return;var d=qzDone(q.lv);if(d.indexOf(q.i)<0){d.push(q.i);qzSave();}}
+function qzButtons(){var q=!!(st.tsume&&st.tsume.q),won=q&&st.over&&st.over.winner===0;
+  $("bNextQ").hidden=!q;$("tsNext").hidden=!q;$("bEndNext").hidden=!won;}
+(function(){var el=$("segLv");function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===QZ.lv);});}
+  el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();QZ.lv=+b.dataset.v;qzSave();mark();});mark();})();
+$("bTsQ").onclick=function(){ac();qzStart(QZ.lv,qzPick(QZ.lv,null));};
+$("bNextQ").onclick=function(){$("endOv").classList.remove("on");qzNext();};
+$("tsNext").onclick=function(){$("tsMenuOv").classList.remove("on");qzNext();};
+$("bEndNext").onclick=function(){ac();qzNext();};
 // はじめる前の確かめ。だめなら理由の字を返す
 function tsProblem(E){
   var a=Tsume.problems(E);if(a.length)return a[0];

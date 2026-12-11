@@ -29,7 +29,7 @@
     <div class="hand" id="handBot"></div>
   </div>
   <div id="status"></div>
-  <div id="endBar" hidden><div class="eb-t"><b id="ebT"></b><small id="ebP"></small></div><button id="bEndOpen">結果を見る</button></div>
+  <div id="endBar" hidden><div class="eb-t"><b id="ebT"></b><small id="ebP"></small></div><button id="bEndNext" hidden>つぎへ</button><button id="bEndOpen">結果を見る</button></div>
   <div id="info"></div>
   <div id="study" hidden></div>
   <div id="editPanel" hidden>
@@ -84,9 +84,15 @@
     <button class="sub" id="bRecs">保存した棋譜</button></div>
   </div>
   <div class="tabp" id="tabTsume" hidden>
-    <p class="tslead">盤面を自分でつくって、水匠を玉方にして解く</p>
-    <button class="big blue" id="bTsMake">詰将棋をつくる</button>
-    <button class="sub" id="bTsList">保存した詰将棋</button>
+    <div class="seg" id="segLv">
+      <button data-v="3">3手詰</button>
+      <button data-v="5">5手詰</button>
+      <button data-v="7">7手詰</button>
+      <button data-v="9">9手詰</button>
+    </div>
+    <button class="big blue" id="bTsQ">詰将棋を解く</button>
+    <div class="subs"><button class="sub" id="bTsMake">詰将棋をつくる</button>
+    <button class="sub" id="bTsList">保存した詰将棋</button></div>
   </div>
   </div>
 </div></div>
@@ -107,6 +113,7 @@
   <div id="endGraph"></div>
   <div class="saveq" id="saveQ">この対局の棋譜を保存しますか?</div>
   <button class="gold" id="bSave">棋譜を保存する</button>
+  <button class="big blue" id="bNextQ" hidden>つぎの問題</button>
   <button class="big" id="bAgain">もう一局</button>
   <button class="sub" id="bEndKif">棋譜をみる</button>
   <button class="sub" id="bEndMenu" hidden>メニューへ</button>
@@ -143,6 +150,7 @@
 <div class="ov" id="tsMenuOv"><div class="card">
   <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">詰将棋</div>
   <button class="big" id="tsAgain">はじめから解き直す</button>
+  <button class="sub" id="tsNext" hidden>つぎの問題</button>
   <button class="sub" id="tsEdit">盤面をなおす</button>
   <button class="sub" id="tsHome">メニューへ</button>
   <button class="sub" id="tsCont">つづける</button>
@@ -151,6 +159,7 @@
 
 <script src="./core.js"></script>
 <script src="./tsume.js"></script>
+<script src="./problems.js"></script>
 <script src="./kifu-sheet.js"></script>
 <script src="./app.js"></script>
 </body>
