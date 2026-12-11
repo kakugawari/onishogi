@@ -330,7 +330,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
 #startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
 #startOv .tslead{color:#c4d2e6;margin:4px 0 0}
-#segLv{grid-template-columns:repeat(4,1fr)} /* 詰将棋の問題の手数 */
+#segTsN{grid-template-columns:repeat(4,1fr)} /* 詰将棋の問題の手数 */
 #startOv .startBottom,#startOv .startBottom button{font-family:'StartUI',"Hiragino Mincho ProN",serif;font-weight:400}
 #startOv .tabs button{font-size:21px;letter-spacing:.06em}#startOv .tabs button.on{font-size:22px}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
