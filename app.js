@@ -705,7 +705,10 @@ function qzDone(lv){return QZ.done[lv]||(QZ.done[lv]=[]);}
 function qzPick(lv,after){var a=TSQ[lv]||[],d=qzDone(lv),n=a.length;if(!n)return -1;
   if(d.length>=n){QZ.done[lv]=[];d=QZ.done[lv];toast(lv+"手詰をぜんぶ解きました! もう一度はじめから");}
   for(var k=1;k<=n;k++){var i=((after==null?-1:after)+k)%n;if(d.indexOf(i)<0)return i;}return 0;}
-function qzStart(lv,i){var a=TSQ[lv];if(!a||i<0)return;QZ.lv=lv;qzSave();
+function qzStart(lv,i){var a=TSQ[lv];if(!a||i<0)return;QZ.lv=lv;
+  // 念のため、はじめから玉方の玉に王手がかかっている問題はとばす (2026-12 問題集にまちがって入っていた)
+  for(var k=0;k<a.length;k++){S.setSfen(a[i]);if(!S.attacked(S.king[1],0))break;i=(i+1)%a.length;}
+  qzSave();
   tsStart(a[i],lv,null,{lv:lv,i:i});toast(lv+"手詰 ・ 第"+(i+1)+"問 (全"+a.length+"問)");}
 function qzNext(){var q=st.tsume&&st.tsume.q,lv=q?q.lv:QZ.lv;qzStart(lv,qzPick(lv,q?q.i:null));}
 // 解けたら覚える (最短の手数でなくても、詰ませたら解いたことにする)
