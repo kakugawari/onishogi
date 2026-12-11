@@ -114,3 +114,38 @@ test('無駄合いは数えない: 合駒しか受けが無く、どれも取ら
   const d = S.tsumeDefend(3000);
   assert.ok(!d.mated && d.move && d.plies === 0, '有効な合駒で逃れる');
 });
+
+test('長い詰みも読む: 13 手詰を 5 秒で、いちばん短い手数と手順まで (前の読みは 15 手をこえるとほぼ読み切れなかった)', () => {
+  // 前の読み (深さ 1・3・5… と増やす) で 13 手と確かめた局面 (前の読みは約 6 秒かかった)
+  const sf = '1gk6/2l1G4/4S4/1G1G5/9/9/9/9/9 b 2S2r2bs4n3l18p 1';
+  S.setSfen(sf);
+  const r = S.tsumeSolve(5000);
+  assert.strictEqual(r.plies, 13);
+  assert.strictEqual(r.pv.length, 13, '手順と手数がそろう');
+  assert.ok(r.exact, 'いちばん短いと確かめた');
+  S.setSfen(sf);
+  r.pv.forEach((m, i) => { assert.ok(S.legalMoves(true).includes(m), (i + 1) + '手目が指せない'); S.play(m); if (i % 2 === 0) assert.ok(S.inCheck(), (i + 1) + '手目が王手でない'); });
+  assert.strictEqual(S.legalMoves(true).length, 0, '最後は詰み');
+});
+
+test('遠くから打つ王手に、合駒を何種類も打てる形でも速い (どれも取って詰む合駒は、証明駒で使い回す)', () => {
+  // 1九飛打 などに 1二〜1八 へ 7 種類の合駒が打てる。前の作りかけは、これだけで 3 秒をこえた
+  const sf = '8k/9/6NS1/9/9/9/9/9/9 b RSr2b4g2s3n4l18p 1';
+  S.setSfen(sf);
+  const t = Date.now(), r = S.tsumeSolve(3000);
+  assert.strictEqual(r.plies, 1);
+  assert.strictEqual(r.pv.length, 1);
+  assert.ok(Date.now() - t < 1000, '1 秒かからない');
+});
+
+test('詰将棋を読んだあとも、ふつうの局面の指せる手は変わらない (読みの名前が香車の KY を上書きしたことがある)', () => {
+  S.reset();
+  const before = S.legalMoves(true).length;
+  S.setSfen('1gk6/2l1G4/4S4/1G1G5/9/9/9/9/9 b 2S2r2bs4n3l18p 1');
+  S.tsumeSolve(500);
+  S.reset();
+  assert.strictEqual(S.legalMoves(true).length, before);
+  // 1 段目に香車は打てない
+  S.setSfen('4k4/9/9/9/9/9/9/9/9 b L2r2b4g4s4n3l18p 1');
+  assert.ok(!S.legalMoves(true).some((m) => ((m >> 17) & 15) === 2 && S.ROW[(m >> 8) & 255] === 0));
+});

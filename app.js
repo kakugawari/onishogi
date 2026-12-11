@@ -721,10 +721,10 @@ function tsWork(op,sfen,moves,time){
 // 手 (数) の並びを、その局面から USI の字に
 function usiLine(sfen,moves,pv){S.setSfen(sfen);moves.forEach(function(m){S.play(m);});var o=[];for(var i=0;i<pv.length;i++){o.push(usi(pv[i]));S.play(pv[i]);}
   S.setSfen(st.start||sfen);st.moves.forEach(function(m){S.play(m);});return o;}
-function tsSolve(sfen,ms){return tsWork("solve",sfen,[],ms||TS_MS).then(function(r){return {mate:r.plies,pv:usiLine(sfen,[],r.pv),timeout:r.timeout,depth:r.depth||0};});}
+function tsSolve(sfen,ms){return tsWork("solve",sfen,[],ms||TS_MS).then(function(r){return {mate:r.plies,pv:usiLine(sfen,[],r.pv),timeout:r.timeout,depth:r.depth||0,exact:r.exact!==false};});}
 // 詰チェックの答え (読み筋) を盤で追えるように、指し手と字にしておく。指せない手が来たらそこまで
 function solOf(sf,r){
-  var o={sfen:sf,mate:r.mate,timeout:!!r.timeout,depth:r.depth||0,ms:[],tx:[]};if(!r.mate)return o;
+  var o={sfen:sf,mate:r.mate,exact:r.exact!==false,timeout:!!r.timeout,depth:r.depth||0,ms:[],tx:[]};if(!r.mate)return o;
   S.setSfen(sf);for(var i=0;i<(r.pv||[]).length;i++){var m=moveFromUsi(r.pv[i]);if(!m)break;o.ms.push(m);S.play(m);}
   S.setSfen(sf);o.tx=pvText(r.pv.slice(0,o.ms.length),99);return o;
 }
@@ -765,7 +765,7 @@ function edRender(){
   // 置く駒の向き: 攻め方 (青・▲) / 玉方 (赤・△)。玉方のときは駒の列を逆さに見せる
   $("edPal").classList.toggle("gote",ED.side===1);$("edSide").innerHTML=ED.side?"<span>△</span>玉方":"<span>▲</span>攻め方";
   var m=$("edMsg");m.hidden=false;if(ED.busy)return;
-  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>王手の連続で読みました・無駄合いは数えません</small>':ED.res.timeout?'<b class="ng">'+(ED.res.depth?ED.res.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b><button class="ed-more">もっと読む</button>':'<b class="ng">王手の連続では詰みません</b>';
+  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>'+(ED.res.exact?'王手の連続で読みました':'見つけた詰みの手数です。もっと短い詰みがあるかは読み切れていません'+(ED.res.ms.length!==ED.res.mate?'。手順は一例で、玉方のいちばん長い逃げ方とは限りません':''))+'・無駄合いは数えません</small>':ED.res.timeout?'<b class="ng">'+(ED.res.depth?ED.res.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b><button class="ed-more">もっと読む</button>':'<b class="ng">王手の連続では詰みません</b>';
   else m.innerHTML='<small>できたら「詰チェック」で詰むか確かめられます</small>';
   try{localStorage.setItem(TS_DRAFT,sf);}catch(e){}
 }
@@ -821,7 +821,7 @@ $("solFirst").onclick=function(){edGo(0);};$("solPrev").onclick=function(){edGo(
 $("edBack").onclick=function(){edClose();openStart();};
 $("edClear").onclick=function(){if(ED.busy)return;if(!confirm("盤の駒と持ち駒を全部消しますか?"))return;ED.E=Tsume.empty();ED.E.b[4]=24;ED.pick=0;ED.sel=-1;ED.hsel=0;ED.view="edit";edRender();};
 function edBusy(on,msg){ED.busy=on;if(msg)$("edMsg").hidden=false;[].forEach.call(document.querySelectorAll("#editPanel .ed-btns button, #editPanel .ed-main button"),function(b){b.disabled=on;});if(msg)$("edMsg").innerHTML=msg;}
-// 「もっと読む」: 5 秒で読み切れなかったら、止めるまで読みつづける (63 手まで)。1.5 秒ずつ区切って、そのたびに「N手までは詰みなし」を出す。
+// 「もっと読む」: 5 秒で読み切れなかったら、止めるまで読みつづける (255 手まで)。1.5 秒ずつ区切って、そのたびに「N手までは詰みなし」を出す。
 // 読んだ所は裏の糸の表に残るので、区切っても最初からにはならない。「止める」は次の区切りを待たずにすぐもどす
 var TS_STEP=1500;
 function moreMsg(d){return '<b>'+(d?d+'手までは詰みなし':'読んでいます')+'</b><span class="think"><i></i><i></i><i></i></span><button class="ed-stop">止める</button>';}
