@@ -297,12 +297,12 @@ body.edit #youSide{color:#ffaaa0}
 .tabs button{height:48px;border-radius:14px 14px 0 0;font-size:18px;font-weight:800;color:#8a7a65;background:#e9dfcd;display:flex;align-items:center;justify-content:center;gap:7px}
 .tabs button .ti{width:20px;height:20px;flex:none}
 .tabs button.on{height:56px;color:#fff;font-size:20px}
-.tabs button[data-tab=game].on{background:#c8392c}.tabs button[data-tab=tsume].on{background:#2a5bbf}
+/* えらんだタブは白地に その色の字 (対局 = 赤・詰将棋 = 青)。前は赤・青でぬりつぶしていて「色味がきつい」と言われた */
+.tabs button[data-tab=game].on{background:#fff;color:#c8392c}.tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}
 .tabp{border-radius:0 0 14px 14px;padding:2px 12px 14px;border:2px solid;border-top-width:5px}
 #tabGame{background:#fbe8e2;border-color:#c8392c}#tabTsume{background:#e4ecfa;border-color:#2a5bbf}
 .tabp h3{margin-top:12px}
 .tabp{min-height:247px} /* 対局と詰将棋で区画の高さをそろえる (切りかえても下のふちが動かない) */
-#tabTsume:not([hidden]){display:flex;flex-direction:column;justify-content:center}
 .tabp .seg button,.tabp .sub{background:#fff8ee}.tabp .seg button.on{background:#2a2018}
 .tslead{font-size:13px;color:#7a6a55;text-align:center;margin:18px 0 0}
 .big.blue{background:linear-gradient(180deg,#3b6fd8,#1d4fae)}
@@ -319,7 +319,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .startBottom{margin-top:auto}
 #startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #startOv .tabs button.on{color:#fff}
-#startOv .tabs button[data-tab=game].on{background:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#2a5bbf}
+#startOv .tabs button[data-tab=game].on{background:#fff;color:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}
 #startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px 12px 12px;min-height:202px}
 #startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
 #startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
@@ -330,7 +330,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
 #startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
 #startOv .tslead{color:#c4d2e6;margin:4px 0 0}
-#tabTsume:not([hidden]){justify-content:space-evenly}
+#segTsN{grid-template-columns:repeat(4,1fr)} /* 詰将棋の問題の手数 */
 #startOv .startBottom,#startOv .startBottom button{font-family:'StartUI',"Hiragino Mincho ProN",serif;font-weight:400}
 #startOv .tabs button{font-size:21px;letter-spacing:.06em}#startOv .tabs button.on{font-size:22px}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}

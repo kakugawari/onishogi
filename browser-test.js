@@ -335,15 +335,16 @@ async function run() {
         await sp.locator('#startTabs button[data-tab="game"]').tap();
         ok(a.t === 'VS水匠' && a.h1 === 'VS水匠' && a.app === 'VS水匠' && a.game && !a.ts && !a.acc && a.tabH >= 50 && !b.game && b.ts && Math.abs(b.card - a.card) <= 2 && c.ts,
           `はじめの札は「VS水匠」。対局 / 詰将棋のタブで切りかわり、札の位置は動かず、えらんだタブを覚える。対局のタブの下に詰将棋のボタンは無い (タブの高さ ${a.tabH}・札の上 ${a.card}→${b.card})`);
-        // タブは下の 先手/後手 の切りかえと見分けがつくように、えらんだ側の色 (対局 赤・詰将棋 青) で塗り、下の区画のふちも同じ色。区画の高さはそろえる
+        // えらんだタブは白地に その色の字 (対局 赤・詰将棋 青)。下の区画のふちも同じ色。区画の高さはそろえる
+        // (前は赤・青でぬりつぶしていて「色味がきつい」と言われた)
         const tc = await sp.evaluate(() => { const g = (q, k) => getComputedStyle(document.querySelector(q))[k];
-          return { tab: g('#startTabs button.on', 'backgroundColor'), seg: g('#segSide button.on', 'backgroundColor'), segOff: g('#segSide button:not(.on)', 'backgroundColor'), edge: g('#tabGame', 'borderTopColor'),
+          return { tab: g('#startTabs button.on', 'color'), bg: g('#startTabs button.on', 'backgroundColor'), seg: g('#segSide button.on', 'backgroundColor'), segOff: g('#segSide button:not(.on)', 'backgroundColor'), edge: g('#tabGame', 'borderTopColor'),
             h: Math.round(document.getElementById('startCard').getBoundingClientRect().height) }; });
         await sp.locator('#startTabs button[data-tab="tsume"]').tap();
-        const tc2 = await sp.evaluate(() => ({ tab: getComputedStyle(document.querySelector('#startTabs button.on')).backgroundColor, edge: getComputedStyle(document.querySelector('#tabTsume')).borderTopColor, h: Math.round(document.getElementById('startCard').getBoundingClientRect().height) }));
+        const tc2 = await sp.evaluate(() => ({ tab: getComputedStyle(document.querySelector('#startTabs button.on')).color, bg: getComputedStyle(document.querySelector('#startTabs button.on')).backgroundColor, edge: getComputedStyle(document.querySelector('#tabTsume')).borderTopColor, h: Math.round(document.getElementById('startCard').getBoundingClientRect().height) }));
         await sp.locator('#startTabs button[data-tab="game"]').tap();
-        ok(tc.tab === 'rgb(200, 57, 44)' && tc.edge === tc.tab && tc.tab !== tc.seg && tc.tab !== tc.segOff && tc2.tab === 'rgb(42, 91, 191)' && tc2.edge === tc2.tab && Math.abs(tc.h - tc2.h) <= 1,
-          `えらんだタブは色で塗られ (対局 ${tc.tab}・詰将棋 ${tc2.tab})、下の区画のふちと同じ色。先手/後手 のボタン (${tc.seg}) とちがう。札の高さ ${tc.h}/${tc2.h}`);
+        ok(tc.tab === 'rgb(200, 57, 44)' && tc.bg === 'rgb(255, 255, 255)' && tc.edge === tc.tab && tc.bg !== tc.seg && tc.bg !== tc.segOff && tc2.tab === 'rgb(42, 91, 191)' && tc2.bg === 'rgb(255, 255, 255)' && tc2.edge === tc2.tab && Math.abs(tc.h - tc2.h) <= 1,
+          `えらんだタブは白地にその色の字 (対局 ${tc.tab}・詰将棋 ${tc2.tab})、下の区画のふちと同じ色。先手/後手 のボタン (${tc.seg}) とちがう。札の高さ ${tc.h}/${tc2.h}`);
         // はじめの画面は使う人がくれた絵 (水のガラスの駒) を敷き、タブと区画は駒の「匠」の字 (上から 約 600pt) より下に置く。実機の安全域 (上 59・下 34) を差し込んでも見る
         const bg = await sp.evaluate(async () => { const ov = document.getElementById('startOv'), c = document.getElementById('startCard');
           const top = () => Math.round(document.getElementById('startTabs').getBoundingClientRect().top), bot = () => Math.round(document.querySelector('.tabp:not([hidden])').getBoundingClientRect().bottom);
@@ -372,6 +373,21 @@ async function run() {
         // 色: あなたは赤、水匠は青 (使う人に頼まれた)
         const col = await sp.evaluate(() => { const c = (sel) => getComputedStyle(document.querySelector(sel), '::before').backgroundImage; return { you: c('.face.you'), ai: c('.face.oni') }; });
         ok(/232, 80, 63/.test(col.you) && /79, 142, 240/.test(col.ai), `顔の色: あなたは赤・水匠は青`);
+        // 詰将棋の問題 (使う人に頼まれた「3・5・7・9手詰くらいの問題を出してほしい」): 手数をえらんで「詰将棋を解く」でその手数の問題。
+        // 攻め方は王手だけ指せる。メニューの「つぎの問題」で同じ手数の別の問題。えらんだ手数は覚える
+        await sp.goto(URL, { waitUntil: 'load' }); await settle(sp);
+        await sp.locator('#startTabs button[data-tab="tsume"]').tap();
+        await sp.locator('#segTsN button[data-v="5"]').tap();
+        const qn = await sp.evaluate(() => ({ n3: TSQ[3].length, n5: TSQ[5].length, n7: TSQ[7].length, n9: TSQ[9].length }));
+        await sp.locator('#bTsQ').tap(); await sp.waitForTimeout(300);
+        const q1 = await sp.evaluate(() => { const t = window.__app.tsume(); return { q: t.st && t.st.q, n: t.st && t.st.n, start: document.getElementById('startOv').classList.contains('on'), legal: t.legal.length, status: t.status }; });
+        await sp.locator('#bResign').tap(); const nx = await sp.evaluate(() => !document.getElementById('tsNext').hidden);
+        await sp.locator('#tsNext').tap(); await sp.waitForTimeout(300);
+        const q2 = await sp.evaluate(() => { const t = window.__app.tsume(); return { q: t.st && t.st.q, n: t.st && t.st.n }; });
+        await sp.reload(); await settle(sp); await sp.locator('#startTabs button[data-tab="tsume"]').tap();
+        const lv = await sp.evaluate(() => document.querySelector('#segTsN button.on') && document.querySelector('#segTsN button.on').dataset.v);
+        ok(qn.n3 >= 20 && qn.n5 >= 20 && qn.n7 >= 10 && qn.n9 >= 5 && q1.q && q1.q.lv === 5 && q1.n === 5 && !q1.start && q1.legal > 0 && nx && q2.q && q2.q.lv === 5 && q2.q.i !== q1.q.i && lv === '5',
+          `「5手詰」をえらんで「詰将棋を解く」で 5手詰の問題が出て、「つぎの問題」で別の問題になる。手数は覚える (問題の数 3手 ${qn.n3}・5手 ${qn.n5}・7手 ${qn.n7}・9手 ${qn.n9}。${q1.status})`);
         await sctx.close();
       }
       const tctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });

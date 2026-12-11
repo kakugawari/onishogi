@@ -149,3 +149,20 @@ test('詰将棋を読んだあとも、ふつうの局面の指せる手は変�
   S.setSfen('4k4/9/9/9/9/9/9/9/9 b L2r2b4g4s4n3l18p 1');
   assert.ok(!S.legalMoves(true).some((m) => ((m >> 17) & 15) === 2 && S.ROW[(m >> 8) & 255] === 0));
 });
+
+test('詰将棋の問題 (problems.js): どれも書いた手数でいちばん短く詰み、はじめは王手がかかっていない', () => {
+  const Q = require('./problems.js');
+  for (const n of [3, 5, 7, 9]) {
+    assert.ok(Q[n].length > 0, n + '手詰の問題がある');
+    for (const sf of Q[n]) {
+      const E = T.fromSfen(sf);
+      assert.ok(E && T.problems(E).length === 0, sf);
+      assert.strictEqual(T.toSfen(E), sf, '玉方の持ち駒は残りぜんぶ: ' + sf);
+      S.setSfen(sf);
+      assert.ok(!S.inCheck(), 'はじめに王手がかかっていない: ' + sf);
+      const r = S.tsumeSolve(4000);
+      assert.strictEqual(r.plies, n, sf);
+      assert.ok(r.exact !== false, 'いちばん短いと確かめられる: ' + sf);
+    }
+  }
+});
