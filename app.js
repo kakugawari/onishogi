@@ -697,7 +697,7 @@ function tsStart(sfen,n,id,q){
   newGame(0,1,eng,sfen,{sfen:sfen,n:n||null,id:id||null,q:q||null});
   qzButtons();
 }
-// ---------- 詰将棋の問題 (2026-12 使う人に頼まれた「3・5・7・9手詰くらいの問題を出してほしい」。problems.js の TSQ。自作の問題) ----------
+// ---------- 詰将棋の問題 (2026-12 使う人に頼まれた「3・5・7・9手詰くらいの問題を出してほしい」→ のちに「3手と9手に特化して」。problems.js の TSQ。自作の問題) ----------
 // えらんだ手数と、解いた問題の番号を onishogi_q に覚える。「詰将棋を解く」「つぎの問題」は、その手数でまだ解いていない問題を順に出す
 var QZ={lv:3,done:{}};try{var q0=JSON.parse(localStorage.getItem("onishogi_q")||"null");if(q0){if(TSQ[q0.lv])QZ.lv=q0.lv;QZ.done=q0.done||{};}}catch(e){}
 function qzSave(){try{localStorage.setItem("onishogi_q",JSON.stringify(QZ));}catch(e){}}

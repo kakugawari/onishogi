@@ -153,7 +153,7 @@ test('詰将棋を読んだあとも、ふつうの局面の指せる手は変�
 test('詰将棋の問題 (problems.js): どれも make-problems.js の物差しを通る (はじめに王手なし・手数どおり最短・余詰なし・駒余りなし・使わない駒なし)', () => {
   const Q = require('./problems.js');
   const { check } = require('./make-problems.js');
-  for (const n of [3, 5, 7, 9]) {
+  for (const n of Object.keys(Q).map(Number)) { // 2026-12 3手と9手だけにした
     assert.ok(Q[n].length > 0, n + '手詰の問題がある');
     for (const sf of Q[n]) {
       let c = check(sf);

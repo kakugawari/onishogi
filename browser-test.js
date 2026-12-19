@@ -377,8 +377,8 @@ async function run() {
         // 攻め方は王手だけ指せる。メニューの「つぎの問題」で同じ手数の別の問題。えらんだ手数は覚える
         await sp.goto(URL, { waitUntil: 'load' }); await settle(sp);
         await sp.locator('#startTabs button[data-tab="tsume"]').tap();
-        await sp.locator('#segTsN button[data-v="5"]').tap();
-        const qn = await sp.evaluate(() => ({ n3: TSQ[3].length, n5: TSQ[5].length, n7: TSQ[7].length, n9: TSQ[9].length }));
+        await sp.locator('#segTsN button[data-v="9"]').tap();
+        const qn = await sp.evaluate(() => ({ n3: TSQ[3].length, n9: TSQ[9].length, segs: [...document.querySelectorAll('#segTsN button')].map(b => b.dataset.v).join(',') }));
         await sp.locator('#bTsQ').tap(); await sp.waitForTimeout(300);
         const q1 = await sp.evaluate(() => { const t = window.__app.tsume(); return { q: t.st && t.st.q, n: t.st && t.st.n, start: document.getElementById('startOv').classList.contains('on'), legal: t.legal.length, status: t.status }; });
         await sp.locator('#bResign').tap(); const nx = await sp.evaluate(() => !document.getElementById('tsNext').hidden);
@@ -386,8 +386,8 @@ async function run() {
         const q2 = await sp.evaluate(() => { const t = window.__app.tsume(); return { q: t.st && t.st.q, n: t.st && t.st.n }; });
         await sp.reload(); await settle(sp); await sp.locator('#startTabs button[data-tab="tsume"]').tap();
         const lv = await sp.evaluate(() => document.querySelector('#segTsN button.on') && document.querySelector('#segTsN button.on').dataset.v);
-        ok(qn.n3 >= 20 && qn.n5 >= 20 && qn.n7 >= 10 && qn.n9 >= 5 && q1.q && q1.q.lv === 5 && q1.n === 5 && !q1.start && q1.legal > 0 && nx && q2.q && q2.q.lv === 5 && q2.q.i !== q1.q.i && lv === '5',
-          `「5手詰」をえらんで「詰将棋を解く」で 5手詰の問題が出て、「つぎの問題」で別の問題になる。手数は覚える (問題の数 3手 ${qn.n3}・5手 ${qn.n5}・7手 ${qn.n7}・9手 ${qn.n9}。${q1.status})`);
+        ok(qn.segs === '3,9' && qn.n3 >= 20 && qn.n9 >= 60 && q1.q && q1.q.lv === 9 && q1.n === 9 && !q1.start && q1.legal > 0 && nx && q2.q && q2.q.lv === 9 && q2.q.i !== q1.q.i && lv === '9',
+          `手数は 3手詰・9手詰の 2 つ。「9手詰」をえらんで「詰将棋を解く」で 9手詰の問題が出て、「つぎの問題」で別の問題になる。手数は覚える (問題の数 3手 ${qn.n3}・9手 ${qn.n9}。${q1.status})`);
         await sctx.close();
       }
       const tctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
