@@ -255,7 +255,14 @@ body.edit #boardWrap{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(217,164,65,.
 .ed-btns button.del{color:#f2a090;border-color:rgba(240,120,100,.4);background:rgba(200,57,44,.1)}
 .ed-btns button:disabled{opacity:.4}
 #study.ts .st-pct{display:none}
-.st-hint{color:#f6dfae!important;border-style:solid!important;border-color:rgba(217,164,65,.5)!important;font-size:14px!important}
+/* 詰将棋のヒント: 2026-12「まちがって押さないよう小さく」と言われた。前は候補手の枠いっぱいのボタンだった。押せるのは小さいボタンだけ */
+.st-hid{flex-direction:column;gap:10px}
+.st-hint{height:32px;padding:0 16px;border-radius:16px;font-size:13px;font-weight:700;color:#f6dfae;background:rgba(217,164,65,.1);border:1px solid rgba(217,164,65,.5)}
+/* 詰将棋の下のボタン: まった を大きく (幅 2 倍・高さ 64pt)。そのぶん研究パネルが縮む */
+.ctrl.ts{grid-template-columns:2fr 1fr 1fr}
+.ctrl.ts button{height:64px}
+.ctrl.ts #bUndo{font-size:20px;gap:10px}
+.ctrl.ts #bUndo .ic{width:28px;height:28px}
 #tsList{max-height:min(520px,60vh);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .tsr{display:flex;gap:10px;background:#e8dcc6;border-radius:12px;padding:8px}
 .mini{flex:0 0 auto;width:108px;height:108px;display:grid;grid-template-columns:repeat(9,1fr);background:#e9c784;border:1px solid #8a6a3a}

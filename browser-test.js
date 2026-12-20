@@ -492,6 +492,12 @@ async function run() {
       const hidden = await tp.evaluate(() => ({ hint: !!document.querySelector('#study .st-hint'), cand: document.querySelectorAll('#study .cand').length, st: document.getElementById('status').textContent, menu: document.querySelector('#bResign .lb').textContent }));
       ok(t0.st && t0.st.n === 5 && hidden.hint && hidden.cand === 0 && /王手をかけて/.test(hidden.st) && hidden.menu === 'メニュー',
         `「はじめる」で詰将棋になり、答え (水匠の候補手) ははじめ隠れている (${hidden.st})`);
+      // 2026-12「ヒント・答えを見るをまちがって押さないよう小さく、そのかわり まった を大きく」と言われた
+      const sz = await tp.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const h = r('#study .st-hint'), b = r('#study .st-hid'), u = r('#bUndo'), k = r('#bKif'); return { hw: h.width, hh: h.height, bw: b.width, bh: b.height, bx: b.left, by: b.top, uw: u.width, uh: u.height, kw: k.width, kh: k.height }; });
+      await tp.touchscreen.tap(sz.bx + 20, sz.by + 20); await tp.waitForTimeout(200);
+      const still = await tp.evaluate(() => ({ hint: !!document.querySelector('#study .st-hint'), cand: document.querySelectorAll('#study .cand').length }));
+      ok(sz.hw < sz.bw / 3 && sz.hh <= 36 && still.hint && still.cand === 0 && sz.uw > sz.kw * 1.6 && sz.uh >= 60,
+        `詰将棋のヒントは小さいボタンだけ (${Math.round(sz.hw)}x${Math.round(sz.hh)} / 枠 ${Math.round(sz.bw)}x${Math.round(sz.bh)})・枠の端を押しても答えは出ない・まった は大きい (${Math.round(sz.uw)}x${Math.round(sz.uh)} / 棋譜 ${Math.round(sz.kw)}x${Math.round(sz.kh)})`);
       // 攻め方は王手になる手だけ指せる
       const allChecks = await tp.evaluate(() => window.__app.tsume().legal.length);
       ok(allChecks > 0 && allChecks < 30, `指せるのは王手になる手だけ (${allChecks} 手)`);

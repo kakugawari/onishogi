@@ -84,7 +84,7 @@ function renderStudy(ev){
     else if(st.tsume&&!live.length&&TS.none===curKey())h+='<div class="st-ph">王手の連続では詰みません ・ まったで戻せます</div>';
     else if(st.tsume&&!live.length&&TS.wait&&TS.wait.key===curKey())h+='<div class="st-ph st-wait"><b>'+(TS.wait.depth?TS.wait.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b>'+(TS.moreOn?'<span class="think"><i></i><i></i><i></i></span><button class="st-stop">止める</button>':'<button class="st-more">もっと読む</button>')+'</div>';
     else if(!live.length)h+='<div class="st-ph">あなたの候補手を考えています <span class="think"><i></i><i></i><i></i></span></div>';
-    else if(st.tsume&&!TS.reveal)h+='<button class="st-ph st-hint">ヒント ・ 答えを見る</button>'; // 詰将棋は答えになるので、はじめはかくす
+    else if(st.tsume&&!TS.reveal)h+='<div class="st-ph st-hid">答えはかくしてあります<button class="st-hint">ヒント</button></div>'; // 詰将棋は答えになるので、はじめはかくす。2026-12「まちがって押さないよう小さく」と言われ、枠いっぱいのボタンをやめて小さいボタンだけ押せるようにした
     else if(VIEW.hide&&!st.tsume)h+='<button class="st-ph st-reveal">'+aiName()+'の候補手はかくしてあります ・ 押すと見る</button>';
     else (study.shown=live.slice(),study.shownKey=curKey(),live).forEach(function(c,i){var t=pvText(c.pv,1)[0]||"",rest=pvText(c.pv,12).slice(1).join(" ");
       h+='<button class="cand'+(i===0?" best":"")+'" data-k="'+i+'"><i class="rk">'+(i+1)+'</i><b class="mv">'+t+'</b><span class="cv'+(c.ev<0?' neg':'')+'">'+evText(c.ev)+'</span><span class="cpv">'+rest+'</span><span class="go" aria-hidden="true">▶</span></button>';});
@@ -371,7 +371,7 @@ function render(movedSq){
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
   if(!st.over||ED.on)$("endBar").hidden=true;
-  $("bResign").querySelector(".lb").textContent=st.tsume?"メニュー":st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over||!!st.tsume); // 終わったあとは新しく始める入口にする
+  $("bResign").querySelector(".lb").textContent=st.tsume?"メニュー":st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over||!!st.tsume);document.querySelector(".ctrl").classList.toggle("ts",!!st.tsume); // 詰将棋では まった を大きく (2026-12 使う人に頼まれた) // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
   var h=S.hand[c],html="";
