@@ -13,10 +13,10 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea,U+30e2}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9,U+5927,U+4f1a,U+5165}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093,U+30fc,U+30c9}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j19-400-normal.woff2) format('woff2');unicode-range:U+516b}
@@ -457,3 +457,30 @@ body.edit #youSide{color:#ffaaa0}
 .cell.mated::after{content:"";position:absolute;inset:1px;border-radius:4px;box-shadow:inset 0 0 0 3px #ff5a48,0 0 14px rgba(255,80,60,.75);pointer-events:none;animation:mated 1.6s ease-in-out infinite}
 @keyframes mated{0%,100%{opacity:.35}50%{opacity:1}}
 body.edit #endBar{display:none!important}
+
+/* 大会モード: 時計つき・ヒントなしの対局 (使う人に頼まれた)。はじめの画面では「対局をはじめる」の横に金のボタン */
+.starts{display:grid;grid-template-columns:1.45fr 1fr;gap:8px}
+#startOv .starts .big{letter-spacing:.06em;white-space:nowrap}#startOv .starts .gold{padding:0;font-size:19px;letter-spacing:.02em;white-space:nowrap}
+#tkList{display:grid;gap:6px}
+#tkList button{display:flex;align-items:center;gap:12px;text-align:left;background:#e8dcc6;border-radius:12px;padding:9px 14px}
+#tkList b{font-family:'StartUI',var(--mincho);font-size:24px;font-weight:400;flex:0 0 66px}
+#tkList span{font-size:15px;font-weight:700}#tkList small{display:block;font-size:12px;font-weight:400;color:#7a6a55;margin-top:1px}
+#tkList button.on{background:#2a2018;color:#f6eedf}#tkList button.on small{color:#cdbfa8}
+/* はじまる前・止めているときの札。うしろの盤は見せない (止めて考えられないように) */
+#ckOv{z-index:25;background:#0a1226;-webkit-backdrop-filter:none;backdrop-filter:none}
+#ckOv h2{font-family:var(--mincho);font-size:28px;text-align:center}
+#ckOv p{text-align:center;color:#7a6a55;font-size:14px;line-height:1.7;margin-top:10px}#ckOv p b{display:block;font-size:18px;color:#2a2018}
+#ckOv .big{font-family:var(--mincho);font-size:21px;letter-spacing:.08em}
+/* 時計: 研究パネルの場所に 2 つ。動いている側を明るく、残り 10 秒で赤く */
+#study.tk{gap:8px}
+.ck-row{flex:1 1 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.ck{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;border:2px solid rgba(160,180,225,.18);background:rgba(0,0,0,.28);opacity:.6;min-width:0}
+.ck em{font-style:normal;font-size:14px;font-weight:700}.ck.me em{color:#ff9d90}.ck.ai em{color:#8fbaff}
+.ck b{font-size:54px;line-height:1;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#f6ecd8}
+.ck small{font-size:12px;color:var(--sub);white-space:nowrap}
+.ck.byo b{font-size:66px;color:#ffd36a}
+.ck.on{opacity:1}.ck.me.on{border-color:#e8503f;background:rgba(190,40,28,.2)}.ck.ai.on{border-color:#4f8ef0;background:rgba(40,95,215,.2)}
+.ck.me.on.low{background:#b3261a;border-color:#ffb4a8}.ck.me.on.low b,.ck.me.on.low em,.ck.me.on.low small{color:#fff}
+.ck-note{text-align:center;font-size:12px;color:var(--sub)}.ck-note.byo{color:#ffd36a;font-weight:700}
+.ctrl.tk{grid-template-columns:minmax(0,190px);justify-content:center}.ctrl.tk #bKif{display:none}
+.ctrl:has(#bUndo[hidden]):not(.tk){grid-template-columns:1fr 1fr}
