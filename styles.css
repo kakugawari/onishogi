@@ -191,7 +191,7 @@ body.rv #study,body.rv .ctrl,body.rv #info,body.rv #endBar{display:none!importan
 .rv-btns .rv-go{flex:2;font-family:var(--mincho);font-size:19px;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#d9493c,#a8241a);border-color:#ff9d90}
 .rv-wait{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.7;font-size:15px;color:#cdbfa8}
 /* 再生のあいだは下の ⏮ ◀ ▶ だけ押せる (高さは変えない) */
-body.rv.pv .rv-btns,body.rv.pv .rv-nav{visibility:hidden}body.rv.pv .rv-row{pointer-events:none}
+body.rv.pv .rv-btns{display:none}body.rv.pv .rv-nav{visibility:hidden}body.rv.pv .rv-row{pointer-events:none}
 .st-ph{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);border:1px dashed rgba(160,180,225,.2);border-radius:10px}
 .st-wait b{color:#f0c8b0;font-weight:700;font-size:14px}.st-wait button{font:inherit;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;border:1px solid #6f8fd6;background:#1d3a78;color:#fff}.st-wait .st-stop{border-color:#c98a80;background:#4a2428}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}

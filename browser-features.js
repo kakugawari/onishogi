@@ -79,7 +79,8 @@ async function wakareme(kit) {
     await p.shot('分かれ目');
     const b0 = await p.evaluate(board);
     await p.tap(cell(2, 7)); ok(await p.evaluate(() => !document.querySelector('#board .dest')), 'ふりかえりのあいだは、盤を押しても指せない');
-    await p.tap('.rv-row.good'); await p.tap('#pvNext'); const b1 = await p.evaluate(board); await p.shot('いい手のつづき');
+    await p.tap('.rv-row.good'); const fp = await p.evaluate(fits, '#pvClose'); if (await p.evaluate(() => !document.getElementById('pvNext').disabled)) await p.tap('#pvNext'); const b1 = await p.evaluate(board); await p.shot('いい手のつづき');
+    ok(fp.ok && await p.evaluate(() => scrollY + document.scrollingElement.scrollTop) === 0, `つづきを見ているあいだも、画面に収まる (下 ${fp.bottom})`);
     await p.tap('#pvClose'); const b2 = await p.evaluate(board);
     await p.tap('.rv-row.bad'); const m = await p.evaluate(() => document.getElementById('pvMove').textContent); await p.shot('指した手のつづき'); await p.tap('#pvClose');
     ok(b1 !== b0 && b2 === b0 && /３三角成/.test(m), `行を押すと盤でつづきを見られ、もどると分かれ目の局面 (${m})`);
