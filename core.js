@@ -599,13 +599,13 @@ function prove(isOr,r){
 function isDrop(m){return (m>>17)&15;}
 // 時間を区切って読む (区切りで止まったら 0。全体の締め切りは変えない)
 function proveIn(isOr,r,slice){var dl=deadline;deadline=Math.min(dl,now()+slice);var s=prove(isOr,r);if(stopF&&now()<dl)stopF=false;deadline=dl;return s;}
-// 玉方の番 (D 手以内に詰むと分かった局面): 無駄合いを除いて、いちばん長く逃げる受け。同じ長さなら、取る・逃げる手を合駒より先に。無駄合いしか無ければ move 0
+// 玉方の番 (D 手以内に詰むと分かった局面): 無駄合いを除いて、いちばん長く逃げる受け。同じ長さなら、合駒 (無駄合いでない物) を先に、次に取る・逃げる手 (2026-12「合駒がない」と子どもに言われた。前は合駒をいちばんあと)。無駄合いしか無ければ move 0
 // 長さは表に覚えた「詰む手数」(見つけた詰みの手数なので、ほんとうの手数以上) から始めて、長い順に「2 手短く詰まないか」を確かめる。
 // 確かめきれない (時間の区切り) ときはその手数のまま (長い詰みで 1 手ごとに全部を読み直すと、時間がいくらあっても足りなかった)
 function andPick(D){
   var L=legalMoves(true),cand=[];
   for(var i=0;i<L.length&&!stopF;i++){var m=L[i];make(m);
-    if(D-1>=1){var l=prove(true,D-1)===1?PL:-1;if(l>=0)cand.push({m:m,l:l,s:isDrop(m)?2:uCap[usp-1]?0:1,ok:false});}
+    if(D-1>=1){var l=prove(true,D-1)===1?PL:-1;if(l>=0)cand.push({m:m,l:l,s:isDrop(m)?-1:uCap[usp-1]?0:1,ok:false});}
     unmake(m);}
   for(var guard=0;guard<200&&!stopF;guard++){
     cand.sort(function(a,b){return b.l-a.l||a.s-b.s;});
@@ -667,7 +667,7 @@ function vAnd(B){
       for(var j=0;j<cs.length&&!fut;j++){make(cs[j]);bkey();look(BK1,BK2,handPack(),B);if(LT===2)fut=true;unmake(cs[j]);}
       if(!fut){bkey();look(BK1,BK2,handPack(),B-1);if(LT!==2)for(var j=0;j<cs.length&&!fut&&!stopF;j++){make(cs[j]);if(proveIn(false,B,200)===1)fut=true;unmake(cs[j]);}} // 表に無いときだけ読む
       if(fut){unmake(m);continue;}}
-    v=vOr(B-1);var sc=isDrop(m)?2:uCap[usp-1]?0:1;unmake(m);
+    v=vOr(B-1);var sc=isDrop(m)?-1:uCap[usp-1]?0:1;unmake(m);
     if(v>=PINF){worst=PINF;wm=0;break;}
     if(v+1>worst||(v+1===worst&&sc<ws)){worst=v+1;wm=m;ws=sc;}}
   if(!stopF)VM.set(k,{v:worst,m:wm});return worst;
