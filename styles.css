@@ -8,15 +8,15 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-97-400-normal.woff2) format('woff2');unicode-range:U+5c06}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-98-400-normal.woff2) format('woff2');unicode-range:U+76e4}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+60aa}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9,U+5927,U+4f1a,U+5165}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
@@ -190,6 +190,32 @@ body.rv #study,body.rv .ctrl,body.rv #info,body.rv #endBar{display:none!importan
 .rv-btns button{flex:1;height:50px;border-radius:14px;font-size:15px;font-weight:700;color:#f6ecd8;background:linear-gradient(180deg,#232c48,#10172b);border:1.5px solid #b88a3e}
 .rv-btns .rv-go{flex:2;font-family:var(--mincho);font-size:19px;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#d9493c,#a8241a);border-color:#ff9d90}
 .rv-wait{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.7;font-size:15px;color:#cdbfa8}
+/* 棋譜をみてもらう: 全部の手のふりかえり */
+#review:has(.rg){gap:5px}#review:has(.rg) .rv-nav{height:36px}#review:has(.rg) .rv-row{min-height:42px}
+.rg{display:block;width:100%;height:60px;flex:none;touch-action:none}
+.rg-bg{fill:rgba(255,255,255,.05)}.rg-mid{stroke:rgba(200,215,245,.35);stroke-dasharray:3 4}.rg-area{fill:rgba(232,80,63,.28)}.rg-line{fill:none;stroke:#ffb4a8;stroke-width:1.8;stroke-linejoin:round}
+.rg-pt{fill:#ff6a5a;stroke:#fff;stroke-width:1.2}.rg-now{stroke:#ffe7a6;stroke-width:2}
+.rv-head em{font-style:normal;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:13px;font-weight:800;border-radius:8px;padding:2px 9px;margin-left:4px;vertical-align:2px;color:#2a1408;background:#ffd36a}.rv-head em.bb{color:#fff;background:#d9493c}
+.rv-row em{white-space:nowrap}.rv-row.same span{font-size:14px;color:#cdbfa8}
+.rv-step button{flex:0 0 48px;height:46px;font-size:26px;line-height:1}.rv-step .rv-go{flex:1;font-size:17px}.rv-step .rv-x{flex:0 0 78px;font-size:14px}.rv-btns button:disabled{opacity:.35}
+.rv-prog{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}.rv-prog>b{font-family:var(--mincho);font-size:22px;color:#f6ecd8}.rv-prog .st-bar{flex:none;width:86%;background:rgba(255,255,255,.12)}.rv-prog .st-bar b{background:linear-gradient(90deg,#3b6fd8,#8fbaff)}.rv-prog small{font-size:12px;color:var(--sub)}
+/* 棋譜の名前が長くても、持ち駒の場所を取らない */
+body.rv .name>span,body.ki .name>span{display:inline-block;max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+/* 棋譜を入れる画面 */
+body.ki #study,body.ki .ctrl,body.ki #info,body.ki #endBar,body.ki #pvBar{display:none!important}
+#kin{margin:0 2px;padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);flex:1 1 0;display:flex;flex-direction:column;gap:7px;min-height:0}
+#kiSide{grid-template-columns:1fr 1fr}#kiSide button{padding:6px 4px;font-size:15px;color:#cfd8e6;background:rgba(255,255,255,.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kiSide button small{color:#9fb0c8;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#kiSide button.on{color:#2a2018;background:#f6eedf}#kiSide button.on small{color:#7a6a55}
+#kiMoves{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 10px;padding:4px 6px;border-radius:10px;background:rgba(0,0,0,.22);font-size:14px;color:#e8dcc4}
+#kiMoves span{white-space:nowrap}#kiMoves i{font-style:normal;font-size:11px;color:var(--sub);margin-right:3px}#kiMoves .now{color:#ffe7a6;font-weight:700}
+#kiMoves p{width:100%}.ki-ph{text-align:center;line-height:1.8;color:#cdbfa8;margin:auto 0;padding-top:14px}.ki-note{color:#ffb4a8;font-size:13px}
+.rv-btns .ki-go,.big.green{background:linear-gradient(180deg,#3f9a5a,#226b3a)}.rv-btns .ki-go{border-color:#a6e0b4}
+#handTop .hk.sel .koma{transform:rotate(180deg) translateY(-3px)}
+#impBoard small{display:block;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:12px;font-weight:400;letter-spacing:0;margin-top:2px;color:#d8f0de}
+.imp-or{margin-top:16px;font-size:12px;color:#7a6a55}
+#impText{width:100%;height:150px;margin-top:6px;font-family:ui-monospace,Menlo,monospace;font-size:16px;border:1px solid #d7c8ae;border-radius:10px;padding:10px;background:#fffaf0;color:#2a2018;resize:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#impOv .row2{margin-top:8px}#impFileL{text-align:center;cursor:pointer}#impMsg{min-height:18px;margin-top:6px;font-size:13px;color:#b1261a;text-align:center}#impOv #impGo{margin-top:6px}
+#miruList{max-height:min(520px,60vh);overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 /* 再生のあいだは下の ⏮ ◀ ▶ だけ押せる (高さは変えない) */
 body.rv.pv .rv-btns{display:none}body.rv.pv .rv-nav{visibility:hidden}body.rv.pv .rv-row{pointer-events:none}
 .st-ph{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);border:1px dashed rgba(160,180,225,.2);border-radius:10px}
@@ -353,7 +379,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .startBottom{margin-top:auto}
 #startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #startOv .tabs button.on{color:#fff}
-#startOv .tabs button[data-tab=game].on{background:#fff;color:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}
+#startOv .tabs button[data-tab=game].on{background:#fff;color:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}#startOv .tabs button[data-tab=kifu].on{background:#fff;color:#2e7d46}
 #startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px 12px 12px;min-height:202px}
 #startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
 #startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
@@ -363,10 +389,11 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .big{margin-top:8px}
 #startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
 #startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
+#startOv .tabs{grid-template-columns:repeat(3,1fr)}#tabKifu{border-color:#2e7d46!important}
 #startOv .tslead{color:#c4d2e6;margin:4px 0 0}
 #segTsN{grid-template-columns:repeat(2,1fr)} /* 詰将棋の問題の手数 (2026-12 3手と9手だけにした) */
 #startOv .startBottom,#startOv .startBottom button{font-family:'StartUI',"Hiragino Mincho ProN",serif;font-weight:400}
-#startOv .tabs button{font-size:21px;letter-spacing:.06em}#startOv .tabs button.on{font-size:22px}
+#startOv .tabs button{font-size:20px;letter-spacing:.03em}#startOv .tabs button.on{font-size:21px}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
 #startOv .big{font-size:20px;letter-spacing:.12em}#startOv .sub{font-size:15px;letter-spacing:.04em}
 #startOv .tslead{font-size:14px;letter-spacing:.03em}
