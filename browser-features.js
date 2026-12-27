@@ -74,7 +74,7 @@ async function wakareme(kit) {
     const v = await p.evaluate(() => ({ r: window.__app.review(), t: document.getElementById('review').innerText, hint: document.querySelectorAll('#board .cell.hint').length }));
     ok(seen && v.r.pts[0].p === 2 && /３三角成/.test(v.t) && v.r.pts[0].best !== '8h3c+' && v.r.pts[0].before > v.r.pts[0].after + 500 && v.hint >= 1,
       `角を捨てた 3 手目が分かれ目になり、指した手といい手が並ぶ (${v.t.replace(/\s+/g, ' ').slice(0, 90)})`);
-    const fr = await p.evaluate(fits, '.rv-go'), fb = await p.evaluate(fits, '.rv-row.bad'), fg = await p.evaluate(fits, '.rv-row.good');
+    const fr = await p.evaluate(fits, '#review .rv-go'), fb = await p.evaluate(fits, '.rv-row.bad'), fg = await p.evaluate(fits, '.rv-row.good');
     ok(fr.ok && fb.ok && fg.ok && fb.h >= 44 && fg.h >= 44, `ふりかえりの行とボタンが画面に収まる (行 ${fb.h}pt・ボタンの下 ${fr.bottom})`);
     await p.shot('分かれ目');
     const b0 = await p.evaluate(board);
@@ -86,7 +86,7 @@ async function wakareme(kit) {
     ok(b1 !== b0 && b2 === b0 && /３三角成/.test(m), `行を押すと盤でつづきを見られ、もどると分かれ目の局面 (${m})`);
     await p.tap('.rv-x'); await p.waitForTimeout(200);
     ok(await p.evaluate(board) === end && await p.evaluate(() => !document.getElementById('endBar').hidden && document.getElementById('review').hidden), '「とじる」で、終わった盤と結果にもどる');
-    await p.tap('.st-fork'); await wait(p, () => !!document.querySelector('.rv-go')); await p.tap('.rv-go');
+    await p.tap('.st-fork'); await wait(p, () => !!document.querySelector('#review .rv-go')); await p.tap('#review .rv-go');
     const ask = await p.evaluate(() => document.getElementById('rvOv').classList.contains('on') && !document.getElementById('rvSave').hidden); await p.shot('保存するか聞く');
     await p.tap('#rvSave');
     const re = await wait(p, () => document.querySelectorAll('#study .cand').length === 3);
@@ -111,12 +111,12 @@ async function wakareme(kit) {
     const won = await forkOf(1); await p.tap('#bKifClose'); const ts = await forkOf(2); await p.tap('#bKifClose'); const lost = await forkOf(0);
     ok(won.h && ts.h && !lost.h && lost.t >= 59 && lost.b <= 898, `保存した棋譜は、負けた対局だけ「分かれ目からもう一回」が出て、札は画面に収まる (${lost.t}〜${lost.b})`);
     await p.shot('保存した棋譜から');
-    await p.tap('#bKifFork'); const seen = await wait(p, () => !!document.querySelector('.rv-go'));
+    await p.tap('#bKifFork'); const seen = await wait(p, () => !!document.querySelector('#review .rv-go'));
     const before = await p.evaluate(() => localStorage.getItem('onishogi'));
     ok(seen && before === seed.onishogi && (await p.evaluate(() => window.__app.review().pts[0].p)) === 2, '保存した棋譜からも分かれ目が見つかり、指しかけの対局は消えない');
     await p.tap('.rv-x'); await p.waitForTimeout(150);
     ok(await p.evaluate(() => document.getElementById('recOv').classList.contains('on')) && await p.evaluate(() => localStorage.getItem('onishogi')) === seed.onishogi, 'とじると、保存した棋譜の一覧にもどる');
-    await p.locator('#recList .recopen').first().tap(); await p.tap('#bKifFork'); await wait(p, () => !!document.querySelector('.rv-go')); await p.tap('.rv-go');
+    await p.locator('#recList .recopen').first().tap(); await p.tap('#bKifFork'); await wait(p, () => !!document.querySelector('#review .rv-go')); await p.tap('#review .rv-go');
     ok(await p.evaluate(() => document.getElementById('rvOv').classList.contains('on') && /指しかけ/.test(document.getElementById('rvAskT').textContent)), '指しかけの対局があれば、消してよいか聞く');
     await p.shot('指しかけがあるとき');
     await p.tap('#rvNo'); await p.tap('.rv-x'); await p.tap('#bRecClose'); await p.tap('#bResume');
