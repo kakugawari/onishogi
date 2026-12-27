@@ -147,6 +147,8 @@ async function miru(kit) {
     await p.tap('#kiClose'); await p.tap('#bMiru'); await p.fill('#impText', kif); await p.tap('#impGo');
     const k = await p.evaluate(() => ({ k: window.__app.ki(), t: document.getElementById('kiSide').innerText })); await p.shot('読みこんだところ');
     const f2 = await p.evaluate(fits, '#kiGo'); ok(k.k.n === 22 && /ひな/.test(k.t) && /あいて<b>くん/.test(k.t) && f2.ok, `KIF を貼ると 22 手ぜんぶ入り、名前も出る。ボタンが画面に収まる (下 ${f2.bottom})`);
+    const lw = await p.evaluate(() => { const e = document.getElementById('youName'), t = e.textContent; e.textContent = 'とてもながいなまえのひなちゃんとおともだち'; const r = Math.round(document.getElementById('handBot').getBoundingClientRect().width); e.textContent = t; return r; });
+    ok(lw >= 150, `名前が長くても、持ち駒の場所が残る (幅 ${lw}pt)`);
     await p.tap('#kiGo'); await p.waitForTimeout(5000); await p.shot('みているところ');
     const done = await wait(p, () => window.__app.review() && !window.__app.review().busy);
     const v = await p.evaluate(() => ({ r: window.__app.review(), t: document.getElementById('review').innerText }));
