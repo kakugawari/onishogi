@@ -25,7 +25,7 @@
     <div id="board"></div>
   </div>
   <div class="bar" id="botBar">
-    <div class="who"><div class="face you">先</div><div class="name"><span>あなた</span><em class="tag">手番</em><small id="youSide">先手</small></div></div>
+    <div class="who"><div class="face you">先</div><div class="name"><span id="youName">あなた</span><em class="tag">手番</em><small id="youSide">先手</small></div></div>
     <div class="hand" id="handBot"></div>
   </div>
   <div id="status"></div>
@@ -33,6 +33,11 @@
   <div id="info"></div>
   <div id="study" hidden></div>
   <div id="review" hidden></div>
+  <div id="kin" hidden>
+    <div class="seg" id="kiSide"><button data-v="0"></button><button data-v="1"></button></div>
+    <div id="kiMoves"></div>
+    <div class="rv-btns"><button id="kiUndo">1手もどす</button><button id="kiGo" class="rv-go ki-go">みてもらう</button><button id="kiClose">とじる</button></div>
+  </div>
   <div id="editPanel" hidden>
     <div class="ed-pal" id="edPal"><button id="edSide" class="sd" aria-label="置く駒の向きを切りかえる"><span>▲</span>攻め方</button><button data-t="8">玉</button><button data-t="7">飛</button><button data-t="6">角</button><button data-t="5">金</button><button data-t="4">銀</button><button data-t="3">桂</button><button data-t="2">香</button><button data-t="1">歩</button><button data-t="-1" class="er">消す</button></div>
     <div class="ed-msg" id="edMsg"></div>
@@ -71,7 +76,7 @@
   <h1 class="title">VS水匠</h1>
   <div class="credit">水匠5 (たややん) / やねうら王 V7.62 (GPLv3)</div>
   <div class="startBottom">
-  <div class="tabs" id="startTabs" role="tablist"><button data-tab="game" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 15.5 4 17.5 18.5H2.5L4.5 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>対局</button><button data-tab="tsume" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.3 2v16M12.7 2v16M2 7.3h16M2 12.7h16" stroke="currentColor" stroke-width="1.2"/></svg>詰将棋</button></div>
+  <div class="tabs" id="startTabs" role="tablist"><button data-tab="game" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 15.5 4 17.5 18.5H2.5L4.5 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>対局</button><button data-tab="tsume" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.3 2v16M12.7 2v16M2 7.3h16M2 12.7h16" stroke="currentColor" stroke-width="1.2"/></svg>詰将棋</button><button data-tab="kifu" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h9l3 3v13H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 8h6M7 11h6M7 14h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>棋譜</button></div>
   <div class="tabp" id="tabGame">
     <h3>あなたの番</h3>
     <div class="seg" id="segSide">
@@ -93,6 +98,11 @@
     <div class="subs"><button class="sub" id="bTsMake">詰将棋をつくる</button>
     <button class="sub" id="bTsList">保存した詰将棋</button></div>
   </div>
+  <div class="tabp" id="tabKifu" hidden>
+    <div class="tslead">大会などの棋譜を入れると、悪かった手と、かわりのいい手がわかります</div>
+    <button class="big green" id="bMiru">棋譜をみてもらう</button>
+    <div class="subs"><button class="sub" id="bMiruList">みてもらった棋譜</button></div>
+  </div>
   </div>
 </div></div>
 
@@ -105,6 +115,25 @@
   <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">投了しますか?</div>
   <button class="big" id="bResignYes">投了する</button>
   <button class="sub" id="bResignNo">つづける</button>
+</div></div>
+
+<div class="ov" id="impOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">棋譜を入れる</div>
+  <button class="gold" id="impMore" hidden></button>
+  <button class="big green" id="impBoard">盤で入れる<small>紙の棋譜を見ながら、駒を動かす</small></button>
+  <div class="imp-or">字の棋譜があるとき (KIF・KI2・CSA)</div>
+  <textarea id="impText" placeholder="ここに棋譜を貼ります" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+  <div class="row2"><button class="sub" id="impPaste">貼りつける</button><label class="sub" id="impFileL">ファイル<input type="file" id="impFile" hidden></label></div>
+  <div id="impMsg"></div>
+  <button class="big" id="impGo">この棋譜を読む</button>
+  <button class="sub" id="impClose">とじる</button>
+</div></div>
+
+<div class="ov" id="miruOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">みてもらった棋譜</div>
+  <div class="recnote" id="miruNote"></div>
+  <div id="miruList"></div>
+  <button class="sub" id="miruClose">とじる</button>
 </div></div>
 
 <div class="ov" id="rvOv"><div class="card">
@@ -170,6 +199,8 @@
 <script src="./tsume.js"></script>
 <script src="./problems.js"></script>
 <script src="./kifu-sheet.js"></script>
+<script src="./kit.js"></script>
+<script src="./kifu.js"></script>
 <script src="./review.js"></script>
 <script src="./app.js"></script>
 </body>

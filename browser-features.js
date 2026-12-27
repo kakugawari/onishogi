@@ -124,6 +124,69 @@ async function wakareme(kit) {
   }
 }
 
-module.exports = { wakareme };
+// 13 手目 (飛車を取られる ▲９六歩) と 19 手目 (角をただで捨てる ▲５二角) が悪い手の将棋
+const TAIKAI = '7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d P*2c 9g9f 1c1d 2d2h 9c9d 8h2b+ 3a2b B*5b 6a5b 2h2f 7a6b';
+const SJIS = 'juiNh4qEgUaVvY7oDQqQ5o7ogUaC0ILIDQqM447ogUaCoIKigsSCrYLxDQqO6JCULS0tLY53jugtLS0tLS0tLS2PwZTvjp6K1C0tDQogICAxIIJWmFqV4Cg3NykgICAoIDA6MDMvMDA6MDA6MDMpDQogICAyIIJSjmyV4CgzMykgICAoIDA6MDIvMDA6MDA6MDIpDQogICAzIIJSjk+KcJCsKDg4KQ0KICAgNCCTr4FAjGooMjEpDQogICA1IJOKl7kNCg=='; // Shift_JIS の KIF (4 手・先手 ひな)
+async function miru(kit) {
+  const { ok, section } = kit; section('棋譜をみてもらう');
+  const kifu = require('./kifu.js'), K = require('./kit.js');
+  const kif = kifu.writeKif(kifu.fromMoves(K.START, toMoves(TAIKAI), { 先手: 'ひな', 後手: 'あいて<b>くん' }));
+  { // 貼る → 確かめる → みてもらう → 悪かった手 → 一覧から見直す
+    const keep = { onishogi: JSON.stringify({ evals: [], player: 0, level: 1, eng: 0, moves: toMoves('2g2f 8c8d'), kif: ['２六歩(27)', '８四歩(83)'], over: null }), onishogi_kifs: JSON.stringify([rec({})]) };
+    const p = await open(kit, keep); p.tag = 'c';
+    await p.tap('#startTabs button[data-tab="kifu"]'); await p.waitForTimeout(800); const f0 = await p.evaluate(fits, '#bMiruList'), top = await p.evaluate(() => Math.round(document.getElementById('startTabs').getBoundingClientRect().top));
+    ok(f0.ok && top > 600, `はじめの札に「棋譜」のタブがあり、絵の駒を隠さない (タブの上 ${top}・下 ${f0.bottom})`); await p.shot('棋譜のタブ');
+    await p.tap('#bMiru'); await p.waitForTimeout(200); await p.shot('棋譜を入れる'); const f1 = await p.evaluate(fits, '#impClose'); ok(f1.ok, `入れ方の札が画面に収まる (下 ${f1.bottom})`);
+    await p.tap('#impGo'); const m1 = await p.evaluate(() => document.getElementById('impMsg').textContent);
+    await p.fill('#impText', 'こんにちは'); await p.tap('#impGo'); const m2 = await p.evaluate(() => document.getElementById('impMsg').textContent);
+    ok(/貼って/.test(m1) && /見つかりません/.test(m2), 'からっぽ・棋譜でない字は、そう言ってくれる');
+    await p.fill('#impText', '手数----指手---------消費時間--\n   1 ７六歩(77)\n   2 ５五歩(53)\n'); await p.tap('#impGo');
+    const bad = await p.evaluate(() => ({ k: window.__app.ki(), t: document.getElementById('kiMoves').innerText })); await p.shot('読めない手');
+    ok(bad.k && bad.k.n === 1 && /2手目/.test(bad.t) && /盤で入れられます/.test(bad.t), `読めない手があれば、そこまで入れて知らせる (${bad.t.replace(/\s+/g, ' ')})`);
+    await p.tap('#kiClose'); await p.tap('#bMiru'); await p.fill('#impText', kif); await p.tap('#impGo');
+    const k = await p.evaluate(() => ({ k: window.__app.ki(), t: document.getElementById('kiSide').innerText })); await p.shot('読みこんだところ');
+    const f2 = await p.evaluate(fits, '#kiGo'); ok(k.k.n === 22 && /ひな/.test(k.t) && /あいて<b>くん/.test(k.t) && f2.ok, `KIF を貼ると 22 手ぜんぶ入り、名前も出る。ボタンが画面に収まる (下 ${f2.bottom})`);
+    await p.tap('#kiGo'); await p.waitForTimeout(5000); await p.shot('みているところ');
+    const done = await wait(p, () => window.__app.review() && !window.__app.review().busy);
+    const v = await p.evaluate(() => ({ r: window.__app.review(), t: document.getElementById('review').innerText }));
+    ok(done && v.r.an === 23 && v.r.pts.some((x) => x.p === 12) && v.r.pts.some((x) => x.p === 18) && v.r.pts.every((x) => x.p % 2 === 0) && v.r.p === v.r.pts[0].p,
+      `ひな (先手) の悪かった手が見つかる (${v.r.pts.map((x) => (x.p + 1) + '手目 いい手 ' + x.best).join(' / ')})`);
+    const fr = await p.evaluate(fits, '.rv-step .rv-go'), fg = await p.evaluate(fits, '.rv-row.good'), fx = await p.evaluate(fits, '.rv-x'); ok(fr.ok && fg.ok && fx.ok && fg.h >= 38, `結果の画面が収まる (行 ${fg.h}pt・下 ${fr.bottom})`); await p.shot('悪かった手');
+    await p.tap('.rv-nav[data-j="1"]'); const p2 = await p.evaluate(() => window.__app.review().p); await p.shot('次の悪かった手');
+    await p.tap('.rv-row.good'); await p.tap('#pvNext'); await p.shot('いい手のつづき'); await p.tap('#pvClose');
+    await p.tap('.rv-step [data-s="1"]'); const p3 = await p.evaluate(() => window.__app.review().p); await p.shot('あいての手');
+    const bx = await p.locator('.rg').boundingBox(); await p.touchscreen.tap(bx.x + bx.width * 0.99, bx.y + 30); const p4 = await p.evaluate(() => window.__app.review().p); await p.shot('おわり');
+    ok(p2 === v.r.pts[1].p && p3 === p2 + 1 && p4 === 22, `▶ で次の悪かった手、› で 1 手ずつ、グラフを押すとその手へとぶ (${p2 + 1}手目 → ${p3} → ${p4})`);
+    await p.tap('.rv-x'); await p.waitForTimeout(200); await p.tap('#bMiruList'); await p.shot('みてもらった棋譜');
+    const same = await p.evaluate((s) => Object.keys(s).filter((k) => localStorage.getItem(k) !== s[k]), keep);
+    ok(same.length === 0 && await p.evaluate(() => !localStorage.getItem('onishogi_kin') && JSON.parse(localStorage.getItem('onishogi_miru')).length === 1), '指しかけの対局・保存した棋譜はそのままで、みてもらった結果が残る');
+    await p.reload(); await kit.settle(p); await p.tap('#bMiruList'); await p.tap('#miruList .recopen');
+    const again = await p.evaluate(() => window.__app.review()); ok(!again.busy && JSON.stringify(again.pts.map((x) => [x.p, x.best])) === JSON.stringify(v.r.pts.map((x) => [x.p, x.best])), '開き直しても、みてもらった結果をすぐ見られる (読み直さない)');
+    await p.tap('.rv-step .rv-go'); const ask = await p.evaluate(() => /指しかけ/.test(document.getElementById('rvAskT').textContent) && document.getElementById('rvOv').classList.contains('on')); await p.tap('#rvPlain');
+    ok(ask && await wait(p, (n) => JSON.parse(localStorage.getItem('onishogi')).moves.length === n && document.querySelectorAll('#study .cand').length === 3, v.r.pts[0].p) && await p.evaluate(() => document.getElementById('youName').textContent) === 'あなた', '悪かった手の所から、水匠と指せる');
+    await p.context().close();
+  }
+  { // 盤で入れる (紙の棋譜)。先手も後手も自分で動かす
+    const p = await open(kit); p.tag = 'd';
+    await p.tap('#startTabs button[data-tab="kifu"]'); await p.tap('#bMiru'); await p.tap('#impBoard'); await p.shot('盤で入れる');
+    const mv = async (a, b) => { await p.tap(cell(...a)); await p.tap(cell(...b)); }, n = () => p.evaluate(() => window.__app.ki().n);
+    await p.tap(cell(3, 3)); const t0 = await p.evaluate(() => document.getElementById('toast').textContent); await mv([7, 7], [7, 6]); await mv([3, 3], [3, 4]); await mv([8, 8], [2, 2]); await p.tap('#pY'); await mv([3, 1], [2, 2]);
+    await p.locator('#handBot .hk').first().tap(); const drops = await p.locator('#board .dest').count(); await p.tap(cell(5, 5));
+    await p.locator('#handTop .hk').first().tap(); const drops2 = await p.locator('#board .dest').count(); await p.shot('あいての持ち駒'); await p.tap(cell(5, 4));
+    const a = await n(), tx = await p.evaluate(() => document.getElementById('kiMoves').innerText.replace(/\s+/g, ' ')); await p.shot('入れているところ');
+    ok(/先手の番/.test(t0) && drops > 40 && drops2 > 40 && a === 6 && /５五角打/.test(tx) && /５四角打/.test(tx), `両方の駒を動かして入れられる。取る・成る・打つも (${tx})`);
+    await p.tap('#kiUndo'); const b = await n(); await p.reload(); await kit.settle(p); await p.tap('#bMiru'); const more = await p.evaluate(() => document.getElementById('impMore').textContent); await p.shot('つづきがあるとき'); await p.tap('#impMore');
+    ok(b === 5 && /5手/.test(more) && await n() === 5, `1 手もどせて、とちゅうで閉じても続きから入れられる (${more})`);
+    await p.tap('#kiSide button[data-v="1"]'); const fl = await p.evaluate(() => document.querySelector('#board .cell[data-i="80"]').textContent + document.getElementById('files').textContent[0]);
+    ok(fl === '香１', '「後手」をえらぶと、盤が後手から見た向きになる'); await p.tap('#kiSide button[data-v="0"]');
+    await p.tap('#kiGo'); await wait(p, () => window.__app.review() && window.__app.review().an >= 2); await p.tap('.rv-x'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => document.getElementById('startOv').classList.contains('on') && !!localStorage.getItem('onishogi_kin')), 'みている途中でやめても、入れた棋譜は残る');
+    await p.tap('#bMiru'); await p.setInputFiles('#impFile', { name: 'a.kif', mimeType: 'text/plain', buffer: Buffer.from(SJIS, 'base64') });
+    ok(await wait(p, () => window.__app.ki() && window.__app.ki().n === 4 && /ひな/.test(document.getElementById('kiSide').innerText), null, 5000), 'Shift_JIS のファイルからも読める');
+    await p.context().close();
+  }
+}
+
+module.exports = { wakareme, miru };
 // 道具 (機能の名前ではないので、数えるときに出てこないように)
 for (const [k, v] of Object.entries({ open, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
