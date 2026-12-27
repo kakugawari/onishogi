@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const PORT = Number(process.env.PORT || 8123);
 const URL = `http://localhost:${PORT}/`;
 const ROOT = __dirname;
+const features = require('./browser-features.js'); // 機能ごとの確認 (ふりかえり など)
 const CHROMIUM = process.env.CHROMIUM_PATH;   // 手元の Chromium を使いたいとき
 
 let passed = 0;
@@ -110,7 +111,14 @@ async function run() {
   const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
   const errors = [];
 
+  const kit = { browser, URL, settle, ok, section, errors };
   try {
+    // ONLY=wakareme npm run test:ui のように、機能の名前を渡すとそれだけ流す (SHOTS=フォルダ で画面の絵も撮る)
+    if (process.env.ONLY) {
+      for (const k of process.env.ONLY.split(',')) await features[k](kit);
+      section('エラー'); ok(errors.length === 0, errors.length ? '画面のエラー: ' + errors.join(' / ') : 'JS エラーなし');
+      console.log(`\n${passed} 件合格 / ${failed} 件失敗`); process.exitCode = failed ? 1 : 0; return;
+    }
     // ------------------------------------------------ スマホで開く
     section('スマホで開く');
     const context = await browser.newContext({ ...devices['iPhone 13'] });
@@ -320,6 +328,8 @@ async function run() {
         `指すと水匠が考え、応えたあと、あなたの手の良し悪しと新しい候補手が出る。下のボタンは動かない (${after.g.replace(/\s+/g, ' ')} / 最善は ${best} / ボタンの上 ${y0}→${mid.y}→${after.y})`);
       await yctx.close();
     }
+
+    for (const k of Object.keys(features)) await features[k](kit);
 
     // ------------------------------------------------ 詰将棋 (盤面を自分で作って、水匠を玉方にして解く)
     section('詰将棋');
