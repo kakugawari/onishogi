@@ -570,7 +570,7 @@ function ckTick(){
   if(!ckRun())return false;
   var main=ck.t[c]>0;if(Taikai.use(ck,c,dt)){ckOut(c);return true;}
   if(c===st.player){
-    if(main&&ck.t[c]<=0){toast("持ち時間がなくなりました ・ ここから 1手"+Taikai.plan(ck.id).b+"秒");beep(660,.5);}
+    if(main&&ck.t[c]<=0)beep(660,.5); // 知らせの字は時計の下 (ckDraw)。下に浮かぶ札 (toast) は時計に重なった
     var v=Taikai.view(ck,c,true);if(v.s!==CK.beep){CK.beep=v.s;if((v.byo||v.low)&&(v.s===10||v.s<=5))beep(v.s<=5?1175:880,.09);}
   }
   ckDraw();return false;
@@ -585,12 +585,13 @@ function beep(f,len){var a=ac();if(!a)return;var t=a.currentTime,o=a.createOscil
 function ckPanel(el){
   if(!el.classList.contains("tk")||!$("ckMe")){
     el.className="tk";el.hidden=false;var f=function(id,c,n){return '<div class="ck '+c+'" id="'+id+'"><em>'+n+'</em><b></b><small></small></div>';};
-    el.innerHTML='<div class="ck-row">'+f("ckMe","me","あなた")+f("ckAi","ai",aiName())+'</div><div class="ck-note">形勢と候補の手は、対局が終わると見られます</div>';
+    el.innerHTML='<div class="ck-row">'+f("ckMe","me","あなた")+f("ckAi","ai",aiName())+'</div><div class="ck-note" id="ckNote"></div>';
   }
   ckDraw();
 }
 function ckDraw(){
-  if(!tkOn()||!$("ckMe"))return;var ck=st.clk,p=Taikai.plan(ck.id);
+  if(!tkOn()||!$("ckMe"))return;var ck=st.clk,p=Taikai.plan(ck.id),n=$("ckNote"),nb=ck.t[st.player]<=0&&p.b>0;
+  if(n.classList.contains("byo")!==nb||!n.textContent){n.classList.toggle("byo",nb);n.textContent=nb?"持ち時間がなくなりました ・ 1手"+p.b+"秒までに指します":"形勢と候補の手は、対局が終わると見られます";}
   [["ckMe",st.player],["ckAi",st.player^1]].forEach(function(x){
     var e=$(x[0]),v=Taikai.view(ck,x[1],S.side===x[1]),on=S.side===x[1],cl="ck "+(x[0]==="ckMe"?"me":"ai")+(on?" on":"")+(v.byo?" byo":"")+(on&&v.low?" low":""),t=v.byo?"秒読み ・ 1手"+p.b+"秒":p.b?"切れたら 1手"+p.b+"秒":"切れたら負け";
     if(e.className!==cl)e.className=cl;if(e.children[1].textContent!==v.text)e.children[1].textContent=v.text;if(e.children[2].textContent!==t)e.children[2].textContent=t;

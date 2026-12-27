@@ -261,8 +261,8 @@ async function taikai(kit) {
     await p.tap('#ckGo'); await turn(2); const h = await p.evaluate(hint); ok(!h.bad && h.btns === '投了', 'つづきから指しても、形勢と候補手は出ない');
   }
   { // 秒読み
-    await set({ t: [900, 500000] }); await p.waitForTimeout(1300); const a = await ck(), t = await p.evaluate(() => ({ b: document.querySelector('#ckMe b').textContent, s: document.querySelector('#ckMe small').textContent, toast: document.getElementById('toast').textContent })); await p.shot('秒読み');
-    ok(a.t[0] === 0 && a.u > 28000 && a.run && /^(29|30)$/.test(t.b) && /秒読み/.test(t.s) && /30秒/.test(t.toast), `持ち時間がなくなると秒読みになり、知らせが出る (${t.b} ${t.s}・${t.toast})`);
+    await set({ t: [900, 500000] }); await p.waitForTimeout(1300); const a = await ck(), t = await p.evaluate(() => ({ b: document.querySelector('#ckMe b').textContent, s: document.querySelector('#ckMe small').textContent, note: document.getElementById('ckNote').textContent, toast: document.getElementById('toast').classList.contains('on') })); await p.shot('秒読み');
+    ok(a.t[0] === 0 && a.u > 28000 && a.run && /^(29|30)$/.test(t.b) && /秒読み/.test(t.s) && /なくなりました/.test(t.note) && !t.toast, `持ち時間がなくなると秒読みになり、時計に重ならずに知らせが出る (${t.b} ${t.s}・${t.note})`);
     await set({ u: 9400 }); await p.waitForTimeout(300); const low = await p.evaluate(() => document.getElementById('ckMe').className); await p.shot('残り10秒');
     ok(/low/.test(low), '残り 10 秒で時計が赤くなる');
     await mv([8, 8], [3, 3]); await p.waitForTimeout(100); await set({ u: 30000 }); await p.tap('#pY'); await turn(4); const b = await ck();
