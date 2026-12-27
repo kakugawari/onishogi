@@ -481,6 +481,6 @@ body.edit #endBar{display:none!important}
 .ck.byo b{font-size:66px;color:#ffd36a}
 .ck.on{opacity:1}.ck.me.on{border-color:#e8503f;background:rgba(190,40,28,.2)}.ck.ai.on{border-color:#4f8ef0;background:rgba(40,95,215,.2)}
 .ck.me.on.low{background:#b3261a;border-color:#ffb4a8}.ck.me.on.low b,.ck.me.on.low em,.ck.me.on.low small{color:#fff}
-.ck-note{text-align:center;font-size:12px;color:var(--sub)}
+.ck-note{text-align:center;font-size:12px;color:var(--sub)}.ck-note.byo{color:#ffd36a;font-weight:700}
 .ctrl.tk{grid-template-columns:minmax(0,190px);justify-content:center}.ctrl.tk #bKif{display:none}
 .ctrl:has(#bUndo[hidden]):not(.tk){grid-template-columns:1fr 1fr}
