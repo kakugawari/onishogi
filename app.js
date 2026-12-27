@@ -276,6 +276,7 @@ function yoLine(l){
   if(l.indexOf("info ")===0&&l.indexOf(" score ")>0){
     var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
     var pv=l.match(/ pv (.+)$/);
+    if(sc&&pv&&!/ (lower|upper)bound/.test(l))YO.full={kind:sc[1],v:+sc[2],pv:pv[1].trim().split(/\s+/),depth:m?+m[1]:0}; // 途中の読み (…bound) は手順が 1 手で切れることがある
     if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2],pv:pv?pv[1].trim().split(/\s+/):[]};
     anaLine(l);
   }
@@ -313,10 +314,10 @@ function yoScore(inf){return inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-
 // ふりかえり用: 好きな局面を ms だけ読む → {ev: 手番の側から見た評価, pv, best (USI)}。alive() が false なら読まずに null
 function yoRead(pos,ms,alive){return yoQ(function(){return anaHalt().then(function(){
   if(!alive())return null;
-  yoSend("setoption name MultiPV value 1");YO.info=null;YO.searching++;
+  yoSend("setoption name MultiPV value 1");YO.info=YO.full=null;YO.searching++;
   var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+ms);
   return w.then(function(l){YO.searching--;if(!alive())return null;
-    var b=l.split(/\s+/)[1],inf=YO.info,mv=/^(resign|win|none)$/.test(b)?null:b;
+    var b=l.split(/\s+/)[1],mv=/^(resign|win|none)$/.test(b)?null:b,inf=YO.full&&(!mv||YO.full.pv[0]===mv)?YO.full:YO.info;
     return {ev:inf?yoScore(inf):b==="win"?30000:b==="resign"?-30000:0,pv:inf&&inf.pv.length&&(!mv||inf.pv[0]===mv)?inf.pv:mv?[mv]:[],best:mv,depth:inf?inf.depth:0};});
 });});}
 // 水匠が使えない端末では、内蔵AI で読む (手順は最善手 1 つだけ)

@@ -214,7 +214,7 @@ body.ki #study,body.ki .ctrl,body.ki #info,body.ki #endBar,body.ki #pvBar{displa
 #impOv .row2{margin-top:8px}#impFileL{text-align:center;cursor:pointer}#impMsg{min-height:18px;margin-top:6px;font-size:13px;color:#b1261a;text-align:center}#impOv #impGo{margin-top:6px}
 #miruList{max-height:min(520px,60vh);overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 /* 再生のあいだは下の ⏮ ◀ ▶ だけ押せる (高さは変えない) */
-body.rv.pv .rv-btns,body.rv.pv .rv-nav{visibility:hidden}body.rv.pv .rv-row{pointer-events:none}
+body.rv.pv .rv-btns{display:none}body.rv.pv .rv-nav{visibility:hidden}body.rv.pv .rv-row{pointer-events:none}
 .st-ph{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);border:1px dashed rgba(160,180,225,.2);border-radius:10px}
 .st-wait b{color:#f0c8b0;font-weight:700;font-size:14px}.st-wait button{font:inherit;font-size:14px;line-height:1;padding:7px 12px;border-radius:999px;border:1px solid #6f8fd6;background:#1d3a78;color:#fff}.st-wait .st-stop{border-color:#c98a80;background:#4a2428}
 #info{font-size:11px;color:var(--sub);text-align:center;min-height:14px}
