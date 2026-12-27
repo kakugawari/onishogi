@@ -227,3 +227,4 @@ async function komaochi(kit) {
 module.exports = { wakareme, miru, komaochi };
 // 道具 (機能の名前ではないので、数えるときに出てこないように)
 for (const [k, v] of Object.entries({ open, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
+Object.assign(module.exports, require('./extra-features.js'));

@@ -1,0 +1,29 @@
+# 見た目と動きの確認だけの、一時的な仕事 (main には入れない)
+name: check
+on:
+  push:
+    branches: [claude/onishogi-check]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [miru, komaochi]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: node browser-test.js
+        env:
+          ONLY: ${{ matrix.part }}
+          SHOTS: out
+      - if: always()
+        run: |
+          mkdir -p out && cp -r out /tmp/out && cd /tmp/out && git init -q && git add -A && git -c user.name=shots -c user.email=shots@localhost commit --allow-empty -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/claude/onishogi-check-shots-${{ matrix.part }}"
