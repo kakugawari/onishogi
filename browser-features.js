@@ -213,7 +213,7 @@ async function komaochi(kit) {
   ok(/手合割：二枚落ち\n下手：あなた\n上手：水匠/.test(kif) && /5手で上手の勝ち/.test(kif) && G.moves.length === 5 && !G.notes.length && G.start === F.HANDI['二枚落ち'] && /▲投了/.test(ls), '棋譜に「手合割：二枚落ち」と上手・下手が入り、ほかのソフトの形で読み直せる');
   await p.tap('#bPrint'); await p.waitForTimeout(600); await p.shot('印刷用'); await p.tap('#bPrintClose'); await p.tap('#bKifClose');
   await p.tap('.st-fork'); const fk = await wait(p, () => window.__app.review() && window.__app.review().pts.length > 0); await p.shot('分かれ目');
-  const fp = await p.evaluate(() => window.__app.review().pts[0]); await p.tap('.rv-go'); if (await p.evaluate(() => document.getElementById('rvOv').classList.contains('on'))) await p.tap('#rvPlain');
+  const fp = await p.evaluate(() => window.__app.review().pts[0]); await p.tap('#review .rv-go'); if (await p.evaluate(() => document.getElementById('rvOv').classList.contains('on'))) await p.tap('#rvPlain');
   ok(fk && fp.p === 3 && await turn(3) && await p.evaluate(() => !!JSON.parse(localStorage.getItem('onishogi')).start), `駒落ちの負けた将棋でも、分かれ目 (${fp.p + 1}手目) から指し直せる`);
   await p.tap('#bResign'); await p.tap('#bResignYes'); await p.waitForTimeout(300); await p.tap('#bResign'); await p.tap('#bRecs'); const row = await p.evaluate(() => document.getElementById('recList').innerText); await p.shot('保存した棋譜');
   ok(/二枚落ち ・ 5手/.test(row) && /先手 ・ 10手/.test(row), '保存した棋譜の一覧に「二枚落ち」と出て、前の版の棋譜もそのまま並ぶ'); await p.tap('#bRecClose');
