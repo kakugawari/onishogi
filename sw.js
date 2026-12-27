@@ -5,7 +5,7 @@
  * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
  *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
  * 中身を変えたら VERSION を上げる (水匠の wasm は ENGINE の入れ物に分けてあり、VERSION を上げても取り直さない) */
-const VERSION = 'v45';
+const VERSION = 'v46';
 const CACHE = 'onishogi-' + VERSION;
 // 水匠 (62MB) は別の入れ物に分け、アプリを直しても取り直さない (2026-12)。水匠そのものを替えたときだけ、この名前を変える
 const ENGINE = 'onishogi-engine-suisho5-762';
@@ -15,7 +15,7 @@ const CORE = ['./', './index.html', './styles.css', './core.js', './kifu-sheet.j
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
-// v44 までは水匠も版ごとの入れ物に入っていた。古い入れ物を消す前に移す (移せなければ、次に使うとき取り直すだけ)
+// v45 までは水匠も版ごとの入れ物に入っていた。古い入れ物を消す前に移す (移せなければ、次に使うとき取り直すだけ)
 async function keepEngine(olds) {
   const eng = await caches.open(ENGINE);
   if ((await eng.keys()).length) return;
