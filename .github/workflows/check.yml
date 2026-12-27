@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [miru, komaochi]
+        part: [taikai, wakareme, komaochi]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

@@ -86,7 +86,7 @@
       <button data-v="3" id="hdBtn">駒落ち<small>勝ちにいく</small></button>
     </div>
     <div id="engNote" style="font-size:11px;color:#9a5a2a;margin-top:6px;min-height:14px"></div>
-    <button class="big" id="bStart">対局をはじめる</button>
+    <div class="starts"><button class="big" id="bStart">対局をはじめる</button><button class="gold" id="bTaikai">大会モード</button></div>
     <div class="subs"><button class="sub" id="bResume" style="display:none">つづきから</button>
     <button class="sub" id="bRecs">保存した棋譜</button></div>
   </div>
@@ -125,6 +125,14 @@
   <button class="sub" id="hdClose">とじる</button>
 </div></div>
 
+<div class="ov" id="tkOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">大会モード</div>
+  <div class="recnote">本番と同じように、時計を見ながら自分だけで考えます。形勢と候補の手は終わるまで出ません。「まった」も使えません</div>
+  <div id="tkList"></div>
+  <button class="big" id="tkStart">この時間ではじめる</button>
+  <button class="sub" id="tkClose">とじる</button>
+</div></div>
+
 <div class="ov" id="impOv"><div class="card">
   <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">棋譜を入れる</div>
   <button class="gold" id="impMore" hidden></button>
@@ -150,6 +158,11 @@
   <button class="gold" id="rvSave">保存して、ここから指す</button>
   <button class="big" id="rvPlain"></button>
   <button class="sub" id="rvNo">やめる</button>
+</div></div>
+
+<div class="ov" id="ckOv"><div class="card">
+  <h2 id="ckT"></h2><p id="ckP"></p>
+  <button class="big" id="ckGo"></button>
 </div></div>
 
 <div class="ov" id="endOv"><div class="card" id="endCard">
@@ -210,6 +223,7 @@
 <script src="./kit.js"></script>
 <script src="./kifu.js"></script>
 <script src="./review.js"></script>
+<script src="./clock.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
