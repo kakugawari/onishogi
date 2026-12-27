@@ -170,6 +170,9 @@ body.pv #status{color:#9cc0ff}
 /* 分かれ目からもう一回: 負けた対局のあと、研究パネルの空いた所に大きなボタン。押すとふりかえり (#review) */
 .st-fork{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;color:#fff;background:linear-gradient(180deg,#3b6fd8,#1d4fae);border:1.5px solid #8fb4ff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .st-fork b{font-family:var(--mincho);font-size:20px;letter-spacing:.06em}.st-fork small{font-size:12px;color:#d5e3ff}
+/* 終わると結果の帯のぶん高くなるので、候補手の場所を縮める (下のボタンが画面の外へ 12pt はみ出していた) */
+#study.over .st-cands{min-height:64px}
+.rv-head.one .rv-nav{display:none}
 body.rv #study,body.rv .ctrl,body.rv #info,body.rv #endBar{display:none!important}
 #review{margin:0 2px;padding:8px 10px;border-radius:14px;background:linear-gradient(180deg,rgba(27,36,64,.85),rgba(17,24,48,.85));border:1px solid var(--edge);flex:1 1 auto;display:flex;flex-direction:column;gap:7px;min-height:0}
 .rv-head{display:flex;align-items:center;gap:8px;text-align:center}

@@ -73,7 +73,7 @@ function renderStudy(ev){
   if(PV||RV)return; // 再生中は盤が実際とちがうので、読み筋の字を作り直さない (作り直すと再生中の盤から数えてしまう)
   var live=anaLive(),e=live.length?live[0].ev:study.ev,dep=live.length?ANA.depth:study.depth;
   var busy=st.eng===0&&ANA.on&&live.length;
-  el.classList.toggle("ts",!!st.tsume);
+  el.classList.toggle("ts",!!st.tsume);el.classList.toggle("over",!!st.over);
   var h='<div class="st-head"><b class="st-form">'+(st.tsume?"詰将棋"+(st.tsume.n?" "+st.tsume.n+"手詰":""):e==null?"形勢":formOf(e))+'</b><span class="st-ev">'+(busy?'<i class="dot" title="考え中"></i>':'')+(e==null?"":"評価 <b>"+evText(e)+"</b>"+(dep?" ・ 読み "+dep+"手":""))+'</span>'+(st.eng===0&&!st.over&&!st.tsume?'<button class="st-eye">候補'+(VIEW.hide?"をみる":"をかくす")+'</button>':'')+'</div>';
   var pct=e==null?50:winPct(e);
   h+='<div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';
@@ -646,7 +646,7 @@ function rvPanel(){
     h='<div class="rv-wait">'+(RV.busy?'分かれ目をさがしています':'大きな分かれ目は見つかりませんでした。<br>少しずつ差がついた将棋です')+'</div><div class="rv-btns"><button class="rv-x">とじる</button></div>';
   }else{
     var played=usi(RV.src.moves[d.p]),bad=[played].concat(d.reply),tb=pvText(bad,12),tg=pvText(d.pv,12);
-    h='<div class="rv-head"><button class="rv-nav" data-d="-1" aria-label="前の分かれ目"'+(RV.i>0?"":" disabled")+'>◀</button><div><b>分かれ目'+(n>1?" "+(RV.i+1)+" / "+n:"")+'</b><small>'+(RV.busy?"ほかもさがしています":(d.p+1)+"手目")+'</small></div><button class="rv-nav" data-d="1" aria-label="次の分かれ目"'+(RV.i<n-1?"":" disabled")+'>▶</button></div>';
+    h='<div class="rv-head'+(n>1?"":" one")+'"><button class="rv-nav" data-d="-1" aria-label="前の分かれ目"'+(RV.i>0?"":" disabled")+'>◀</button><div><b>分かれ目'+(n>1?" "+(RV.i+1)+" / "+n:"")+'</b><small>'+(d.p+1)+"手目 ・ % は勝つ見込み"+(RV.busy?" ・ ほかもさがしています":"")+'</small></div><button class="rv-nav" data-d="1" aria-label="次の分かれ目"'+(RV.i<n-1?"":" disabled")+'>▶</button></div>';
     h+=rvRow("bad","指した手",tb,rvPct(d.after))+rvRow("good","いい手",tg,rvPct(d.before));
     h+='<div class="rv-btns"><button class="rv-go">ここから指す</button><button class="rv-x">とじる</button></div>';
   }

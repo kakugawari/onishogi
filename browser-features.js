@@ -61,7 +61,9 @@ async function wakareme(kit) {
     await p.tap('#bResign'); await p.tap('#bResignYes');
     const f = await wait(p, () => !!document.querySelector('.st-fork'), null, 5000), ff = await p.evaluate(fits, '.st-fork');
     ok(got && f && ff.ok, `負けると、盤の下に「分かれ目からもう一回」が出る (高さ ${ff && ff.h}・下 ${ff && ff.bottom})`);
-    await p.shot('負けたあと');
+    const cb = await p.evaluate(fits, '#bResign');
+    ok(cb.ok, `結果の帯が出ても、いちばん下のボタンが画面に収まる (下 ${cb.bottom} / 910)`);
+    await p.waitForTimeout(600); await p.shot('負けたあと');
     await p.tap('#bEndOpen'); await p.waitForTimeout(200); const card = await p.evaluate(() => { const r = document.getElementById('endCard').getBoundingClientRect(); return { hid: document.getElementById('bEndFork').hidden, t: Math.round(r.top), b: Math.round(r.bottom) }; });
     ok(!card.hid && card.t >= 59 && card.b <= 898, `結果の札にも同じボタンがあり、札は画面に収まる (${card.t}〜${card.b})`);
     await p.shot('結果の札');
@@ -123,3 +125,5 @@ async function wakareme(kit) {
 }
 
 module.exports = { wakareme };
+// 道具 (機能の名前ではないので、数えるときに出てこないように)
+for (const [k, v] of Object.entries({ open, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
