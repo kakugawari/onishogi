@@ -32,6 +32,7 @@
   <div id="endBar" hidden><div class="eb-t"><b id="ebT"></b><small id="ebP"></small></div><button id="bEndNext" hidden>つぎへ</button><button id="bEndOpen">結果を見る</button></div>
   <div id="info"></div>
   <div id="study" hidden></div>
+  <div id="review" hidden></div>
   <div id="editPanel" hidden>
     <div class="ed-pal" id="edPal"><button id="edSide" class="sd" aria-label="置く駒の向きを切りかえる"><span>▲</span>攻め方</button><button data-t="8">玉</button><button data-t="7">飛</button><button data-t="6">角</button><button data-t="5">金</button><button data-t="4">銀</button><button data-t="3">桂</button><button data-t="2">香</button><button data-t="1">歩</button><button data-t="-1" class="er">消す</button></div>
     <div class="ed-msg" id="edMsg"></div>
@@ -106,11 +107,20 @@
   <button class="sub" id="bResignNo">つづける</button>
 </div></div>
 
+<div class="ov" id="rvOv"><div class="card">
+  <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:6px" id="rvAskT"></div>
+  <div class="recnote" style="text-align:center" id="rvAskP"></div>
+  <button class="gold" id="rvSave">保存して、ここから指す</button>
+  <button class="big" id="rvPlain"></button>
+  <button class="sub" id="rvNo">やめる</button>
+</div></div>
+
 <div class="ov" id="endOv"><div class="card" id="endCard">
   <h2 id="endT"></h2><p id="endP"></p>
   <div id="endGraph"></div>
   <div class="saveq" id="saveQ">この対局の棋譜を保存しますか?</div>
   <button class="gold" id="bSave">棋譜を保存する</button>
+  <button class="big blue" id="bEndFork" hidden>分かれ目からもう一回</button>
   <button class="big blue" id="bNextQ" hidden>つぎの問題</button>
   <button class="big" id="bAgain">もう一局</button>
   <button class="sub" id="bEndKif">棋譜をみる</button>
@@ -122,6 +132,7 @@
   <div style="font-family:var(--mincho);font-size:20px;margin-bottom:10px">棋譜(KIF形式)</div>
   <div id="kifGraph"></div>
   <textarea id="kifText" readonly></textarea>
+  <button class="big blue" id="bKifFork" hidden>分かれ目からもう一回</button>
   <button class="gold" id="bPrint">印刷用の画像にする</button>
   <button class="big" id="bCopy">コピーする</button>
   <button class="sub" id="bKifClose">とじる</button>
@@ -159,6 +170,7 @@
 <script src="./tsume.js"></script>
 <script src="./problems.js"></script>
 <script src="./kifu-sheet.js"></script>
+<script src="./review.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
