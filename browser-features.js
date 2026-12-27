@@ -154,7 +154,7 @@ async function miru(kit) {
       `ひな (先手) の悪かった手が見つかる (${v.r.pts.map((x) => (x.p + 1) + '手目 いい手 ' + x.best).join(' / ')})`);
     const fr = await p.evaluate(fits, '.rv-step .rv-go'), fg = await p.evaluate(fits, '.rv-row.good'), fx = await p.evaluate(fits, '.rv-x'); ok(fr.ok && fg.ok && fx.ok && fg.h >= 38, `結果の画面が収まる (行 ${fg.h}pt・下 ${fr.bottom})`); await p.shot('悪かった手');
     await p.tap('.rv-nav[data-j="1"]'); const p2 = await p.evaluate(() => window.__app.review().p); await p.shot('次の悪かった手');
-    await p.tap('.rv-row.good'); await p.tap('#pvNext'); await p.shot('いい手のつづき'); await p.tap('#pvClose');
+    await p.tap('.rv-row.good'); const fp = await p.evaluate(fits, '#pvClose'); ok(fp.ok, `つづきを見ているあいだも、画面に収まる (下 ${fp.bottom})`); await p.shot('いい手のつづき'); await p.tap('#pvClose');
     await p.tap('.rv-step [data-s="1"]'); const p3 = await p.evaluate(() => window.__app.review().p); await p.shot('あいての手');
     const bx = await p.locator('.rg').boundingBox(); await p.touchscreen.tap(bx.x + bx.width * 0.99, bx.y + 30); const p4 = await p.evaluate(() => window.__app.review().p); await p.shot('おわり');
     ok(p2 === v.r.pts[1].p && p3 === p2 + 1 && p4 === 22, `▶ で次の悪かった手、› で 1 手ずつ、グラフを押すとその手へとぶ (${p2 + 1}手目 → ${p3} → ${p4})`);

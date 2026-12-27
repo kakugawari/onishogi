@@ -746,7 +746,7 @@ function kiShow(moved){
   setStatus(end?"<b>"+n+"手で詰み</b>":"<b>"+(n+1)+"手目</b>　"+(c?"△":"▲")+sideOf(c,st.start)+"の番 ・ 駒を動かして入れます");
   [].forEach.call($("kiSide").children,function(b){var v=+b.dataset.v;b.classList.toggle("on",v===st.player);b.innerHTML=(v?"△":"▲")+sideOf(v,st.start)+"<small>"+esc(KI.G.names[v]||(v===st.player?"この手をみてもらう":"あいて"))+"</small>";});
   var L=kiList(),h=(KI.G.notes||[]).map(function(t){return '<p class="ki-note">'+esc(t)+(/そこまで/.test(t)?"。つづきは盤で入れられます":"")+'</p>';}).join("");
-  h+=L.length?L.map(function(t,i){return '<span'+(i===n-1?' class="now"':'')+'><i>'+(i+1)+'</i>'+t+'</span>';}).join(""):'<p class="ki-ph">紙の棋譜を見ながら、盤の駒を 1 手ずつ動かしてください。<br>先手も後手も、両方の手を入れます</p>';
+  h+=L.length?L.map(function(t,i){return '<span'+(i===n-1?' class="now"':'')+'><i>'+(i+1)+'</i>'+t+'</span>';}).join(""):'<p class="ki-ph">紙の棋譜を見ながら、1 手ずつ駒を動かします。<br>先手も後手も、両方の手を入れてください</p>';
   $("kiMoves").innerHTML=h;$("kiMoves").scrollTop=1e6;
   $("kiUndo").disabled=!n;$("kiGo").disabled=!n;
 }

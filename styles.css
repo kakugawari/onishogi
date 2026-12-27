@@ -191,7 +191,8 @@ body.rv #study,body.rv .ctrl,body.rv #info,body.rv #endBar{display:none!importan
 .rv-btns .rv-go{flex:2;font-family:var(--mincho);font-size:19px;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#d9493c,#a8241a);border-color:#ff9d90}
 .rv-wait{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.7;font-size:15px;color:#cdbfa8}
 /* 棋譜をみてもらう: 全部の手のふりかえり */
-.rg{display:block;width:100%;height:66px;flex:none;touch-action:none}
+#review:has(.rg){gap:5px}#review:has(.rg) .rv-nav{height:36px}#review:has(.rg) .rv-row{min-height:42px}
+.rg{display:block;width:100%;height:60px;flex:none;touch-action:none}
 .rg-bg{fill:rgba(255,255,255,.05)}.rg-mid{stroke:rgba(200,215,245,.35);stroke-dasharray:3 4}.rg-area{fill:rgba(232,80,63,.28)}.rg-line{fill:none;stroke:#ffb4a8;stroke-width:1.8;stroke-linejoin:round}
 .rg-pt{fill:#ff6a5a;stroke:#fff;stroke-width:1.2}.rg-now{stroke:#ffe7a6;stroke-width:2}
 .rv-head em{font-style:normal;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:13px;font-weight:800;border-radius:8px;padding:2px 9px;margin-left:4px;vertical-align:2px;color:#2a1408;background:#ffd36a}.rv-head em.bb{color:#fff;background:#d9493c}
@@ -386,10 +387,11 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .big{margin-top:8px}
 #startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
 #startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
+#startOv .tabs{grid-template-columns:repeat(3,1fr)}#tabKifu{border-color:#2e7d46!important}
 #startOv .tslead{color:#c4d2e6;margin:4px 0 0}
 #segTsN{grid-template-columns:repeat(2,1fr)} /* 詰将棋の問題の手数 (2026-12 3手と9手だけにした) */
 #startOv .startBottom,#startOv .startBottom button{font-family:'StartUI',"Hiragino Mincho ProN",serif;font-weight:400}
-#startOv .tabs button{font-size:21px;letter-spacing:.06em}#startOv .tabs button.on{font-size:22px}
+#startOv .tabs button{font-size:20px;letter-spacing:.03em}#startOv .tabs button.on{font-size:21px}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
 #startOv .big{font-size:20px;letter-spacing:.12em}#startOv .sub{font-size:15px;letter-spacing:.04em}
 #startOv .tslead{font-size:14px;letter-spacing:.03em}
