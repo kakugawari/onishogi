@@ -26,8 +26,8 @@
       if (!line.trim() || /^[#＃*＊]/.test(line.trim())) continue;
       if (/^変化：/.test(line.trim())) break;
       if ((m = line.match(/^棋戦：(.*)$/))) { g.title = m[1].trim(); continue; }
-      if ((m = line.match(/^先手：(.*)$/))) { g.sente = m[1].trim(); continue; }
-      if ((m = line.match(/^後手：(.*)$/))) { g.gote = m[1].trim(); continue; }
+      if ((m = line.match(/^(?:先手|下手)：(.*)$/))) { g.sente = m[1].trim(); continue; }
+      if ((m = line.match(/^(?:後手|上手)：(.*)$/))) { g.gote = m[1].trim(); continue; }
       if ((m = line.match(/^(?:開始日時|対局日)：(.*)$/))) { if (!g.date) g.date = m[1].trim(); continue; }
       if ((m = line.match(/^まで(.*)$/))) { g.result = 'まで' + m[1].trim(); continue; }
       m = line.match(/^\s*(\d+)\s+(.+)$/);
@@ -89,8 +89,8 @@
     var result = String(g.result || '').replace(/^まで/, '');
     var cells = [
       { w: 0.13, title: (g.title || '').trim() || '棋譜' },
-      { w: 0.21, lab: '先手', val: g.sente || '' },
-      { w: 0.21, lab: '後手', val: g.gote || '' },
+      { w: 0.21, lab: opt.first ? '下手' : '先手', val: g.sente || '' },
+      { w: 0.21, lab: opt.first ? '上手' : '後手', val: g.gote || '' },
       { w: 0.19, lab: '対局日', val: date, got: true },
       { w: 0.26, lab: '結果', val: result, got: true }
     ];
@@ -123,7 +123,7 @@
       if (has && c > 0) { ctx.strokeStyle = '#D8D4C6'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(x, L.movesTop); ctx.lineTo(x, L.movesTop + Math.min(L.rows, n - c * L.rows) * L.lh); ctx.stroke(); }
       for (var r = 0; r < L.rows; r++) {
         var i = c * L.rows + r; if (i >= n) break;
-        var y = L.movesTop + r * L.lh, base = y + L.lh * 0.72, no = i + 1, sen = no % 2 === 1;
+        var y = L.movesTop + r * L.lh, base = y + L.lh * 0.72, no = i + 1, sen = (no % 2 === 1) !== !!opt.first; // first: 1 = 駒落ち (上手 △ から)
         ctx.strokeStyle = '#C9C4B4'; ctx.lineWidth = 0.5; ctx.setLineDash([0.6, 1.4]);
         ctx.beginPath(); ctx.moveTo(x + 4 * MM, y + L.lh); ctx.lineTo(x + L.colW - 4 * MM, y + L.lh); ctx.stroke(); ctx.setLineDash([]);
         ctx.font = '8px ' + GOT; ctx.fillStyle = '#9A968A'; ctx.textAlign = 'right';

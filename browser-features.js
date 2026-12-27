@@ -190,6 +190,40 @@ async function miru(kit) {
   }
 }
 
-module.exports = { wakareme, miru };
+async function komaochi(kit) {
+  const { ok, section } = kit; section('駒落ち'); const F = require('./kifu.js');
+  const old = { onishogi_kifs: JSON.stringify([rec({})]), onishogi_pref: '{"side":1,"eng":0}', onishogi: JSON.stringify({ evals: [], player: 0, level: 1, eng: 0, moves: toMoves('2g2f 8c8d'), kif: ['２六歩(27)', '８四歩(83)'], over: null }) };
+  const p = await open(kit, old); p.tag = 'e';
+  ok(await p.evaluate(() => document.querySelector('#segSide .on').dataset.v) === '1', '前の版で「後手」をえらんでいた設定は、そのまま');
+  await p.tap('#hdBtn'); await p.waitForTimeout(150); const fc = await p.evaluate(fits, '#hdClose'); await p.shot('駒落ちをえらぶ');
+  await p.tap('#hdClose'); const back = await p.evaluate(() => document.querySelector('#segSide .on').dataset.v);
+  ok(fc.ok && back === '0' && await p.locator('#hdList button').count() === 9, `「駒落ち」を押すと 9 種類から選べ、札は画面に収まる (下 ${fc.bottom})。選ばずにとじたら先手`);
+  const start = async (n) => { await p.tap('#hdBtn'); await p.tap(`#hdList button[data-n="${n}"]`); await p.tap('#bStart'); };
+  const turn = (n) => wait(p, (k) => JSON.parse(localStorage.getItem('onishogi')).moves.length === k && document.querySelectorAll('#study .cand').length === 3, n);
+  await p.tap('#hdBtn'); await p.tap('#hdList button[data-n="二枚落ち"]'); await p.shot('えらんだところ'); const lb = await p.evaluate(() => { const e = document.getElementById('hdBtn'); return { t: e.innerText, over: e.scrollWidth > e.clientWidth }; });
+  await p.tap('#bStart'); const go = await turn(1); await p.shot('二枚落ち');
+  const s = await p.evaluate(() => ({ st: document.getElementById('status').textContent, faces: document.querySelector('.face.oni').textContent + document.querySelector('.face.you').textContent, side: document.getElementById('youSide').textContent + document.getElementById('aiSide').textContent, r: document.querySelector('#board .cell[data-i="10"]').textContent, b: document.querySelector('#board .cell[data-i="16"]').textContent, big: document.querySelector('#board .cell[data-i="70"]').textContent, ai: document.getElementById('board').classList.contains('mv-ai'), turn: document.getElementById('botBar').classList.contains('turn') }));
+  ok(/二枚落ち/.test(lb.t) && !lb.over && go && !/飛/.test(s.r) && !/角/.test(s.b) && s.big === '飛' && s.ai && s.turn && s.faces === '上下' && /下手 ▲上手 △/.test(s.side) && /△/.test(s.st),
+    `二枚落ち: 水匠 (上手) は飛車と角がなく、先に指して、あなたの番になる (${s.st.trim()}・顔 ${s.faces})`);
+  await p.tap(cell(7, 7)); await p.tap(cell(7, 6)); await turn(3); await p.waitForTimeout(800); const g = await p.evaluate(() => document.getElementById('status').textContent);
+  ok(/△.*▲７六歩は/.test(g), `水匠の手は △、あなたの手は ▲ で出る (${g})`);
+  await p.reload(); await kit.settle(p); await p.tap('#bResume'); ok(await turn(3) && await p.evaluate(() => document.getElementById('youSide').textContent) === '下手 ▲', '開き直しても「つづきから」で駒落ちのまま指せる');
+  await p.tap('#bUndo'); ok(await turn(1), '「まった」で、あなたの番までもどる'); await p.tap(cell(7, 7)); await p.tap(cell(7, 6)); await turn(3); await p.waitForTimeout(1200);
+  await p.tap(cell(8, 8)); await p.tap(cell(3, 3)); if (await p.evaluate(() => document.getElementById('proOv').classList.contains('on'))) await p.tap('#pY'); await turn(5);
+  await p.tap('#bResign'); await p.tap('#bResignYes'); const ls = await p.evaluate(() => document.getElementById('status').textContent); await p.waitForTimeout(700); await p.tap('#bEndOpen'); await p.shot('結果'); await p.tap('#bSave'); await p.tap('#bEndKif');
+  const kif = await p.evaluate(() => document.getElementById('kifText').value), G = F.parse(kif);
+  ok(/手合割：二枚落ち\n下手：あなた\n上手：水匠/.test(kif) && /5手で上手の勝ち/.test(kif) && G.moves.length === 5 && !G.notes.length && G.start === F.HANDI['二枚落ち'] && /▲投了/.test(ls), '棋譜に「手合割：二枚落ち」と上手・下手が入り、ほかのソフトの形で読み直せる');
+  await p.tap('#bPrint'); await p.waitForTimeout(600); await p.shot('印刷用'); await p.tap('#bPrintClose'); await p.tap('#bKifClose');
+  await p.tap('.st-fork'); const fk = await wait(p, () => window.__app.review() && window.__app.review().pts.length > 0); await p.shot('分かれ目');
+  const fp = await p.evaluate(() => window.__app.review().pts[0]); await p.tap('#review .rv-go'); if (await p.evaluate(() => document.getElementById('rvOv').classList.contains('on'))) await p.tap('#rvPlain');
+  ok(fk && fp.p === 3 && await turn(3) && await p.evaluate(() => !!JSON.parse(localStorage.getItem('onishogi')).start), `駒落ちの負けた将棋でも、分かれ目 (${fp.p + 1}手目) から指し直せる`);
+  await p.tap('#bResign'); await p.tap('#bResignYes'); await p.waitForTimeout(300); await p.tap('#bResign'); await p.tap('#bRecs'); const row = await p.evaluate(() => document.getElementById('recList').innerText); await p.shot('保存した棋譜');
+  ok(/二枚落ち ・ 5手/.test(row) && /先手 ・ 10手/.test(row), '保存した棋譜の一覧に「二枚落ち」と出て、前の版の棋譜もそのまま並ぶ'); await p.tap('#bRecClose');
+  for (const n of ['香落ち', '六枚落ち', '十枚落ち']) { await start(n); const y = await turn(1); ok(y, `${n}でも水匠が先に指して始まる`); if (n === '十枚落ち') await p.shot(n); await p.tap('#bResign'); await p.tap('#bResignYes'); await p.waitForTimeout(200); await p.tap('#bResign'); }
+  await p.tap('#segSide button[data-v="0"]'); await p.tap('#bStart'); ok(await turn(0) && await p.evaluate(() => document.querySelector('#board .cell[data-i="10"]').textContent) === '飛', '「先手」にもどすと、ふつうの平手で始まる');
+  await p.context().close();
+}
+
+module.exports = { wakareme, miru, komaochi };
 // 道具 (機能の名前ではないので、数えるときに出てこないように)
 for (const [k, v] of Object.entries({ open, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });

@@ -83,6 +83,7 @@
       <button data-v="0">先手<small>さきに指す</small></button>
       <button data-v="1">後手<small>あとに指す</small></button>
       <button data-v="2">ふりごま<small>おまかせ</small></button>
+      <button data-v="3" id="hdBtn">駒落ち<small>勝ちにいく</small></button>
     </div>
     <div id="engNote" style="font-size:11px;color:#9a5a2a;margin-top:6px;min-height:14px"></div>
     <button class="big" id="bStart">対局をはじめる</button>
@@ -115,6 +116,13 @@
   <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">投了しますか?</div>
   <button class="big" id="bResignYes">投了する</button>
   <button class="sub" id="bResignNo">つづける</button>
+</div></div>
+
+<div class="ov" id="hdOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">駒落ちをえらぶ</div>
+  <div class="recnote">水匠が駒を落として、先に指します。下へいくほど、勝ちやすくなります</div>
+  <div id="hdList"></div>
+  <button class="sub" id="hdClose">とじる</button>
 </div></div>
 
 <div class="ov" id="impOv"><div class="card">

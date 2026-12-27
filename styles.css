@@ -7,16 +7,23 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-94-400-normal.woff2) format('woff2');unicode-range:U+8a70}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-97-400-normal.woff2) format('woff2');unicode-range:U+5c06}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-98-400-normal.woff2) format('woff2');unicode-range:U+76e4}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+60aa}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40,U+98db}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+60aa,U+56db}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58,U+843d,U+9999}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9,U+5927,U+4f1a,U+5165}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j19-400-normal.woff2) format('woff2');unicode-range:U+516b}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j14-400-normal.woff2) format('woff2');unicode-range:U+679a}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j25-400-normal.woff2) format('woff2');unicode-range:U+516d}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j37-400-normal.woff2) format('woff2');unicode-range:U+99d2}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j9-400-normal.woff2) format('woff2');unicode-range:U+4e8c}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+6c34}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-82-400-normal.woff2) format('woff2');unicode-range:U+5320}
 @font-face{font-family:'VSTitle';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+53,U+56}
@@ -30,8 +37,8 @@
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+99ac}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+6b69,U+9999}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5148}
-@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1,U+5f8c}
-@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5168}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+91d1,U+5f8c,U+4e0b}
+@font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5168,U+4e0a}
 @font-face{font-family:'Koma';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3068}
 :root{--bg:#0a1226;--panel1:#1b2440;--panel2:#111830;--edge:rgba(160,180,225,.28);--ink:#f3eadb;--sub:#a99f90;--red:#c8372d;--gold:#d9a441;--wood1:#e9c784;--wood2:#d6aa5e;--line:#3a2a14;
   --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;}
@@ -210,6 +217,12 @@ body.ki #study,body.ki .ctrl,body.ki #info,body.ki #endBar,body.ki #pvBar{displa
 #kiMoves span{white-space:nowrap}#kiMoves i{font-style:normal;font-size:11px;color:var(--sub);margin-right:3px}#kiMoves .now{color:#ffe7a6;font-weight:700}
 #kiMoves p{width:100%}.ki-ph{text-align:center;line-height:1.8;color:#cdbfa8;margin:auto 0;padding-top:14px}.ki-note{color:#ffb4a8;font-size:13px}
 .rv-btns .ki-go,.big.green{background:linear-gradient(180deg,#3f9a5a,#226b3a)}.rv-btns .ki-go{border-color:#a6e0b4}
+/* 駒落ち */
+#startOv #segSide{grid-template-columns:repeat(4,1fr)}#startOv #segSide button{font-size:16px;letter-spacing:0;white-space:nowrap}
+#hdList{display:grid;grid-template-columns:1fr;gap:5px;max-height:62vh;overflow-y:auto}
+#hdList button{display:flex;align-items:baseline;gap:12px;text-align:left;background:#e8dcc6;border-radius:12px;padding:10px 14px}
+#hdList b{font-family:'StartUI',var(--mincho);font-size:19px;font-weight:400;flex:0 0 92px}#hdList small{font-size:13px;color:#7a6a55}
+#hdList button.on{background:#2a2018;color:#f6eedf}#hdList button.on small{color:#cdbfa8}
 #handTop .hk.sel .koma{transform:rotate(180deg) translateY(-3px)}
 #impBoard small{display:block;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:12px;font-weight:400;letter-spacing:0;margin-top:2px;color:#d8f0de}
 .imp-or{margin-top:16px;font-size:12px;color:#7a6a55}
