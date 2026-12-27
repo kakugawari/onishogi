@@ -40,3 +40,7 @@ test('ふつうの長さ (120 手まで) なら、形勢グラフの場所があ
   for (const n of [1, 80, 120, 150]) assert.ok(K.layout(n, true).graph, `${n} 手`);
   assert.strictEqual(K.layout(80, false).graph, null, 'グラフの記録が無ければ描かない');
 });
+test('駒落ちの KIF (下手・上手) も読める', () => {
+  const g = K.parseKif('手合割：二枚落ち\n下手：あなた\n上手：水匠\n   1 ６二銀(71)\n   2 ７六歩(77)\nまで2手で下手の勝ち\n');
+  assert.strictEqual(g.sente, 'あなた'); assert.strictEqual(g.gote, '水匠'); assert.strictEqual(g.moves.length, 2);
+});
