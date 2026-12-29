@@ -393,7 +393,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #startOv .tabs button.on{color:#fff}
 #startOv .tabs button[data-tab=game].on{background:#fff;color:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}#startOv .tabs button[data-tab=kifu].on{background:#fff;color:#2e7d46}
-#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 12px;min-height:234px}
+#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 12px;min-height:236px}
 #startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
 #startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
 #startOv .seg button small{color:#9fb0c8}
