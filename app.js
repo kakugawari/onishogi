@@ -74,12 +74,12 @@ function renderStudy(ev){
   el.classList.remove("tk");
   if(PV||RV||KI.on)return; // 再生中は盤が実際とちがうので、読み筋の字を作り直さない (作り直すと再生中の盤から数えてしまう)
   var live=anaLive(),e=live.length?live[0].ev:study.ev,dep=live.length?ANA.depth:study.depth;
-  var busy=st.eng===0&&ANA.on&&live.length;
+  var busy=strong()&&engNow().ana.on&&live.length;
   el.classList.toggle("ts",!!st.tsume);el.classList.toggle("over",!!st.over);
-  var h='<div class="st-head"><b class="st-form">'+(st.tsume?"詰将棋"+(st.tsume.n?" "+st.tsume.n+"手詰":""):e==null?"形勢":formOf(e))+'</b><span class="st-ev">'+(busy?'<i class="dot" title="考え中"></i>':'')+(e==null?"":"評価 <b>"+evText(e)+"</b>"+(dep?" ・ 読み "+dep+"手":""))+'</span>'+(st.eng===0&&!st.over&&!st.tsume?'<button class="st-eye">候補'+(VIEW.hide?"をみる":"をかくす")+'</button>':'')+'</div>';
+  var h='<div class="st-head"><b class="st-form">'+(st.tsume?"詰将棋"+(st.tsume.n?" "+st.tsume.n+"手詰":""):e==null?"形勢":formOf(e))+'</b><span class="st-ev">'+(busy?'<i class="dot" title="考え中"></i>':'')+(e==null?"":"評価 <b>"+evText(e)+"</b>"+(dep?" ・ 読み "+dep+"手":""))+'</span>'+(strong()&&!st.over&&!st.tsume?'<button class="st-eye">候補'+(VIEW.hide?"をみる":"をかくす")+'</button>':'')+'</div>';
   var pct=e==null?50:winPct(e);
   h+='<div class="st-pct"><span class="me">あなた <b>'+pct+'%</b></span><i class="st-bar"><b style="width:'+pct+'%"></b></i><span class="ai"><b>'+(100-pct)+'%</b> '+aiName()+'</span></div>';
-  if(st.eng===0||st.tsume){
+  if(strong()||st.tsume){
     h+='<div class="st-cands">';
     if(st.over)h+=forkSrc()?'<button class="st-fork"><b>分かれ目からもう一回</b><small>形勢が大きく動いた所にもどって、指し直せます</small></button>':'<div class="st-ph">対局は終わりました</div>';
     else if(!myTurn())h+='<div class="st-ph">'+aiName()+'が考えています <span class="think"><i></i><i></i><i></i></span></div>';
@@ -127,7 +127,7 @@ function studySnap(m){
   var v=Math.max(-3000,Math.min(3000,L[0].ev)),p=st.moves.length;st.evals=st.evals.filter(function(e){return e.p<p;});st.evals.push({p:p,ev:v});
 }
 var $=function(id){return document.getElementById(id);};
-window.__app={engineId:function(){return YO.id;}}; // テストから中をのぞく入口
+window.__app={engineId:function(){return engNow().id;}}; // テストから中をのぞく入口
 var boardEl=$("board"),cells=[];
 
 // ---------- sound ----------
@@ -204,37 +204,48 @@ function makeWorker(){
 var reqId=0;
 function runLocal(req,cb){setTimeout(function(){var r=S.think(req.time);cb({id:req.id,r:r});},30);}
 function askEngine(time,cb){
-  if(st.eng===0&&YO.mod){++reqId;yoThink(time,cb);return;}
+  if(strong()&&engNow().mod){++reqId;yoThink(engNow(),time,cb);return;}
   var req={id:++reqId,moves:st.moves.slice(),time:time,sfen:st.start};
   var handler=function(d){if(d.id!==reqId)return;cb(d.r);};handler.req=req;
   if(useWorker){if(!worker)makeWorker();}
   if(useWorker&&worker){wcb=handler;worker.postMessage(req);}else runLocal(req,handler);
 }
-function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;if(YO.mod&&YO.searching>0)yoSend("stop");anaStop();}
+function cancelEngine(){reqId++;if(worker){worker.terminate();worker=null;}wcb=null;ENGS.forEach(function(y){if(y.mod&&y.searching>0)yoSend(y,"stop");});anaStop();}
 
 // ---------- YaneuraOu (USI) ----------
-var YO={id:"",mod:null,loading:null,waiters:[],info:null,searching:0,failed:false,q:Promise.resolve()};
+// あいてのエンジンは 2 つ (2026-12 使う人に頼まれた「相手をえらぶで足して」)。どちらもやねうら王で、頼み方 (USI) は同じ
+//   YO (st.eng 0): 水匠5。いくつもの糸で考える (SharedArrayBuffer が要る)
+//   TY (st.eng 2): つようら王11micro。1 つの糸 (tsuyoura/worker.js)。st.eng 1 は、エンジンが使えない端末の内蔵AI
+// ana: 候補手の読み (あなたの番のあいだ) の様子。mb: はじめて使うときに取りにいく量
+function mkEng(o){o.id="";o.mod=o.loading=o.info=o.full=null;o.waiters=[];o.searching=0;o.failed=false;o.q=Promise.resolve();o.ana={on:false,recv:false,wait:null,timer:0};return o;}
+var YO=mkEng({name:"水匠",mb:60,boot:suBoot}),TY=mkEng({name:"つようら王",mb:6,boot:tyBoot}),ENGS=[YO,TY];
+function strong(){return st.eng!==1;}
+function engOf(e){return e===2?TY:YO;}
+function engNow(){return engOf(st.eng);}
+// えらんだあいて (0 / 2) が使えるならその番号、使えなければ内蔵AI (1)。つようら王は読み込みに失敗しても (はじめてなのに圏外など)、次に始めるときまた試す
+function useEng(e){if(e===2){TY.failed=false;return yoUsable(TY)?2:1;}return e===0&&yoUsable(YO)?0:1;}
 // やねうら王への頼みごとは 1 つずつ順に (読んでいる最中に setoption や次の go を送らない)
-function yoQ(fn){var p=YO.q.then(fn);YO.q=p.catch(function(){});return p;}
+function yoQ(y,fn){var p=y.q.then(fn);y.q=p.catch(function(){});return p;}
 // ---------- 候補手の読み (あなたの番のあいだ、水匠に 3 つ並べて読ませる) ----------
 // 水匠の指し手は MultiPV 1 のまま (3 つ読ませると 1 つあたりの読みが浅くなり、弱くなる)。あなたの番のあいだだけ 3 つにする
-var ANA_MS=30000,MPV=3,ANA={on:false,recv:false,wait:null,lines:[],depth:0,key:"",timer:0,tm:0};
+var ANA_MS=30000,MPV=3,ANA={lines:[],depth:0,key:"",tm:0};
 function curKey(){return st.moves.map(usi).join(" ");}
-function anaLive(){return (st.eng===0||!!st.tsume)&&!st.over&&myTurn()&&ANA.key===curKey()?ANA.lines.filter(Boolean):[];}
-function anaHalt(){if(!ANA.on)return Promise.resolve();ANA.on=false;clearTimeout(ANA.timer);yoSend("stop");var w=ANA.wait;ANA.wait=null;return w;}
-function anaStop(){if(YO.mod)yoQ(anaHalt);}
+function anaLive(){return (strong()||!!st.tsume)&&!st.over&&myTurn()&&ANA.key===curKey()?ANA.lines.filter(Boolean):[];}
+function anaHalt(y){var a=y.ana;if(!a.on)return Promise.resolve();a.on=false;clearTimeout(a.timer);yoSend(y,"stop");var w=a.wait;a.wait=null;return w;}
+function anaStop(){ENGS.forEach(function(y){if(y.mod)yoQ(y,function(){return anaHalt(y);});});}
 function anaStart(){
   if(st.tsume){tsHint();return;}
-  if(st.eng!==0||st.over||!myTurn()||!yoUsable()||st.clk)return; // 大会モードでは候補手を読まない (見せないし、電池も使わない)
-  if(!YO.mod){yoLoad().then(function(){anaStart();},function(){});return;}
+  var y=engNow(),a=y.ana;
+  if(!strong()||st.over||!myTurn()||!yoUsable(y)||st.clk)return; // 大会モードでは候補手を読まない (見せないし、電池も使わない)
+  if(!y.mod){yoLoad(y).then(function(){anaStart();},function(){});return;}
   var key=curKey();
-  yoQ(function(){return anaHalt().then(function(){
-    if(st.over||!myTurn()||curKey()!==key)return;
+  yoQ(y,function(){return anaHalt(y).then(function(){
+    if(st.over||!myTurn()||curKey()!==key||engNow()!==y||!strong()||!y.mod)return;
     if(ANA.key!==key){ANA.lines=[];ANA.depth=0;}ANA.key=key;
-    yoSend("setoption name MultiPV value "+MPV);
-    ANA.wait=yoWait("bestmove").then(function(){ANA.recv=false;});ANA.on=true;ANA.recv=true;
-    yoSend(posCmd(key));yoSend("go infinite");
-    ANA.timer=setTimeout(function(){yoQ(anaHalt).then(anaDirty);},ANA_MS); // 電池のため 30 秒で止める (それまでの読みは残す)
+    yoSend(y,"setoption name MultiPV value "+MPV);
+    a.on=true;a.recv=true;a.wait=yoWait(y,"bestmove").then(function(){a.recv=false;if(a.on){a.on=false;clearTimeout(a.timer);anaDirty();}});
+    yoSend(y,posCmd(key));yoSend(y,y.mod.anaGo||"go infinite");
+    a.timer=setTimeout(function(){yoQ(y,function(){return anaHalt(y);}).then(anaDirty);},ANA_MS); // 電池のため 30 秒で止める (それまでの読みは残す)
     anaDirty();
   });});
 }
@@ -261,8 +272,8 @@ function tsHintMore(){
     tsHintGot(key,r);if(!TS.wait||TS.wait.key!==key){TS.moreOn=false;renderStudy();return;}
     renderStudy();step();});})();
 }
-function anaLine(l){
-  if(!ANA.recv||/ (lower|upper)bound/.test(l))return;
+function anaLine(y,l){
+  if(!y.ana.recv||y!==engNow()||/ (lower|upper)bound/.test(l))return;
   var mp=l.match(/ multipv (\d+)/),dp=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/),pv=l.match(/ pv (.+)$/);
   if(!sc||!pv)return;var k=mp?+mp[1]:1;if(k>MPV)return;var v=+sc[2];
   ANA.lines[k-1]={ev:sc[1]==="cp"?v:(v>0||sc[2]==="+0"?30000-v:-30000-v),pv:pv[1].trim().split(/\s+/),depth:dp?+dp[1]:0};
@@ -270,74 +281,97 @@ function anaLine(l){
 }
 // 読みは 1 秒に何十回も届くので、描き直しは 0.3 秒に 1 回にまとめる
 function anaDirty(){if(ANA.tm)return;ANA.tm=setTimeout(function(){ANA.tm=0;renderStudy();},300);}
-function yoUsable(){return !YO.failed&&!!window.crossOriginIsolated&&typeof SharedArrayBuffer!=="undefined"&&typeof WebAssembly==="object";}
-function yoSend(c){YO.mod.postMessage(c);}
-function yoWait(tok){return new Promise(function(res){YO.waiters.push({tok:tok,res:res});});}
-function yoLine(l){
-  if(l.indexOf("id name ")===0)YO.id=l.slice(8); // テストで「水匠5 が入っているか」を見る
+function yoUsable(y){
+  if(y.failed||typeof WebAssembly!=="object")return false;
+  return y===TY?typeof Worker!=="undefined":!!window.crossOriginIsolated&&typeof SharedArrayBuffer!=="undefined";
+}
+function yoSend(y,c){if(y.mod)y.mod.postMessage(c);}
+function yoWait(y,tok){return new Promise(function(res){y.waiters.push({tok:tok,res:res});});}
+function yoLine(y,l){
+  if(l.indexOf("id name ")===0)y.id=l.slice(8); // テストで「水匠5 が入っているか」を見る
   if(l.indexOf("info ")===0&&l.indexOf(" score ")>0){
     var m=l.match(/ depth (\d+)/),sc=l.match(/ score (cp|mate) ([-+]?\d+)/);
     var pv=l.match(/ pv (.+)$/);
-    if(sc&&pv&&!/ (lower|upper)bound/.test(l))YO.full={kind:sc[1],v:+sc[2],pv:pv[1].trim().split(/\s+/),depth:m?+m[1]:0}; // 途中の読み (…bound) は手順が 1 手で切れることがある
-    if(sc)YO.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2],pv:pv?pv[1].trim().split(/\s+/):[]};
-    anaLine(l);
+    if(sc&&pv&&!/ (lower|upper)bound/.test(l))y.full={kind:sc[1],v:+sc[2],pv:pv[1].trim().split(/\s+/),depth:m?+m[1]:0}; // 途中の読み (…bound) は手順が 1 手で切れることがある
+    if(sc)y.info={depth:m?+m[1]:0,kind:sc[1],v:+sc[2],pv:pv?pv[1].trim().split(/\s+/):[]};
+    anaLine(y,l);
   }
-  for(var i=0;i<YO.waiters.length;i++){if(l.indexOf(YO.waiters[i].tok)===0){var w=YO.waiters.splice(i,1)[0];w.res(l);break;}}
+  for(var i=0;i<y.waiters.length;i++){if(l.indexOf(y.waiters[i].tok)===0){var w=y.waiters.splice(i,1)[0];w.res(l);break;}}
 }
-function yoLoad(){
-  if(YO.mod)return Promise.resolve();
-  if(YO.loading)return YO.loading;
-  YO.loading=new Promise(function(res,rej){
+// 水匠: 直下の yaneuraou.halfkp.* (自分でいくつもの糸を起こす)
+function suBoot(){return new Promise(function(res,rej){
+  var sc=document.createElement("script");sc.src="yaneuraou.halfkp.js";
+  sc.onerror=function(){rej(new Error("no engine file"));};
+  sc.onload=function(){try{window.YaneuraOu_HalfKP({locateFile:function(p){return p;}}).then(function(m){m.addMessageListener(function(l){yoLine(YO,l);});res(m);},rej);}catch(e){rej(e);}};
+  document.head.appendChild(sc);
+});}
+YO.opts=function(){return ["Threads value "+Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)),"USI_Hash value 64","NetworkDelay value 0","NetworkDelay2 value 0"];};
+// つようら王: 1 つの糸なので、読みはじめると "stop" を受け取れない。共有の旗を立てて止める (tsuyoura/worker.js)。
+// 旗が使えない端末では止められないので、候補手の読みを 3 秒で切り上げる ("go infinite" は二度と返ってこないので使わない)
+function tyBoot(){return new Promise(function(res,rej){
+  var f=null,w=new Worker("tsuyoura/worker.js"),up=false;
+  try{if(window.crossOriginIsolated)f=new Int32Array(new SharedArrayBuffer(4));}catch(e){}
+  function bad(e){w.terminate();if(up)yoDead(TY);else rej(e);}
+  w.onerror=function(e){bad(new Error(e.message||"worker"));};
+  w.onmessage=function(e){var d=e.data;
+    if(typeof d==="string")yoLine(TY,d);
+    else if(d.type==="error")bad(new Error(d.message));
+    else if(d.type==="ready"){up=true;res({anaGo:"go movetime "+(d.canStop?ANA_MS+5000:3000),postMessage:function(c){
+      if(c==="stop"){if(f)Atomics.store(f,0,1);return;}
+      if(f&&c.indexOf("go ")===0)Atomics.store(f,0,0);
+      w.postMessage(c);}});}
+  };
+  w.postMessage({type:"init",stop:f});
+});}
+TY.opts=function(){return ["USI_Hash value 16","EvalDir value /eval","BookFile value no_book","NetworkDelay value 0","NetworkDelay2 value 0"];}; // 16MB は、使う人の iPhone で 1 局通して試した値
+// 動いている途中でエンジンが止まった (メモリ不足など): 待っている物を null で返し、内蔵AI に代わる
+function yoDead(y){y.mod=y.loading=null;y.failed=true;y.searching=0;y.ana.on=y.ana.recv=false;y.ana.wait=null;clearTimeout(y.ana.timer);y.q=Promise.resolve();var a=y.waiters;y.waiters=[];a.forEach(function(w){w.res(null);});}
+function yoLoad(y){
+  if(y.mod)return Promise.resolve();
+  if(y.loading)return y.loading;
+  y.loading=new Promise(function(res,rej){
     var tm=setTimeout(function(){rej(new Error("timeout"));},240000); // 水匠5 入りは 62MB あり、はじめて開くときは読み込みに時間がかかる
-    var sc=document.createElement("script");sc.src="yaneuraou.halfkp.js";
-    sc.onerror=function(){clearTimeout(tm);rej(new Error("no engine file"));};
-    sc.onload=function(){
-      try{
-        window.YaneuraOu_HalfKP({locateFile:function(p){return p;}}).then(function(m){
-          YO.mod=m;m.addMessageListener(yoLine);
-          var w=yoWait("usiok");yoSend("usi");return w;
-        }).then(function(){
-          var th=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
-          yoSend("setoption name Threads value "+th);
-          yoSend("setoption name USI_Hash value 64");
-          yoSend("setoption name NetworkDelay value 0");
-          yoSend("setoption name NetworkDelay2 value 0");
-          var w=yoWait("readyok");yoSend("isready");return w;
-        }).then(function(){clearTimeout(tm);res();},function(e){clearTimeout(tm);rej(e);});
-      }catch(e){clearTimeout(tm);rej(e);}
-    };
-    document.head.appendChild(sc);
+    y.boot().then(function(m){
+      y.mod=m;var w=yoWait(y,"usiok");yoSend(y,"usi");return w;
+    }).then(function(l){
+      if(l==null)throw new Error("dead");
+      y.opts().forEach(function(o){yoSend(y,"setoption name "+o);});
+      var w=yoWait(y,"readyok");yoSend(y,"isready");return w;
+    }).then(function(l){clearTimeout(tm);if(l==null)rej(new Error("dead"));else res();},function(e){clearTimeout(tm);rej(e);});
   });
-  YO.loading.catch(function(){YO.failed=true;YO.loading=null;});
-  return YO.loading;
+  y.loading.catch(function(){y.failed=true;y.loading=null;});
+  return y.loading;
 }
 function moveFromUsi(u){var L=S.legalMoves(true);for(var i=0;i<L.length;i++)if(usi(L[i])===u)return L[i];return 0;}
 function yoScore(inf){return inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v);}
 // ふりかえり用: 好きな局面を ms だけ読む → {ev: 手番の側から見た評価, pv, best (USI)}。alive() が false なら読まずに null
-function yoRead(pos,ms,alive){return yoQ(function(){return anaHalt().then(function(){
+function yoRead(y,pos,ms,alive){return yoQ(y,function(){return anaHalt(y).then(function(){
   if(!alive())return null;
-  yoSend("setoption name MultiPV value 1");YO.info=YO.full=null;YO.searching++;
-  var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+ms);
-  return w.then(function(l){YO.searching--;if(!alive())return null;
-    var b=l.split(/\s+/)[1],mv=/^(resign|win|none)$/.test(b)?null:b,inf=YO.full&&(!mv||YO.full.pv[0]===mv)?YO.full:YO.info;
+  if(!y.mod)throw new Error("dead");
+  yoSend(y,"setoption name MultiPV value 1");y.info=y.full=null;y.searching++;
+  var w=yoWait(y,"bestmove");yoSend(y,pos);yoSend(y,"go movetime "+ms);
+  return w.then(function(l){if(l==null)throw new Error("dead");y.searching--;if(!alive())return null;
+    var b=l.split(/\s+/)[1],mv=/^(resign|win|none)$/.test(b)?null:b,inf=y.full&&(!mv||y.full.pv[0]===mv)?y.full:y.info;
     return {ev:inf?yoScore(inf):b==="win"?30000:b==="resign"?-30000:0,pv:inf&&inf.pv.length&&(!mv||inf.pv[0]===mv)?inf.pv:mv?[mv]:[],best:mv,depth:inf?inf.depth:0};});
 });});}
-// 水匠が使えない端末では、内蔵AI で読む (手順は最善手 1 つだけ)
+// エンジンが使えない端末では、内蔵AI で読む (手順は最善手 1 つだけ)
 function readPos(start,moves,ms,alive){
-  if(yoUsable())return yoLoad().then(function(){rvPanel();return yoRead((start?"position sfen "+start:"position startpos")+(moves.length?" moves "+moves.map(usi).join(" "):""),ms,alive);},function(){return readLocal(start,moves,ms,alive);});
+  var y=engNow();if(strong()&&yoUsable(y))return yoLoad(y).then(function(){rvPanel();return yoRead(y,(start?"position sfen "+start:"position startpos")+(moves.length?" moves "+moves.map(usi).join(" "):""),ms,alive);}).catch(function(){return alive()?readLocal(start,moves,ms,alive):null;});
   return readLocal(start,moves,ms,alive);
 }
 function readLocal(start,moves,ms,alive){return tsWork("think",start,moves,ms).then(function(r){return alive()?{ev:r.score,pv:r.move?[usi(r.move)]:[],best:r.move?usi(r.move):null,depth:r.depth||0}:null;});}
-function yoThink(time,cb){
+function yoThink(y,time,cb){
   var id=reqId,pos=posCmd(curKey());
-  yoQ(function(){return anaHalt().then(function(){
+  yoQ(y,function(){return anaHalt(y).then(function(){
   if(id!==reqId)return;
-  yoSend("setoption name MultiPV value 1");
-  YO.info=null;YO.searching++;
-  var w=yoWait("bestmove");yoSend(pos);yoSend("go movetime "+time);
+  if(!y.mod){engOut(y);askEngine(time,cb);return;}
+  yoSend(y,"setoption name MultiPV value 1");
+  y.info=null;y.searching++;
+  var w=yoWait(y,"bestmove");yoSend(y,pos);yoSend(y,"go movetime "+time);
   return w.then(function(l){
-    YO.searching--;if(id!==reqId)return;
-    var inf=YO.info||{depth:0,kind:"cp",v:0},r={pv:inf.pv||[],depth:inf.depth,score:yoScore(inf)},b=l.split(/\s+/)[1];
+    if(l==null){if(id===reqId){engOut(y);askEngine(time,cb);}return;}
+    y.searching--;if(id!==reqId)return;
+    var inf=y.info||{depth:0,kind:"cp",v:0},r={pv:inf.pv||[],depth:inf.depth,score:yoScore(inf)},b=l.split(/\s+/)[1];
     if(inf.kind==="mate")r.mate=inf.v>0?inf.v:0;
     if(b==="resign"){r.move=0;r.resign=true;}
     else if(b==="win"){r.move=0;r.win=true;}
@@ -346,8 +380,10 @@ function yoThink(time,cb){
   });
   });});
 }
-// あいての名前。鬼 (やねうら王) は評価関数の名前「水匠」で呼ぶ (使う人に頼まれた)
-function aiName(){return st.eng===0?"水匠":"ふつうのAI";}
+// あいての名前。やねうら王は評価関数の名前「水匠」「つようら王」で呼ぶ (使う人に頼まれた)
+function aiName(){return strong()?engNow().name:"ふつうのAI";}
+// エンジンが使えなかったので、この対局は内蔵AI に代わる
+function engOut(y){st.eng=1;save();toast(y===TY?"つようら王を動かせないため、内蔵AI で指します":"この端末では水匠が使えないため、内蔵AI で指します");$("aiSide").textContent=sideLabel(st.player^1);$("aiName").textContent=aiName();}
 function engineName(){return aiName();}
 
 // ---------- board build ----------
@@ -416,14 +452,14 @@ function newGame(player,level,eng,start,tsume,clk){
   build();afterMove(0,true);
 }
 function resume(g){
-  ckOff();edClose();pvClose();cancelEngine();ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;st.start=g.start||null;st.tsume=null;st.recId=null;posReset();st.player=g.player;st.level=g.level;st.eng=g.eng===0&&yoUsable()?0:1;st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  ckOff();edClose();pvClose();cancelEngine();ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;st.start=g.start||null;st.tsume=null;st.recId=null;posReset();st.player=g.player;st.level=g.level;st.eng=useEng(g.eng);st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;studyReset();st.evals=Array.isArray(g.evals)?g.evals:[];
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
-  if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;st.clk=Taikai.load(g.clk);if(tkOn()){ckCard("pause");if(st.eng===0)yoLoad().catch(function(){});}build();afterMove(0,true);
+  if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;st.clk=Taikai.load(g.clk);if(tkOn()){ckCard("pause");if(strong())yoLoad(engNow()).catch(function(){});}build();afterMove(0,true);
 }
 function doMove(m){
   if(tkOn()&&ckTick())return; // 指す直前に時間が切れていた
-  if(myTurn()&&st.eng===0)studySnap(m);anaStop();
+  if(myTurn()&&strong())studySnap(m);anaStop();
   st.kif.push(kifMove(m));S.play(m);st.moves.push(m);if(st.clk)Taikai.moved(st.clk);
   sel=null;dests=[];hintM=0;
   pachi(!mDrop(m));
@@ -452,9 +488,11 @@ function afterMove(movedSq,quiet){
 function aiTurn(lastTxt){
   st.busy=true;renderStudy();
   setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+aiName()+'が考え中 <span class="think"><i></i><i></i><i></i></span>');
-  if(st.eng===0&&!YO.mod&&!st.tsume){
-    setStatus('水匠を起こしています (はじめてのときは 60MB ほど読み込みます) <span class="think"><i></i><i></i><i></i></span>');
-    yoLoad().then(function(){if(!st.over&&!myTurn())aiTurn(lastTxt);},function(){st.eng=1;save();toast("この端末では水匠が使えないため、内蔵AI で指します");$("aiSide").textContent=sideLabel(1);$("aiName").textContent=aiName();aiTurn(lastTxt);});
+  var y=engNow();
+  if(strong()&&!y.mod&&!st.tsume){
+    setStatus(y.name+'を起こしています (はじめてのときは '+y.mb+'MB ほど読み込みます) <span class="think"><i></i><i></i><i></i></span>');
+    var k0=curKey(),same=function(){return st.busy&&engNow()===y&&strong()&&!st.over&&!myTurn()&&curKey()===k0;}; // 待っているあいだに、まった・別の対局をしていないか
+    yoLoad(y).then(function(){if(same())aiTurn(lastTxt);},function(){if(same()){engOut(y);aiTurn(lastTxt);}});
     return;
   }
   var bm=st.eng===1&&!st.tsume?bookMove():null;
@@ -471,7 +509,7 @@ function aiTurn(lastTxt){
       if(!r.move){st.over={winner:st.player,reason:"詰み"};afterMove(null);return;}
       lastResult=r;showInfo(r);var sev=studyBeforeAiMove(r);renderStudy(sev);
       if(!st.tsume){
-      if(st.eng===0&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
+      if(strong()&&r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(st.eng===1&&r.score<-9000&&st.moves.length>40){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       if(r.score<=-29000){st.over={winner:st.player,reason:"投了"};st.kif.push("投了");afterMove(null);return;}
       }
@@ -490,7 +528,7 @@ function tsDefend(time,cb){
 function showInfo(r){
   if(tkOn()){$("info").textContent="";return;}
   if(r.mate)$("info").textContent=aiName()+"「"+r.mate+"手で詰みが見えた」";
-  else if(st.eng===0)$("info").textContent=""; // 評価と読みの深さは研究パネルの上に出す (「あなたから見て」の字はノイズと言われた)
+  else if(strong())$("info").textContent=""; // 評価と読みの深さは研究パネルの上に出す (「あなたから見て」の字はノイズと言われた)
   else if(r.score>=29000)$("info").textContent=aiName()+"「詰みが見えた」";
   else{var s=-r.score;$("info").textContent="読み "+r.depth+"手 ・ 評価 "+(s>0?"+":"")+s;}
 }
@@ -560,7 +598,7 @@ $("proOv").addEventListener("click",function(e){if(e.target===this){this.classLi
 var CK={tm:0,last:0,card:"",wait:null,beep:0,lock:null},TK_KEY="onishogi_taikai";
 function tkOn(){return !!st.clk&&!st.over&&!RV&&!KI.on&&!ED.on;}
 // 時計が動くのは、あなたの番と、水匠が考えているあいだ (はじめて開いたときの 60MB の読み込みは数えない)
-function ckRun(){return tkOn()&&!CK.card&&(myTurn()||(st.busy&&(st.eng!==0||!!YO.mod)));}
+function ckRun(){return tkOn()&&!CK.card&&(myTurn()||(st.busy&&(!strong()||!!engNow().mod)));}
 function ckOff(){clearInterval(CK.tm);CK.tm=0;CK.card="";CK.wait=null;st.clk=null;ckWake(false);$("ckOv").classList.remove("on");}
 function ckGo(){CK.card="";CK.last=performance.now();$("ckOv").classList.remove("on");clearInterval(CK.tm);if(!tkOn())return;CK.tm=setInterval(ckTick,100);ckWake(true);var f=CK.wait;CK.wait=null;if(f)f();}
 // 進める。時間がなくなったら true
@@ -601,7 +639,7 @@ function ckDraw(){
 function ckCard(kind){
   CK.card=kind;var hd=hdName(st.start),me=sideOf(st.player,st.start),a=kind==="start";
   $("ckT").textContent=a?"大会モード":"時計を止めています";
-  $("ckP").innerHTML=a?"<b>"+(hd?hd+" ・ 水匠から指します":(pick.side===2?"ふりごまの結果、":"")+"あなたは"+me+"です")+"</b>持ち時間 "+Taikai.label(st.clk.id)
+  $("ckP").innerHTML=a?"<b>"+(hd?hd+" ・ "+aiName()+"から指します":(pick.side===2?"ふりごまの結果、":"")+"あなたは"+me+"です")+"</b>持ち時間 "+Taikai.label(st.clk.id)
     :"<b>あなたの残り "+Taikai.view(st.clk,st.player,false).text.replace(/^(\d+)$/,"1手$1秒")+"</b>盤は、つづけると見えます";
   $("ckGo").textContent=a?"おねがいします":"つづける";$("ckOv").classList.add("on");
 }
@@ -680,11 +718,11 @@ $("study").addEventListener("click",function(e){
 var RV=null,RV_MS=1500,RV_MAX=3,rvTok=0,kifRec=null;
 function forkSrc(){ // いま終わった対局。負けか引き分けで、候補があるときだけ
   var o=st.over;if(!o||st.tsume||o.winner===st.player||RV)return null;
-  return forkOk({moves:st.moves.slice(),evals:st.evals.slice(),player:st.player,start:st.start,end:true});
+  return forkOk({moves:st.moves.slice(),evals:st.evals.slice(),player:st.player,start:st.start,eng:st.eng===2?2:0,end:true});
 }
 function forkRec(r){ // 保存した棋譜
   if(!r||r.tsume||!Array.isArray(r.moves)||/^勝ち/.test(r.result||""))return null;
-  return forkOk({moves:r.moves.slice(),evals:r.evals||[],player:r.side==="後手"?1:0,start:r.start||null,rec:r.id});
+  return forkOk({moves:r.moves.slice(),evals:r.evals||[],player:r.side==="後手"?1:0,start:r.start||null,eng:r.opp===TY.name?2:0,rec:r.id});
 }
 function forkOk(src){src.cands=Review.forks(src.evals,src.moves.length,src.player,src.start);return src.cands.length?src:null;}
 function rvFromEnd(){var s=forkSrc();if(!s)return;$("endOv").classList.remove("on");$("kifOv").classList.remove("on");rvOpen(s);}
@@ -692,12 +730,13 @@ function rvOpen(src){
   pvClose();cancelEngine();
   RV={src:src,snap:Object.assign({},st),pts:[],i:0,busy:true,tok:++rvTok,hint:0};
   ["startOv","recOv","kifOv","endOv"].forEach(function(id){$(id).classList.remove("on");});
-  st.start=src.start;st.tsume=null;st.clk=null;st.player=src.player;st.eng=yoUsable()?0:1;st.over=null;st.busy=true;st.evals=[];sel=null;dests=[];hintM=0; // busy: 盤を押しても指せない
+  st.start=src.start;st.tsume=null;st.clk=null;st.player=src.player;st.eng=src.full?src.saved?src.eng||0:miruEng():useEng(src.eng||0);st.over=null;st.busy=true;st.evals=[];sel=null;dests=[];hintM=0; // busy: 盤を押しても指せない
   document.body.classList.add("rv");$("review").hidden=false;$("info").textContent="";
   if(src.full){build();rvFullStart();return;}
   rvGoto(src.cands[0].p);build();render();rvPanel();
   rvCheck(src.cands.slice(),RV.tok,null);
 }
+function waking(){return strong()&&yoUsable(engNow())&&!engNow().mod;}
 function rvGoto(p){posReset();st.moves=RV.src.moves.slice(0,p);st.kif=[];st.moves.forEach(function(m){S.play(m);});}
 // 候補を 1 つずつ読み直す。はじめの 1 つが見つかったらすぐ見せ、残りは見せながら探す
 function rvCheck(list,tok,weak){
@@ -724,7 +763,7 @@ function rvPanel(){
   if(!RV||PV)return;if(RV.src.full){rvFullPanel($("review"));return;}
   var el=$("review"),d=RV.pts[RV.i],n=RV.pts.length,think='<span class="think"><i></i><i></i><i></i></span>',h;
   if(!d){
-    setStatus(RV.busy?aiName()+(yoUsable()&&!YO.mod?"を起こしています ":"が見直しています ")+think:"ふりかえり");
+    setStatus(RV.busy?aiName()+(waking()?"を起こしています ":"が見直しています ")+think:"ふりかえり");
     h='<div class="rv-wait">'+(RV.busy?'分かれ目をさがしています':'大きな分かれ目は見つかりませんでした。<br>少しずつ差がついた将棋です')+'</div><div class="rv-btns"><button class="rv-x">とじる</button></div>';
   }else{
     var played=usi(RV.src.moves[d.p]),bad=[played].concat(d.reply),tb=pvText(bad,12),tg=pvText(d.pv,12);
@@ -771,8 +810,8 @@ function rvAsk(){
 function rvPlay(keep){
   if(!RV||!(RV.src.full||RV.pts[RV.i]))return;var s=RV.src,p=s.full?RV.p:RV.pts[RV.i].p;rvLeave();
   if(keep&&!saveCurrent()){afterMove(0,true);return;} // 保存できなかったら、もとの対局を消さずに終わりの画面へもどる
-  resume({player:s.player,level:1,eng:0,moves:s.moves.slice(0,p),kif:null,over:null,evals:s.evals.filter(function(e){return e.p<=p;}),start:s.start});
-  toast((p+1)+"手目から指し直します");
+  resume({player:s.player,level:1,eng:s.full?pick.eng:s.eng||0,moves:s.moves.slice(0,p),kif:null,over:null,evals:s.evals.filter(function(e){return e.p<=p;}),start:s.start});
+  toast((p+1)+"手目から、"+aiName()+"と指し直します");
 }
 $("rvSave").onclick=function(){ac();rvPlay(true);};
 $("rvPlain").onclick=function(){ac();rvPlay(false);};
@@ -783,6 +822,8 @@ $("bKifFork").onclick=function(){ac();var s=kifRec?forkRec(kifRec):forkSrc();if(
 // ①入れる: 盤で 1 手ずつ動かす (紙の棋譜) か、字を貼る・ファイル (KIF・KI2・CSA。kifu.js)。どちらも同じ画面 (KI) に入り、盤で確かめて直せる
 // ②みてもらう: 全部の局面を SCAN_MS ずつ読み (rvScan)、大きく下がった手だけ読み直して確かめる (rvCheck)。できたら onishogi_miru に残す
 var KI={on:false,G:null,snap:null},KI_KEY="onishogi_kin",MIRU_KEY="onishogi_miru",MIRU_MAX=30,SCAN_MS=400;
+// 棋譜をみるのは水匠 (対局のあいてに何をえらんでいても)。水匠が使えない端末ではつようら王、それも使えなければ内蔵AI
+function miruEng(){return yoUsable(YO)?0:useEng(2);}
 function kiDraft(){try{var g=JSON.parse(localStorage.getItem(KI_KEY)||"null");return g&&Array.isArray(g.moves)&&g.moves.length?g:null;}catch(e){return null;}}
 function kiSave(){try{var G=KI.G;if(G.moves.length)localStorage.setItem(KI_KEY,JSON.stringify(G));else localStorage.removeItem(KI_KEY);}catch(e){}}
 function miruLoad(){try{var a=JSON.parse(localStorage.getItem(MIRU_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -811,7 +852,7 @@ function impRead(){
 function kiOpen(G){
   pvClose();cancelEngine();["startOv","impOv"].forEach(function(id){$(id).classList.remove("on");});
   KI.snap=Object.assign({},st);KI.on=true;KI.G=G;
-  st.start=G.start;st.tsume=null;st.clk=null;st.player=G.me;st.eng=yoUsable()?0:1;st.over=null;st.busy=false;st.evals=[];st.kif=[];st.moves=G.moves.slice();
+  st.start=G.start;st.tsume=null;st.clk=null;st.player=G.me;st.eng=miruEng();st.over=null;st.busy=false;st.evals=[];st.kif=[];st.moves=G.moves.slice();
   document.body.classList.add("ki");$("kin").hidden=false;$("info").textContent="";
   posReset();st.moves.forEach(function(m){S.play(m);});build();kiShow();
 }
@@ -874,7 +915,7 @@ function rvFullDone(){
   var src=RV.src,d=new Date(),pad=function(n){return ("0"+n).slice(-2);};RV.busy=false;awake(false);
   RV.pts.sort(function(a,b){return a.p-b.p;});src.evals=src.an.map(function(a,i){return {p:i,ev:meEv(i,a.ev)};});
   src.pts=RV.pts;
-  var a=miruLoad();a.unshift({id:Date.now(),date:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),me:src.player,start:src.start,names:src.names,moves:src.moves,an:src.an.map(function(x){return [Math.round(x.ev),x.pv.join(" ")];}),pts:RV.pts.map(function(x){return x.p;})});
+  var a=miruLoad();a.unshift({id:Date.now(),date:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),me:src.player,eng:st.eng===2?2:undefined,start:src.start,names:src.names,moves:src.moves,an:src.an.map(function(x){return [Math.round(x.ev),x.pv.join(" ")];}),pts:RV.pts.map(function(x){return x.p;})});
   var cut=a.length>MIRU_MAX;if(cut)a.length=MIRU_MAX;
   if(miruSave(a)){try{localStorage.removeItem(KI_KEY);}catch(e){}if(cut)toast("いちばん古い 1 局を消して残しました");}else toast("結果を残せませんでした");
   rvAt(RV.pts.length?RV.pts[0].p:0);
@@ -890,7 +931,7 @@ function rvFullPanel(el){
   var src=RV.src,n=src.moves.length,p=RV.p,me=src.player,mine=Review.sideAt(src.start,p)===me,h,think='<span class="think"><i></i><i></i><i></i></span>';
   if(RV.busy){
     var done=RV.stage==="scan"?src.an.length:n+1,pc=RV.stage==="scan"?Math.round(85*done/(n+1)):85+Math.round(15*(RV.todo-(RV.left==null?RV.todo:RV.left))/Math.max(1,RV.todo));
-    setStatus(aiName()+(yoUsable()&&!YO.mod?"を起こしています ":"がみています ")+think);
+    setStatus(aiName()+(waking()?"を起こしています ":"がみています ")+think);
     h=rvGraph()+'<div class="rv-prog"><b>'+(RV.stage==="scan"?Math.max(0,done-1)+" / "+n+"手":"悪い手をたしかめています")+'</b><i class="st-bar"><b style="width:'+pc+'%"></b></i><small>みているあいだは、この画面のままにしてください</small></div><div class="rv-btns"><button class="rv-x">やめる</button></div>';
     el.innerHTML=h;return;
   }
@@ -935,7 +976,7 @@ $("miruList").addEventListener("click",function(e){
   var row=e.target.closest(".rec");if(!row)return;var id=+row.dataset.id,a=miruLoad(),r=a.filter(function(x){return x.id===id;})[0];if(!r)return;ac();
   if(e.target.closest(".recdel")){if(!confirm(r.date+" にみてもらった棋譜を消しますか?"))return;miruSave(a.filter(function(x){return x.id!==id;}));miruOpen();return;}
   $("miruOv").classList.remove("on");
-  var an=r.an.map(function(x){return {ev:x[0],pv:x[1]?x[1].split(" "):[]};}),src={full:true,saved:true,moves:r.moves.slice(),player:r.me,start:r.start||null,names:r.names||["",""],an:an,cands:[],pts:[]};
+  var an=r.an.map(function(x){return {ev:x[0],pv:x[1]?x[1].split(" "):[]};}),src={full:true,saved:true,moves:r.moves.slice(),player:r.me,eng:r.eng,start:r.start||null,names:r.names||["",""],an:an,cands:[],pts:[]};
   src.evals=an.map(function(x,i){return {p:i,ev:Review.sideAt(src.start,i)===src.player?x.ev:-x.ev};});
   src.pts=r.pts.filter(function(p){return an[p+1];}).map(function(p){var j=Review.judge(usi(src.moves[p]),an[p],an[p+1]);j.p=p;return j;});
   rvOpen(src);
@@ -993,7 +1034,7 @@ function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function openRecs(){
   var a=loadRecs(),el=$("recList");
   $("recNote").textContent=a.length?a.length+" / "+REC_MAX+" 局 ・ 押すと棋譜が開きます":"まだありません。対局が終わったときに保存できます";
-  el.innerHTML=a.map(function(r){return '<div class="rec" data-id="'+r.id+'"><button class="recopen"><b>'+esc(r.result)+'</b><span>'+esc(r.date)+' ・ '+(hdName(r.start)||esc(r.side))+' ・ '+r.n+'手'+(r.clk?' ・ 大会':'')+'</span></button><button class="recdel" aria-label="消す">消す</button></div>';}).join("");
+  el.innerHTML=a.map(function(r){return '<div class="rec" data-id="'+r.id+'"><button class="recopen"><b>'+esc(r.result)+'</b><span>'+esc(r.date)+' ・ '+(hdName(r.start)||esc(r.side))+' ・ '+r.n+'手'+(r.opp===TY.name?' ・ '+TY.name:'')+(r.clk?' ・ 大会':'')+'</span></button><button class="recdel" aria-label="消す">消す</button></div>';}).join("");
   $("recOv").classList.add("on");
 }
 $("recList").addEventListener("click",function(e){
@@ -1047,24 +1088,37 @@ function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=
   function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===pick[key]);});}mark();seg[id]=mark;}
 seg("segSide","side");
 $("segSide").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.v==="3"){ac();hdOpen();}});
-function hdMark(){$("hdBtn").innerHTML=(pick.hd||"駒落ち")+"<small>"+(pick.hd?"水匠が先":"勝ちにいく")+"</small>";}
-function hdOpen(){$("hdList").innerHTML=HD.map(function(h){return '<button data-n="'+h[0]+'"'+(h[0]===pick.hd?' class="on"':'')+'><b>'+h[0]+'</b><small>'+h[1]+'</small></button>';}).join("");$("hdOv").classList.add("on");}
+function hdMark(){$("hdBtn").innerHTML=(pick.hd||"駒落ち")+"<small>"+(pick.hd?"あいてが先":"勝ちにいく")+"</small>";}
+function hdOpen(){$("hdNote").textContent=engOf(pick.eng).name+"が駒を落として、先に指します。下へいくほど、勝ちやすくなります";$("hdList").innerHTML=HD.map(function(h){return '<button data-n="'+h[0]+'"'+(h[0]===pick.hd?' class="on"':'')+'><b>'+h[0]+'</b><small>'+h[1]+'</small></button>';}).join("");$("hdOv").classList.add("on");}
 $("hdList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();pick.hd=b.dataset.n;pick.side=3;hdMark();seg.segSide();$("hdOv").classList.remove("on");});
 $("hdClose").onclick=function(){$("hdOv").classList.remove("on");if(!pick.hd){pick.side=0;seg.segSide();}};
+// 相手をえらぶ (2026-12 使う人に頼まれた「相手をえらぶで足して」): 水匠 / つようら王。題字の下の版と、使えない端末での断り書きも合わせる
+seg("segOpp","eng");
+$("segOpp").addEventListener("click",function(){ac();oppMark();});
+function oppMark(){
+  seg.segOpp();var y=engOf(pick.eng);
+  $("credit").textContent=y===TY?"つようら王11micro (MIT) / やねうら王 V10.00β (GPLv3)":"水匠5 (たややん) / やねうら王 V7.62 (GPLv3)";
+  $("engNote").textContent=(y===TY?typeof Worker!=="undefined"&&typeof WebAssembly==="object":yoUsable(YO))?"":"この端末では"+y.name+"が使えないため、内蔵AI で指します"+(y===YO&&yoUsable(TY)?" (つようら王は使えます)":"");
+}
+// 使っているエンジンとライセンス (GPLv3・MIT)。文はアプリの中で開く (ホーム画面から開いたとき、外へ出ると戻るボタンが無い)
+$("bLic").onclick=function(){ac();licShow(null);$("licOv").classList.add("on");};
+function licShow(b){$("licList").hidden=!!b;$("licText").hidden=!b;$("licT").textContent=b?b.dataset.t:"使っているエンジン";$("licClose").textContent=b?"もどる":"とじる";if(!b)return;
+  var p=$("licText");p.textContent="読み込んでいます";p.scrollTop=0;fetch(b.dataset.f).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){p.textContent=t;},function(){p.textContent="開けませんでした。ネットにつながっているときに、もう一度開いてください";});}
+$("licList").addEventListener("click",function(e){var b=e.target.closest("button");if(b){ac();licShow(b);}});
+$("licClose").onclick=function(){if($("licText").hidden)$("licOv").classList.remove("on");else licShow(null);};
 function openStart(){
   var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
   var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?(st.tsume?"詰将棋にもどる":"対局にもどる"):g&&Taikai.load(g.clk)?"大会のつづき":"つづきから";var nts="保存した詰将棋 ("+tsLoad().length+")";$("bTsList").textContent=nts;$("bMiruList").textContent="みてもらった棋譜 ("+miruLoad().length+")";startTab(START.tab);
-  pick.eng=0; // あいては水匠だけ (使う人に頼まれた)。使えない端末では内蔵AI に代わる
-  $("engNote").textContent=yoUsable()?"":"この端末では水匠が使えないため、内蔵AI で指します";
+  oppMark();
   hdMark();seg.segSide();$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";$("startOv").classList.add("on");
 }
 // 対局をはじめる。clk を渡すと大会モード (先手・後手・ふりごま・駒落ちは、どちらも上でえらんだ物)
 function startGame(clk){if(pick.side===3&&!pick.hd){hdOpen();return;}var hd=pick.side===3?pick.hd:null,side=hd?0:pick.side===2?(Math.random()<.5?0:1):pick.side;
   try{localStorage.setItem("onishogi_pref",JSON.stringify(pick));}catch(e){}
-  $("startOv").classList.remove("on");$("tkOv").classList.remove("on");var eng=pick.eng===0&&yoUsable()?0:1;
-  if(eng===0)yoLoad().catch(function(){});
+  $("startOv").classList.remove("on");$("tkOv").classList.remove("on");var eng=useEng(pick.eng);
+  if(eng!==1)yoLoad(engOf(eng)).catch(function(){});
   newGame(side,1,eng,hd?ShogiKifu.HANDI[hd]:null,null,clk);
-  if(!clk)toast(hd?hd+" ・ 水匠から指します":side===0?"あなたは先手です":"あなたは後手です");}
+  if(!clk)toast(hd?hd+" ・ "+aiName()+"から指します":side===0?"あなたは先手です":"あなたは後手です");}
 $("bStart").onclick=function(){ac();startGame(null);};
 $("bResume").onclick=function(){ac();$("startOv").classList.remove("on");if(st.moves.length&&!st.over)return;var g=load();if(g)resume(g);};
 
@@ -1076,7 +1130,7 @@ function tsSaveAll(a){try{localStorage.setItem(TS_KEY,JSON.stringify(a));return 
 function tsRestart(){if(!st.tsume)return;var t=st.tsume;tsStart(t.sfen,t.n,t.id,t.q);}
 function tsStart(sfen,n,id,q){
   edClose();$("startOv").classList.remove("on");$("tsOv").classList.remove("on");
-  var eng=yoUsable()?0:1;if(eng===0)yoLoad().catch(function(){});
+  var eng=yoUsable(YO)?0:1;if(eng===0)yoLoad(YO).catch(function(){}); // 詰将棋の玉方は、いままでどおり水匠の名で (読みは core.js の詰将棋の読み)
   newGame(0,1,eng,sfen,{sfen:sfen,n:n||null,id:id||null,q:q||null});
   qzButtons();
 }
@@ -1306,12 +1360,13 @@ $("tsHome").onclick=function(){$("tsMenuOv").classList.remove("on");openStart();
 $("tsCont").onclick=function(){$("tsMenuOv").classList.remove("on");};
 window.__app.tsume=function(){return {step:ED.step,sol:edSol()?edSol().tx:null,ed:ED.on,sfen:ED.on?Tsume.toSfen(ED.E):null,st:st.tsume,moves:st.moves.length,over:st.over,legal:legal.map(usi),cands:anaLive().map(function(c){return c.pv[0];}),status:$("status").textContent};};
 window.__app.tsTime=function(a,b){TS_MS=a;TS_STEP=b;}; // テストで「5 秒で読み切れない」を作る
+window.__app.think=function(ms){AI_MS=ms;}; // テストで 1 局を早く終わらせる
 window.__app.edSet=function(sfen){ED.E=Tsume.fromSfen(sfen);edRender();};
 
 window.addEventListener("resize",function(){var w=boardEl.getBoundingClientRect().width;boardEl.style.setProperty("--cell",(w/9)+"px");});
 
 // init
-try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;if(HD.some(function(h){return h[0]===pf.hd;}))pick.hd=pf.hd;else if(pick.side===3)pick.side=0;}}catch(e){}
+try{var pf=JSON.parse(localStorage.getItem("onishogi_pref")||"null");if(pf){pick.side=pf.side;pick.eng=pf.eng===2?2:0;if(HD.some(function(h){return h[0]===pf.hd;}))pick.hd=pf.hd;else if(pick.side===3)pick.side=0;}}catch(e){}
 buildBook();S.reset();build();render();setStatus("");
 openStart();
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){

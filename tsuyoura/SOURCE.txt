@@ -1,0 +1,13 @@
+このページのエンジンについて
+
+engine/yaneuraou.js と engine/yaneuraou.wasm は、やねうら王（GPLv3）を変更して組み立てたものです。
+元のソース : https://github.com/yaneurao/YaneuraOu/tree/6e4dbaf53f3e6bdc3419b196074179bd3a24c3fb
+変更点     : engine/yaneuraou-changes.patch
+ライセンス : engine/LICENSE-GPL-3.0.txt
+1スレッド化の変更は https://github.com/kaito4681/kifu-chou (Copyright (c) 2026 kaito4681) のものを使っています。
+
+組み立て方（Emscripten 3.1.6 / clang 15、sourceフォルダーで実行）
+make normal COMPILER=em++ PYTHON=python3 TARGET_CPU=WASM YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_2048_8_64_progress8 EVAL_EMBEDDING=OFF WASM_SINGLE_THREAD=1 EM_INITIAL_MEMORY_SIZE=67108864 EM_STACK_SIZE=16777216
+
+評価関数（engine/nn.bin, progress.bin, eval_options.txt）
+つようら王11micro (c) 2026 やねうら王プロジェクト、MIT License（engine/LICENSE-eval.txt）

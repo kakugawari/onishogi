@@ -10,15 +10,15 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40,U+98db}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+60aa,U+56db}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58,U+843d,U+9999}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca,U+76f8}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea,U+30e2}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9,U+5927,U+4f1a,U+5165}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093,U+30fc,U+30c9}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093,U+30fc,U+30c9,U+3088,U+3076}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341,U+738b}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j19-400-normal.woff2) format('woff2');unicode-range:U+516b}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j14-400-normal.woff2) format('woff2');unicode-range:U+679a}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j25-400-normal.woff2) format('woff2');unicode-range:U+516d}
@@ -383,25 +383,25 @@ body.edit #youSide{color:#ffaaa0}
 
 /* はじめの画面は使う人がくれた絵 (水の中のガラスの駒「水匠」。1290x2796 = iPhone 16 Plus の画面ちょうど) を敷く。
    題字は上の光の所、タブと区画は駒の下の水の所に、すりガラスの板で置く (駒を隠さない) */
-#startOv{background:linear-gradient(180deg,rgba(5,22,39,0) calc(100% - 120px),#051627 calc(100% - 58px)),#051627 url(title.webp) center -56px/100% auto no-repeat; /* 駒の台座がタブに切れないよう、絵を 56pt 上げる (下にできる空きは絵の下はしの水の色) */
+#startOv{background:linear-gradient(180deg,rgba(5,22,39,0) calc(100% - 130px),#051627 calc(100% - 68px)),#051627 url(title.webp) center -66px/100% auto no-repeat; /* 駒の台座がタブに切れないよう、絵を 66pt 上げる (「相手」の段を足して区画が 24pt 高くなったので 56 → 66) (下にできる空きは絵の下はしの水の色) */
   padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 #startOv .card#startCard{background:none;box-shadow:none;max-width:none;height:100%;min-height:0;border-radius:0;display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top) + 34px) 16px calc(env(safe-area-inset-bottom) + 10px);color:#eef3fb}
+  padding:calc(env(safe-area-inset-top) + 34px) 16px calc(env(safe-area-inset-bottom) + 2px);color:#eef3fb}
 #startOv h1.title{color:#fff;font-size:46px;text-shadow:0 0 18px rgba(120,190,255,.75),0 2px 6px rgba(0,20,50,.8)}
 #startOv .credit{color:rgba(225,236,250,.78);text-shadow:0 1px 3px rgba(0,20,50,.9)}
 #startOv .startBottom{margin-top:auto}
 #startOv .tabs button{background:rgba(8,24,50,.6);color:rgba(230,240,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #startOv .tabs button.on{color:#fff}
 #startOv .tabs button[data-tab=game].on{background:#fff;color:#c8392c}#startOv .tabs button[data-tab=tsume].on{background:#fff;color:#2a5bbf}#startOv .tabs button[data-tab=kifu].on{background:#fff;color:#2e7d46}
-#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px 12px 12px;min-height:202px}
+#startOv .tabp{background:rgba(6,18,40,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 12px;min-height:234px}
 #startOv .tabp h3{display:none} /* 先手/後手 の札に「さきに指す」と書いてあるので見出しは要らない (駒の下に収めるため) */
 #startOv .seg button,#startOv .sub{background:rgba(255,255,255,.1);color:#eef3fb}
 #startOv .seg button small{color:#9fb0c8}
-#startOv .seg button{padding:8px 4px}
+#startOv .seg button{padding:6px 4px}
 #startOv .seg button.on{background:#f6eedf;color:#2a2018}#startOv .seg button.on small{color:#7a6a55}
-#startOv .big{margin-top:8px}
+#startOv .big,#startOv .starts .gold{margin-top:8px;padding-top:12px;padding-bottom:12px}
 #startOv .subs{display:flex;gap:8px}#startOv .subs .sub{flex:1}
-#startOv #engNote{color:#f3b27a!important;min-height:0!important;margin-top:4px}
+#startOv #engNote{font-size:11px;color:#f3b27a;margin-top:6px}#engNote:empty{display:none}
 #startOv .tabs{grid-template-columns:repeat(3,1fr)}#tabKifu{border-color:#2e7d46!important}
 #startOv .tslead{color:#c4d2e6;margin:4px 0 0}
 #segTsN{grid-template-columns:repeat(2,1fr)} /* 詰将棋の問題の手数 (2026-12 3手と9手だけにした) */
@@ -421,7 +421,7 @@ body.edit #youSide{color:#ffaaa0}
   filter:blur(6px);animation:tRays 9s ease-in-out infinite alternate}
 @keyframes tRays{0%{transform:translateX(-28px) skewX(-4deg);opacity:.35}50%{opacity:.6}100%{transform:translateX(28px) skewX(4deg);opacity:.4}}
 /* 駒の字の星がまたたく (絵の星の場所に重ねる) */
-#startOv .spk{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transform:scale(calc(.4*var(--k)));
+#startOv .spk{position:absolute;width:26px;height:26px;margin:-23px 0 0 -13px;opacity:0;transform:scale(calc(.4*var(--k)));
   background:radial-gradient(circle,#fff 0 1.5px,rgba(200,230,255,.9) 2.5px,rgba(150,200,255,0) 7px),
     linear-gradient(90deg,transparent 0 46%,rgba(235,245,255,.95) 50%,transparent 54% 100%) center/100% 2px no-repeat,
     linear-gradient(0deg,transparent 0 46%,rgba(235,245,255,.95) 50%,transparent 54% 100%) center/2px 100% no-repeat;
@@ -460,7 +460,7 @@ body.edit #endBar{display:none!important}
 
 /* 大会モード: 時計つき・ヒントなしの対局 (使う人に頼まれた)。はじめの画面では「対局をはじめる」の横に金のボタン */
 .starts{display:grid;grid-template-columns:1.45fr 1fr;gap:8px}
-#startOv .starts .big{letter-spacing:.06em;white-space:nowrap}#startOv .starts .gold{padding:0;font-size:19px;letter-spacing:.02em;white-space:nowrap}
+#startOv .starts .big{letter-spacing:.06em;white-space:nowrap}#startOv .starts .gold{padding-left:0;padding-right:0;font-size:19px;letter-spacing:.02em;white-space:nowrap}
 #tkList{display:grid;gap:6px}
 #tkList button{display:flex;align-items:center;gap:12px;text-align:left;background:#e8dcc6;border-radius:12px;padding:9px 14px}
 #tkList b{font-family:'StartUI',var(--mincho);font-size:24px;font-weight:400;flex:0 0 66px}
@@ -484,3 +484,16 @@ body.edit #endBar{display:none!important}
 .ck-note{text-align:center;font-size:12px;color:var(--sub)}.ck-note.byo{color:#ffd36a;font-weight:700}
 .ctrl.tk{grid-template-columns:minmax(0,190px);justify-content:center}.ctrl.tk #bKif{display:none}
 .ctrl:has(#bUndo[hidden]):not(.tk){grid-template-columns:1fr 1fr}
+
+/* 相手をえらぶ (使う人に頼まれた): 区画のいちばん上に 水匠 / つようら王。詰将棋・棋譜の区画も同じ高さにそろえ、中身は縦のまん中に */
+.opp{display:flex;align-items:center;gap:10px;margin-bottom:8px}.opp>b{flex:none;font-weight:400;font-size:16px;color:#c4d2e6;padding-left:4px}
+#segOpp{flex:1;grid-template-columns:1fr 1fr}#startOv #segOpp button{height:40px;padding:0;font-size:18px}
+#tabTsume,#tabKifu{display:flex;flex-direction:column;justify-content:center}
+/* 使っているエンジンとライセンス */
+#startOv.on #bLic{animation:tFade .9s ease .35s both}
+#bLic{align-self:center;margin-top:-14px;padding:6px 14px;font-size:12px;color:rgba(225,236,250,.7);text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 3px rgba(0,20,50,.9)}
+#licList h3{margin:12px 0 6px}#licList p{font-size:11px;color:#7a6a55;margin-top:6px}
+#licList button{display:block;width:100%;text-align:left;background:#e8dcc6;border-radius:10px;padding:11px 14px;font-size:14px;margin-top:5px}
+#licText{height:min(560px,60vh);overflow:auto;background:#fffaf0;border:1px solid #d7c8ae;border-radius:10px;padding:10px;font:11px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+/* つようら王は 5 字なので、見込みの棒の横で折り返さないように */
+.st-pct .me,.st-pct .ai{white-space:nowrap}
