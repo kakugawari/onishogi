@@ -156,8 +156,8 @@ async function run() {
     section('アプリの操作 (鬼しょうぎ)');
     // はじめは「対局はじめ」の札が出ている
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), 'はじめに「対局はじめ」の札が出る');
-    // あいては水匠だけ (強いAIと指したいと言われた)。強さを選ぶ札は無い
-    ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng').count() === 0, 'あいての強さを選ぶ札が無い (水匠だけ)');
+    // 強さを選ぶ札は無い (強いAIと指したいと言われた)。あいては水匠とつようら王から (browser-features.js の aite)
+    ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng').count() === 0, 'あいての強さを選ぶ札が無い');
     // 先手で始める
     await phone.locator('#segSide button[data-v="0"]').tap();
     await phone.locator('#bStart').tap();
@@ -359,7 +359,7 @@ async function run() {
         const bg = await sp.evaluate(async () => { const ov = document.getElementById('startOv'), c = document.getElementById('startCard');
           const top = () => Math.round(document.getElementById('startTabs').getBoundingClientRect().top), bot = () => Math.round(document.querySelector('.tabp:not([hidden])').getBoundingClientRect().bottom);
           const a = { img: getComputedStyle(ov).backgroundImage, t: top(), b: bot() };
-          c.style.setProperty('padding-top', '93px', 'important'); c.style.setProperty('padding-bottom', '44px', 'important');
+          c.style.setProperty('padding-top', '93px', 'important'); c.style.setProperty('padding-bottom', '36px', 'important');
           a.t2 = top(); a.b2 = bot(); c.style.removeProperty('padding-top'); c.style.removeProperty('padding-bottom');
           const im = new Image(); im.src = 'title.webp'; await im.decode().catch(() => {}); a.w = im.naturalWidth; a.h = im.naturalHeight; return a; });
         ok(/title\.webp/.test(bg.img) && bg.w === 1290 && bg.h === 2796 && bg.t >= 600 && bg.t2 >= 600 && bg.b2 <= 932 - 34,

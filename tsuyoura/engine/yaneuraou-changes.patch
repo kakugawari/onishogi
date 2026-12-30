@@ -1,0 +1,223 @@
+diff --git a/source/Makefile b/source/Makefile
+index 5b85b3a..6cb28cb 100644
+--- a/source/Makefile
++++ b/source/Makefile
+@@ -243,7 +243,8 @@ else
+ 	endif
+ 	ifneq (,$(findstring em++,$(COMPILER)))
+ 		EM_EXPORT_NAME=YaneuraOu
+-		EM_INITIAL_MEMORY_SIZE=$(shell if [ $(MATERIAL_LEVEL) -ge 5 ]; then echo 385875968; else echo 138412032; fi)
++		EM_STACK_SIZE ?= 67108864
++		EM_INITIAL_MEMORY_SIZE ?= $(shell if [ $(MATERIAL_LEVEL) -ge 5 ]; then echo 385875968; else echo 138412032; fi)
+ 		CPPFLAGS += -Wno-unused-parameter
+ 		# 🚧 ワークアラウンド : USE_WASM_SIMDは定義しない。
+ 		#     nnue/wasm_simd.cppのカーネルは重みを行優先の配置で読むが、
+@@ -256,20 +257,32 @@ else
+ 		CPPFLAGS += -DUSE_SSE42 -msse4.2
+ 		# Stockfish同様、WASMではRelaxedAtomicの軽量経路を使う。
+ 		# ただしポインター幅より大きな型などは、RelaxedAtomic側の判定でatomicを維持する。
+-		CPPFLAGS += -pthread -DUSE_SLOPPY_ATOMICS
++		ifeq ($(WASM_SINGLE_THREAD),1)
++			# Single-threaded build for browsers without SharedArrayBuffer (no COOP/COEP).
++			CPPFLAGS += -DYANEURAOU_WASM_SINGLE_THREAD
++		else
++			CPPFLAGS += -pthread -DUSE_SLOPPY_ATOMICS
++		endif
+ 		CPPFLAGS += -s STRICT=1
+ 		LDFLAGS += --pre-js wasm_pre.js
++		# STRICT=1 empties INCOMING_MODULE_JS_API since Emscripten 3.1.46, so the glue
++		# would ignore every Module property (even print/postRun set by wasm_pre.js).
++		# List the ones wasm_pre.js and the callers set (mainScriptUrlOrBlob: threaded build only).
++		# onUsiLine needs no entry: wasm_pre.js reads it from Module itself.
++		LDFLAGS += -s "INCOMING_MODULE_JS_API=['print','printErr','postRun','onAbort','locateFile','wasmBinary','mainScriptUrlOrBlob']"
+ 		# LDFLAGS += --preload-file eval/nn.bin
+ 		LDFLAGS += -s MODULARIZE=1 -s EXPORT_NAME="$(EM_EXPORT_NAME)" -s ENVIRONMENT=web,worker,node
+-		LDFLAGS += -s PTHREAD_POOL_SIZE=32
++		ifneq ($(WASM_SINGLE_THREAD),1)
++			LDFLAGS += -s PTHREAD_POOL_SIZE=32
++		endif
+ 		# -s PTHREAD_POOL_SIZE_STRICT=32
+ 		LDFLAGS += -s FILESYSTEM=1 -s EXIT_RUNTIME=0 -s "EXPORTED_RUNTIME_METHODS=['FS','ccall']"
+ 		LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=$(EM_INITIAL_MEMORY_SIZE) -s MAXIMUM_MEMORY=4294967296
+-		LDFLAGS += -s STACK_SIZE=67108864
++		LDFLAGS += -s TOTAL_STACK=$(EM_STACK_SIZE)
+ 		# LDFLAGS += -s PROXY_TO_PTHREAD
+ 		# LDFLAGS += -s ALLOW_UNIMPLEMENTED_SYSCALLS
+ 		# LDFLAGS += -s ASSERTIONS
+-		LDFLAGS += -s --closure 1
++		LDFLAGS += --closure 0
+ 	endif
+ endif
+ 
+@@ -296,7 +309,7 @@ endif
+ # リンク時最適化。
+ # CPPFLAGSとLDFLAGSの両方で-fltoを指定する必要がある。
+ # cf. https://gcc.gnu.org/onlinedocs/gcc-6.3.0/gcc/Optimize-Options.html#Optimize-Options
+-LTOFLAGS = -flto
++LTOFLAGS =
+ 
+ # wstringを使うためにこのシンボル定義が必要。
+ CPPFLAGS  += -DUNICODE
+@@ -317,7 +330,9 @@ endif
+ # CPPFLAGS  += -g3 -ggdb
+ 
+ CPPFLAGS += -DNO_EXCEPTIONS
++ifneq ($(WASM_SINGLE_THREAD),1)
+ LDFLAGS += -lpthread
++endif
+ LDFLAGS += -v
+ 
+ OBJDIR   = ../obj
+diff --git a/source/engine.cpp b/source/engine.cpp
+index 7f5624d..beb976d 100644
+--- a/source/engine.cpp
++++ b/source/engine.cpp
+@@ -836,7 +836,9 @@ void Engine::run_heavy_job(std::function<void()> job) {
+     // このあと重い処理を行うのでスレッドの起動が遅延する可能性があるから、先にスレッドを生成して、そのスレッドが起動したことを
+     // 確認してから処理を行う。
+ 
++#if !defined(YANEURAOU_WASM_SINGLE_THREAD)
+     KeepAliveThread keep_alive;
++#endif
+ 
+     // --- Keep Alive的な処理ここまで ---
+ 
+diff --git a/source/main.cpp b/source/main.cpp
+index 9864dd7..6ad8545 100644
+--- a/source/main.cpp
++++ b/source/main.cpp
+@@ -31,7 +31,13 @@ namespace
+ // ----------------------------------------
+ 
+ // C++のmain関数はグローバル名前空間に定義する必要がある。
++#if defined(__EMSCRIPTEN__) && __clang_major__ == 15
++// Ubuntu Emscripten 3.1.6 + clang 15: keep the symbol name "main".
++extern "C" int yo_wasm_main(int argc, char* argv[]) __asm__("main");
++extern "C" int yo_wasm_main(int argc, char* argv[])
++#else
+ int main(int argc, char* argv[])
++#endif
+ {
+ 	// CommandLineにはglobal objectがあるので、これに設定しておく。
+ 	CommandLine::g.set_arg(argc, argv);
+diff --git a/source/numa.h b/source/numa.h
+index 377ae8f..93c6ed5 100644
+--- a/source/numa.h
++++ b/source/numa.h
+@@ -1194,6 +1194,11 @@ class NumaConfig {
+ 
+     template<typename FuncT>
+     void execute_on_numa_node(NumaIndex n, FuncT&& f) const {
++#if defined(YANEURAOU_WASM_SINGLE_THREAD)
++        (void) n;
++        std::forward<FuncT>(f)();
++        return;
++#endif
+         NativeThread th = create_native_thread(NativeThreadOptions{}, [this, &f, n]() {
+             bind_current_thread_to_numa_node(n);
+             std::forward<FuncT>(f)();
+diff --git a/source/thread.cpp b/source/thread.cpp
+index 0fa8f5d..8dc94f1 100644
+--- a/source/thread.cpp
++++ b/source/thread.cpp
+@@ -46,15 +46,23 @@ Thread::Thread(Search::SharedState&                   sharedState,
+                OptionalThreadToNumaNodeBinder         binder) :
+     idx(n),
+     idxInNuma(numaN),
+-    totalNuma(totalNumaCount),
++    totalNuma(totalNumaCount)
++#if !defined(YANEURAOU_WASM_SINGLE_THREAD)
++    ,
+     stdThread(
+-      create_native_thread(NativeThreadOptions{}.setLargeStack(true), &Thread::idle_loop, this)) {
+-
++      create_native_thread(NativeThreadOptions{}.setLargeStack(true), &Thread::idle_loop, this))
++#endif
++{
++#if !defined(YANEURAOU_WASM_SINGLE_THREAD)
+     if (!stdThread.joinable())
+     {
+         std::cerr << "Failed to create search thread\n";
+         std::exit(EXIT_FAILURE);
+     }
++#else
++    // No native thread: jobs run synchronously on the caller (see run_custom_job).
++    searching = false;
++#endif
+ 
+ #if !STOCKFISH
+ #if defined(__EMSCRIPTEN__)
+@@ -107,10 +115,12 @@ Thread::~Thread() {
+     // 探索またはカスタムジョブが未完了の間はスレッドオブジェクトを解体しない。
+     assert(!searching);
+ 
++#if !defined(YANEURAOU_WASM_SINGLE_THREAD)
+     // 待機状態なので、exitフラグをセットしてスレッドを起こせば終了する。
+     exit = true;
+     start_searching();
+     stdThread.join();
++#endif
+ }
+ 
+ // Wakes up the thread that will start the search
+@@ -133,15 +143,24 @@ void Thread::clear_worker() {
+ // 条件変数でブロックし、探索またはカスタムジョブの完了を待つ。
+ 
+ void Thread::wait_for_search_finished() {
+-
++#if !defined(YANEURAOU_WASM_SINGLE_THREAD)
+     std::unique_lock<std::mutex> lk(mutex);
+     cv.wait(lk, [&] { return !searching; });
++#endif
+ }
+ 
+ // Launching a function in the thread
+ // スレッド内で関数を実行します
+ 
+ void Thread::run_custom_job(std::function<void()> f) {
++#if defined(YANEURAOU_WASM_SINGLE_THREAD)
++    // Run the job to completion on the calling thread. A search therefore blocks
++    // the USI command that started it until it ends (use "go movetime").
++    searching = true;
++    f();
++    searching = false;
++    return;
++#endif
+     {
+         std::unique_lock<std::mutex> lk(mutex);
+         cv.wait(lk, [&] { return !searching; });
+@@ -225,7 +244,11 @@ void ThreadPool::set(const NumaConfig&                           numaConfig,
+         boundThreadToNumaNode.clear();
+     }
+ 
++#if defined(YANEURAOU_WASM_SINGLE_THREAD)
++    const usize requested = 1;
++#else
+     const usize requested = sharedState.options["Threads"];
++#endif
+ 
+     if (requested > 0)  // create new thread(s)
+     {
+diff --git a/source/wasm_pre.js b/source/wasm_pre.js
+index f8e622f..6958d76 100644
+--- a/source/wasm_pre.js
++++ b/source/wasm_pre.js
+@@ -5,6 +5,9 @@
+   var listeners = [];
+ 
+   Module["print"] = function (line) {
++    // Deliver lines synchronously when asked: a single-threaded search blocks the
++    // event loop, so setTimeout callbacks would only run after "bestmove".
++    if (Module["onUsiLine"]) return Module["onUsiLine"](line);
+     if (listeners.length === 0) console.log(line);
+     else
+       setTimeout(function () {
+@@ -23,7 +26,7 @@
+ 
+   Module["terminate"] = function () {
+     quit = true;
+-    PThread.terminateAllThreads();
++    if (typeof PThread !== "undefined") PThread.terminateAllThreads();
+   };
+ 
+   // Command queue
