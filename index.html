@@ -77,23 +77,17 @@
   <div class="credit" id="credit">水匠5 (たややん) / やねうら王 V7.62 (GPLv3)</div>
   <button id="bLic">エンジンとライセンス</button>
   <div class="startBottom">
-  <div class="tabs" id="startTabs" role="tablist"><button data-tab="game" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 15.5 4 17.5 18.5H2.5L4.5 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>対局</button><button data-tab="tsume" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.3 2v16M12.7 2v16M2 7.3h16M2 12.7h16" stroke="currentColor" stroke-width="1.2"/></svg>詰将棋</button><button data-tab="kifu" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h9l3 3v13H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 8h6M7 11h6M7 14h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>棋譜</button></div>
+  <div class="tabs" id="startTabs" role="tablist"><button data-tab="game" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 15.5 4 17.5 18.5H2.5L4.5 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>対局</button><button data-tab="senkei" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V10M3 10h7M10 10V3M10 3h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="17" r="2" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="currentColor"/><circle cx="17" cy="3" r="2" fill="currentColor"/></svg>戦型</button><button data-tab="tsume" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.3 2v16M12.7 2v16M2 7.3h16M2 12.7h16" stroke="currentColor" stroke-width="1.2"/></svg>詰将棋</button><button data-tab="kifu" role="tab"><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h9l3 3v13H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 8h6M7 11h6M7 14h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>棋譜</button></div>
   <div class="tabp" id="tabGame">
-    <div class="opp"><b>相手</b><div class="seg" id="segOpp" aria-label="相手をえらぶ">
-      <button data-v="0">水匠</button>
-      <button data-v="2">つようら王</button>
-    </div></div>
-    <h3>あなたの番</h3>
-    <div class="seg" id="segSide">
-      <button data-v="0">先手<small>さきに指す</small></button>
-      <button data-v="1">後手<small>あとに指す</small></button>
-      <button data-v="2">ふりごま<small>おまかせ</small></button>
-      <button data-v="3" id="hdBtn">駒落ち<small>勝ちにいく</small></button>
-    </div>
+    <button class="cfg" id="bCfg" aria-label="相手と手番を変える"><span><small>相手</small><b id="cfgOpp"></b></span><span><small>あなた</small><b id="cfgSide"></b></span><em>変える</em></button>
     <div id="engNote"></div>
-    <div class="starts"><button class="big" id="bStart">対局をはじめる</button><button class="gold" id="bTaikai">大会モード</button></div>
-    <div class="subs"><button class="sub" id="bResume" style="display:none">つづきから</button>
-    <button class="sub" id="bRecs">保存した棋譜</button></div>
+    <button class="big" id="bStart">対局をはじめる</button>
+    <div class="subs"><button class="gold" id="bTaikai">大会モード</button><button class="sub" id="bResume" style="display:none">つづきから</button></div>
+  </div>
+  <div class="tabp" id="tabSenkei" hidden>
+    <div class="tslead">やりたい戦型をえらぶと<br>つぎに指す所が光ります</div>
+    <button class="big purple" id="bSenkei">戦型を練習する</button>
+    <div class="subs"><button class="sub" id="bSkLast"></button></div>
   </div>
   <div class="tabp" id="tabTsume" hidden>
     <div class="seg" id="segTsN">
@@ -107,7 +101,8 @@
   <div class="tabp" id="tabKifu" hidden>
     <div class="tslead">棋譜を入れると、悪かった手と<br>かわりのいい手がわかります</div>
     <button class="big green" id="bMiru">棋譜をみてもらう</button>
-    <div class="subs"><button class="sub" id="bMiruList">みてもらった棋譜</button></div>
+    <div class="subs"><button class="sub" id="bMiruList">みてもらった棋譜</button>
+    <button class="sub" id="bRecs">保存した棋譜</button></div>
   </div>
   </div>
 </div></div>
@@ -121,6 +116,42 @@
   <div style="text-align:center;font-family:var(--mincho);font-size:20px;margin-bottom:4px">投了しますか?</div>
   <button class="big" id="bResignYes">投了する</button>
   <button class="sub" id="bResignNo">つづける</button>
+</div></div>
+
+<div class="ov" id="cfgOv"><div class="card">
+  <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">だれと、どちらで指す?</div>
+  <h3>相手</h3>
+  <div class="seg" id="segOpp" aria-label="相手をえらぶ">
+    <button data-v="0">水匠</button>
+    <button data-v="2">つようら王</button>
+  </div>
+  <h3>あなたの番</h3>
+  <div class="seg" id="segSide">
+    <button data-v="0">先手<small>さきに指す</small></button>
+    <button data-v="1">後手<small>あとに指す</small></button>
+    <button data-v="2">ふりごま<small>おまかせ</small></button>
+    <button data-v="3" id="hdBtn">駒落ち<small>勝ちにいく</small></button>
+  </div>
+  <button class="big" id="cfgClose">これでいい</button>
+</div></div>
+
+<div class="ov" id="skOv"><div class="card">
+  <div id="skPick">
+    <div style="font-family:var(--mincho);font-size:20px;margin-bottom:4px">戦型をえらぶ</div>
+    <div class="recnote">星は、形を最後まで組めた回数です</div>
+    <div id="skList"></div>
+    <button class="sub" id="skClose">とじる</button>
+  </div>
+  <div id="skOne" hidden>
+    <div class="sk-t"><b id="skName"></b><small id="skYomi"></small></div>
+    <div class="sk-top"><div id="skGoal"></div><p id="skDesc"></p></div>
+    <h3>あなたの番</h3>
+    <div class="seg" id="segSkSide"><button data-v="0">先手</button><button data-v="1">後手</button></div>
+    <h3>相手の指し方</h3>
+    <div class="seg" id="segSkOpp"><button data-v="0">手順どおり<small>形をおぼえる</small></button><button data-v="1">自由に指す<small>うでだめし</small></button></div>
+    <button class="big purple" id="skStart">練習をはじめる</button>
+    <button class="sub" id="skBack">ほかの戦型</button>
+  </div>
 </div></div>
 
 <div class="ov" id="hdOv"><div class="card">
@@ -245,6 +276,7 @@
 <script src="./kifu.js"></script>
 <script src="./review.js"></script>
 <script src="./clock.js"></script>
+<script src="./senkei.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

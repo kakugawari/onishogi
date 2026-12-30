@@ -6,7 +6,7 @@ var KIFN=["","歩","香","桂","銀","金","角","飛","玉","と","成香","成
 var ZEN="０１２３４５６７８９",KAN="〇一二三四五六七八九";
 var USIR="abcdefghi",USIP=" PLNSGBR";
 var AI_MS=3000; // 考える時間。強さはエンジンで選ぶ (前は 1・3・8 秒を選べたが、エンジンの選択と意味がかぶった)
-var st={evals:[],player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false,start:null,tsume:null,clk:null}; // clk: 大会モードの時計 (clock.js。null ならふつうの対局)
+var st={evals:[],player:0,level:1,eng:0,moves:[],kif:[],over:null,busy:false,start:null,tsume:null,clk:null,sk:null}; // sk: 戦型の練習 (下の「戦型の練習」)。 clk: 大会モードの時計 (clock.js。null ならふつうの対局)
 // 詰将棋: st.start は始めの局面 (SFEN。null なら平手)、st.tsume は {sfen, n (水匠が読んだ詰みの手数), id (保存した問題)}
 function posReset(){if(st.start)S.setSfen(st.start);else S.reset();}
 function posCmd(key){return (st.start?"position sfen "+st.start:"position startpos")+(key?" moves "+key:"");}
@@ -71,8 +71,9 @@ function renderStudy(ev){
   if(ev!==undefined)study.ev=ev;
   var el=$("study");if(!el)return;
   if(tkOn()){ckPanel(el);return;}
-  el.classList.remove("tk");
+  el.classList.remove("tk");el.classList.toggle("sk",!!st.sk&&!st.over);
   if(PV||RV||KI.on)return; // 再生中は盤が実際とちがうので、読み筋の字を作り直さない (作り直すと再生中の盤から数えてしまう)
+  if(st.sk&&!st.over){skPanel(el);return;}
   var live=anaLive(),e=live.length?live[0].ev:study.ev,dep=live.length?ANA.depth:study.depth;
   var busy=strong()&&engNow().ana.on&&live.length;
   el.classList.toggle("ts",!!st.tsume);el.classList.toggle("over",!!st.over);
@@ -345,11 +346,12 @@ function yoLoad(y){
 function moveFromUsi(u){var L=S.legalMoves(true);for(var i=0;i<L.length;i++)if(usi(L[i])===u)return L[i];return 0;}
 function yoScore(inf){return inf.kind==="cp"?inf.v:(inf.v>=0?30000-inf.v:-30000-inf.v);}
 // ふりかえり用: 好きな局面を ms だけ読む → {ev: 手番の側から見た評価, pv, best (USI)}。alive() が false なら読まずに null
-function yoRead(y,pos,ms,alive){return yoQ(y,function(){return anaHalt(y).then(function(){
+// only を渡すと、その手 (USI の並び) の中だけで読む
+function yoRead(y,pos,ms,alive,only){return yoQ(y,function(){return anaHalt(y).then(function(){
   if(!alive())return null;
   if(!y.mod)throw new Error("dead");
   yoSend(y,"setoption name MultiPV value 1");y.info=y.full=null;y.searching++;
-  var w=yoWait(y,"bestmove");yoSend(y,pos);yoSend(y,"go movetime "+ms);
+  var w=yoWait(y,"bestmove");yoSend(y,pos);yoSend(y,"go movetime "+ms+(only?" searchmoves "+only.join(" "):""));
   return w.then(function(l){if(l==null)throw new Error("dead");y.searching--;if(!alive())return null;
     var b=l.split(/\s+/)[1],mv=/^(resign|win|none)$/.test(b)?null:b,inf=y.full&&(!mv||y.full.pv[0]===mv)?y.full:y.info;
     return {ev:inf?yoScore(inf):b==="win"?30000:b==="resign"?-30000:0,pv:inf&&inf.pv.length&&(!mv||inf.pv[0]===mv)?inf.pv:mv?[mv]:[],best:mv,depth:inf?inf.depth:0};});
@@ -404,6 +406,7 @@ function komaHTML(p,mine){
   return '<div class="'+cls+'"><span>'+nm+'</span></div>';
 }
 function render(movedSq){
+  var g=skShown(); // 戦型の練習: つぎに指す手 (光らせる)
   var hist=PV?st.moves.concat(PV.ms.slice(0,PV.step)):st.moves,last=hist.length?hist[hist.length-1]:0;
   // 動かした跡の色: あなたが動かしたら青、AI なら赤 (使う人に頼まれた。黄色は盤と似て見えにくい)
   boardEl.classList.toggle("mv-me",!!last&&(S.side^1)===st.player);boardEl.classList.toggle("mv-ai",!!last&&(S.side^1)!==st.player);
@@ -413,6 +416,7 @@ function render(movedSq){
     if(last&&!mDrop(last)&&mFrom(last)===s)cl+=" from";
     if(sel&&sel.sq===s)cl+=" sel";
     if(hintM&&(mTo(hintM)===s||(!mDrop(hintM)&&mFrom(hintM)===s)))cl+=" hint";
+    if(g&&mTo(g)===s)cl+=" skto";else if(g&&!mDrop(g)&&mFrom(g)===s)cl+=" skfr";
     if(dests.indexOf(s)>=0){cl+=" dest";if(p)cl+=" cap";}
     if(movedSq===s)cl+=" moved";
     if(st.over&&st.over.winner>=0&&/詰み/.test(st.over.reason)&&p&&(p&15)===8&&(p>16?1:0)===(st.over.winner^1))cl+=" mated";
@@ -426,12 +430,12 @@ function render(movedSq){
   var mt=!st.over&&S.side===st.player,at=!st.over&&!mt;$("botBar").classList.toggle("turn",mt);$("topBar").classList.toggle("turn",at);
   $("bUndo").disabled=st.moves.length===0;
   if(!st.over||ED.on)$("endBar").hidden=true;
-  $("bResign").querySelector(".lb").textContent=st.tsume?"メニュー":st.over?"もう一局":"投了";$("bResign").classList.toggle("again",!!st.over||!!st.tsume);document.querySelector(".ctrl").classList.toggle("tk",tkOn());$("bUndo").hidden=!!st.clk;document.querySelector(".ctrl").classList.toggle("ts",!!st.tsume); // 詰将棋では まった を大きく (2026-12 使う人に頼まれた) // 終わったあとは新しく始める入口にする
+  $("bResign").querySelector(".lb").textContent=st.tsume?"メニュー":st.over?"もう一局":st.sk?"おわる":"投了";$("bResign").classList.toggle("again",!!st.over||!!st.tsume);document.querySelector(".ctrl").classList.toggle("tk",tkOn());$("bUndo").hidden=!!st.clk;document.querySelector(".ctrl").classList.toggle("ts",!!st.tsume); // 詰将棋では まった を大きく (2026-12 使う人に頼まれた) // 終わったあとは新しく始める入口にする
 }
 function renderHand(el,c,mine){
   var h=S.hand[c],html="";
   for(var t=7;t>=1;t--){if(!h[t])continue;
-    var s=(mine||KI.on)&&c===S.side&&sel&&sel.drop===t?" sel":"";
+    var s=(mine||KI.on)&&c===S.side&&sel&&sel.drop===t?" sel":"";if(mine&&c===S.side){var g=skShown();if(g&&mDrop(g)===t)s+=" skfr";}
     html+='<div class="hk'+s+'" data-t="'+t+'">'+komaHTML(t+(c?16:0),mine)+(h[t]>1?'<div class="cnt">'+h[t]+'</div>':'')+'</div>';}
   el.innerHTML=html;
 }
@@ -440,26 +444,26 @@ function setStatus(html){$("status").innerHTML=html;}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.tm);toast.tm=setTimeout(function(){e.classList.remove("on");},1600);}
 
 // ---------- game flow ----------
-function save(){if(st.tsume||ED.on||RV||KI.on)return; // 詰将棋は保存しない (指しかけの対局を上書きしないため)
+function save(){if(st.tsume||st.sk||ED.on||RV||KI.on)return; // 戦型の練習も残さない (指しかけの対局を上書きしないため)。 詰将棋は保存しない (指しかけの対局を上書きしないため)
   try{localStorage.setItem("onishogi",JSON.stringify({evals:st.evals,player:st.player,level:st.level,eng:st.eng,moves:st.moves,kif:st.kif,over:st.over,start:st.start||undefined,clk:st.clk||undefined}));}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem("onishogi")||"null");}catch(e){return null;}}
 function myTurn(){return !st.over&&S.side===st.player;}
-function newGame(player,level,eng,start,tsume,clk){
-  ckOff();edClose();pvClose();cancelEngine();st.start=start||null;st.tsume=tsume||null;TS.reveal=false;ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false; // 前の問題の読みを残さない (手順の鍵は手数だけなので、どの問題も始めは同じ鍵になる)
+function newGame(player,level,eng,start,tsume,clk,sk){
+  ckOff();st.sk=sk||null;edClose();pvClose();cancelEngine();st.start=start||null;st.tsume=tsume||null;TS.reveal=false;ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false; // 前の問題の読みを残さない (手順の鍵は手数だけなので、どの問題も始めは同じ鍵になる)
   posReset();st.recId=null;st.evals=[];st.player=player;st.level=level;st.eng=eng;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.clk=clk||null;
   sel=null;dests=[];hintM=0;lastResult=null;$("info").textContent="";studyReset();
   if(st.clk)ckCard("start");
   build();afterMove(0,true);
 }
 function resume(g){
-  ckOff();edClose();pvClose();cancelEngine();ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;st.start=g.start||null;st.tsume=null;st.recId=null;posReset();st.player=g.player;st.level=g.level;st.eng=useEng(g.eng);st.moves=[];st.kif=[];st.over=null;st.busy=false;
+  ckOff();st.sk=null;edClose();pvClose();cancelEngine();ANA.key=null;ANA.lines=[];ANA.depth=0;TS.none=null;TS.wait=null;TS.tok++;TS.moreOn=false;st.start=g.start||null;st.tsume=null;st.recId=null;posReset();st.player=g.player;st.level=g.level;st.eng=useEng(g.eng);st.moves=[];st.kif=[];st.over=null;st.busy=false;
   sel=null;dests=[];hintM=0;studyReset();st.evals=Array.isArray(g.evals)?g.evals:[];
   for(var i=0;i<g.moves.length;i++){st.kif.push(kifMove(g.moves[i]));S.play(g.moves[i]);st.moves.push(g.moves[i]);}
   if(g.kif&&g.kif.length>=st.kif.length)st.kif=g.kif.slice();st.over=g.over||null;st.clk=Taikai.load(g.clk);if(tkOn()){ckCard("pause");if(strong())yoLoad(engNow()).catch(function(){});}build();afterMove(0,true);
 }
 function doMove(m){
   if(tkOn()&&ckTick())return; // 指す直前に時間が切れていた
-  if(myTurn()&&strong())studySnap(m);anaStop();
+  if(myTurn()&&strong())studySnap(m);if(st.sk&&myTurn())skBefore(m);anaStop();
   st.kif.push(kifMove(m));S.play(m);st.moves.push(m);if(st.clk)Taikai.moved(st.clk);
   sel=null;dests=[];hintM=0;
   pachi(!mDrop(m));
@@ -481,6 +485,7 @@ function afterMove(movedSq,quiet){
   // (前は 0.6 秒後に札が盤をおおい、最後の手が見えないまま「負け」と出て、余韻がないと言われた)
   qzButtons();
   if(st.over){ckWake(false);qzMark();anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
+  if(st.sk){skAfter(lastTxt);return;}
   if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+((!tkOn()&&study.grade)||(st.tsume?"王手をかけて、玉を詰ませてください":"あなたの番です")));anaStart();renderStudy();}
   else if(CK.card){CK.wait=function(){aiTurn(lastTxt);};renderStudy();setStatus(lastTxt?"<b>"+lastTxt+"</b>":"");} // 大会モード: 「おねがいします」「つづける」を押すまで、水匠も指さない
   else aiTurn(lastTxt);
@@ -498,7 +503,7 @@ function aiTurn(lastTxt){
   var bm=st.eng===1&&!st.tsume?bookMove():null;
   if(bm){setTimeout(function(){if(st.busy&&!myTurn()&&!st.over){st.busy=false;$("info").textContent=tkOn()?"":bm.n?"定跡("+bm.n+")":"定跡";study.prev=null;study.expect=null;study.grade="";study.read="";renderStudy(null);doMove(bm.m);}},700);return;}
   var t0=Date.now();
-  (st.tsume?tsDefend:askEngine)(st.tsume?2000:st.clk?Taikai.think(st.clk,S.side,AI_MS):AI_MS,function(r){
+  (st.tsume?tsDefend:askEngine)(st.tsume?2000:st.sk?Math.min(AI_MS,SK_MS):st.clk?Taikai.think(st.clk,S.side,AI_MS):AI_MS,function(r){
     var wait=Math.max(0,500-(Date.now()-t0));
     setTimeout(function(){
       st.busy=false;if(st.over||myTurn())return;
@@ -661,6 +666,155 @@ $("tkClose").onclick=function(){$("tkOv").classList.remove("on");};
 $("tkStart").onclick=function(){ac();try{localStorage.setItem(TK_KEY,tkId);}catch(e){}startGame(Taikai.make(tkId));};
 window.__app.clock=function(o){if(o&&st.clk){if(o.t)st.clk.t=o.t.slice();if(o.u!=null)st.clk.u=o.u;}return st.clk?{id:st.clk.id,t:st.clk.t.slice(),u:st.clk.u,run:ckRun(),card:CK.card,busy:st.busy}:null;}; // テスト用
 
+// ---------- 戦型の練習 (2026-12 使う人に頼まれた「やりたい戦型を選んで、どこに打てばいいのかを教えてほしい」) ----------
+// 手順の表と計算は senkei.js。ここは対局 (st.sk) の中での出しかた: つぎに指すマスを盤で光らせ、ねらいを盤の下に出す
+// 手順の中にいるあいだは手順の手。相手 (か自分) が手順から外れたら、形を作る残りの手を水匠に読ませ、形勢を損ねなければその手、損ねるなら水匠の最善手を案内する (skGuide)
+// st.sk = {C (手順の表), li (いまの手順), free (相手が自由に指す), g (案内 {m, t: ねらい, by}), off ("" / opp / me: 手順から外れた), stop ("" / miss: お手本とちがう手 / fin: できあがり), miss, hit}
+var SK_KEY="onishogi_senkei",SK_MS=1500,SK_READ=700,SK_LOSS=120,SK_MAX=60,SK_WAIT=650; // SK_LOSS: 形を作る手を出してよい損 (評価)。SK_MAX: この手数を過ぎたら序盤は終わり
+var SKP={last:null,hide:false,done:{}};try{var sk0=JSON.parse(localStorage.getItem(SK_KEY)||"null");if(sk0){SKP.last=sk0.last&&Senkei.get(sk0.last.id)?sk0.last:null;SKP.hide=!!sk0.hide;SKP.done=sk0.done||{};}}catch(e){}
+function skSave(){try{localStorage.setItem(SK_KEY,JSON.stringify(SKP));}catch(e){}}
+function skDone(id,side){return SKP.done[id+side]||{n:0,l:[]};}
+function skKoma(m){return Senkei.PN[mDrop(m)||S.board[mFrom(m)]&15]||"";}
+function skShown(){var k=st.sk;return k&&k.g&&!st.over&&!PV&&!k.stop&&!SKP.hide&&myTurn()?k.g.m:0;}
+function skLegal(u){for(var i=0;i<legal.length;i++)if(usi(legal[i])===u)return legal[i];return 0;}
+function skStart(id,side,free){
+  var C=Senkei.compile(S,id,side),d=skDone(id,side),n=C.lines.length,li=d.n%n;
+  for(var i=0;i<n;i++)if(d.l.indexOf(C.lines[i].key)<0){li=i;break;} // まだ組んでいない形から
+  SKP.last={id:id,side:side,free:free};skSave();
+  ["startOv","skOv"].forEach(function(x){$(x).classList.remove("on");});
+  var eng=useEng(pick.eng);if(eng!==1)yoLoad(engOf(eng)).then(function(){renderStudy();},function(){});
+  newGame(side,1,eng,null,null,null,{C:C,li:li,free:!!free,g:null,off:"",stop:"",miss:null,hit:false});
+}
+// 指す直前: お手本の手か、手順のほかの手か (指したあとの局面が手順の表にあるか)、ちがう手かを見る。手順から外れたあとは止めない
+function skBefore(m){
+  var k=st.sk,g=k.g;k.hit=false;k.miss=null;
+  if(k.off||!g||g.m===m){k.hit=!!g&&g.m===m;return;}
+  S.play(m);var in_=!!Senkei.book(k.C,S,k.li);S.undo();if(in_){k.hit=true;return;}
+  k.miss={t:pvText([usi(m)],1)[0],g:pvText([usi(g.m)],1)[0],aim:g.t,rank:study.rank,loss:study.candLoss};k.stop="miss";
+}
+function skAfter(lastTxt){
+  var k=st.sk,L=k.C.lines[k.li],b;k.g=null;
+  if(myTurn()){
+    b=Senkei.book(k.C,S,k.li);
+    if(b&&b.u){
+      k.off="";if(b.line!==k.li)k.li=b.line;
+      var m=skLegal(b.u);k.g={m:m,by:"book",t:Senkei.aim(k.C.id,k.C.side,b.u,skKoma(m))};
+      setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+"あなたの番です");anaStart();render(st.moves.length?mTo(st.moves[st.moves.length-1]):null);renderStudy();return;
+    }
+    if(!k.off)k.off="opp";
+    if(Senkei.pending(k.C,S,k.li).left===0||st.moves.length>=SK_MAX){skFinish(lastTxt);return;}
+    setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(study.grade||"あなたの番です"));renderStudy();skGuide();return;
+  }
+  if(k.stop==="miss"){setStatus("<b>"+k.miss.t+"</b>　お手本とちがう手です");renderStudy();return;}
+  b=Senkei.book(k.C,S,k.li);
+  if(!k.off&&!b)k.off="me";
+  if(b&&b.u&&b.line!==k.li){k.li=b.line;L=k.C.lines[k.li];}
+  if(b?!!b.end||b.ply>L.last:Senkei.pending(k.C,S,k.li).left===0){skFinish(lastTxt);return;}
+  if(b&&b.u&&!(k.free&&st.moves.length>=L.fix)){ // 相手も手順どおりに指す
+    k.off="";st.busy=true;study.grade="";renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(k.hit&&SKP.hide?"正解":"")+"");
+    var key=curKey();setTimeout(function(){if(st.sk!==k||!st.busy||st.over||myTurn()||curKey()!==key)return;st.busy=false;study.prev=null;study.expect=null;doMove(moveFromUsi(b.u));},SK_WAIT);return;
+  }
+  aiTurn(lastTxt);
+}
+// 手順から外れたとき: まずいちばんいい手を読み、形を作る残りの手も読んで、損が SK_LOSS までなら形の手を出す
+function skGuide(){
+  var k=st.sk,key=curKey(),ps=Senkei.pending(k.C,S,k.li).us.slice(0,4),alive=function(){return st.sk===k&&!st.over&&!k.stop&&myTurn()&&curKey()===key;};
+  function put(u,by){
+    var m=u&&skLegal(u);if(!alive())return;
+    k.g=m?{m:m,by:by,t:by==="plan"?skAim(u,m):"形はひと休み。いまはこの手が大事です"}:null;
+    if(!m){skFinish("");return;}
+    if(!PV){if(!sel)render(st.moves.length?mTo(st.moves[st.moves.length-1]):null);renderStudy();}
+    anaStart();
+  }
+  skRead(null,alive).then(function(a){
+    if(!a||!alive())return;if(!a.best){put(null);return;}
+    if(!ps.length||ps.indexOf(a.best)>=0){put(a.best,ps.length?"plan":"eng");return;}
+    skRead(ps,alive).then(function(p){if(!p||!alive())return;if(p.best&&a.ev-p.ev<=SK_LOSS)put(p.best,"plan");else put(a.best,"eng");});
+  });
+}
+function skAim(u,m){ // PV で盤が動いていても困らないよう、駒は手順の表から
+  var x=st.sk.C.lines[st.sk.li].plan.filter(function(p){return p.u===u;})[0];return Senkei.aim(st.sk.C.id,st.sk.C.side,u,x?Senkei.PN[x.p]:"")||"形を作る手です";}
+// いまの局面を読む。only を渡すと、その手の中だけで
+function skRead(only,alive){
+  var y=engNow(),ms=only?SK_READ*.7|0:SK_READ,mv=st.moves.slice();
+  if(strong()&&yoUsable(y))return yoLoad(y).then(function(){return yoRead(y,posCmd(mv.map(usi).join(" ")),ms,alive,only);}).catch(function(){return alive()?skLocal(mv,only,ms,alive):null;});
+  return skLocal(mv,only,ms,alive);
+}
+function skLocal(mv,only,ms,alive){ // エンジンが使えない端末では内蔵AI。手ごとに、指したあとの局面を読む
+  if(!only)return readLocal(null,mv,ms,alive);
+  var out=null;return only.reduce(function(q,u){return q.then(function(){if(!alive())return null;return readLocal(null,mv.concat(skLegal(u)),ms/2|0,alive).then(function(r){if(r&&(!out||-r.ev>out.ev))out={ev:-r.ev,best:u,pv:[u]};});});},Promise.resolve()).then(function(){return alive()?out:null;});
+}
+function skFinish(lastTxt){
+  var k=st.sk,L=k.C.lines[k.li],id=k.C.id+k.C.side,d=skDone(k.C.id,k.C.side);
+  k.full=!k.off||Senkei.pending(k.C,S,k.li).left===0;k.stop="fin";k.g=null;st.busy=true; // busy: 「つづきを対局」を押すまで、盤を押しても指せない
+ 
+  if(k.full){d={n:d.n+1,l:d.l.indexOf(L.key)<0?d.l.concat(L.key):d.l};SKP.done[id]=d;skSave();setTimeout(function(){if(st.sk===k&&k.stop==="fin")gong(true);},300);}
+  render(st.moves.length?mTo(st.moves[st.moves.length-1]):null);setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+(k.full?"形ができました":"序盤はここまで"));anaStart();renderStudy();
+}
+// 盤の下の板
+function skPanel(el){
+  var k=st.sk,D=Senkei.get(k.C.id),L=k.C.lines[k.li],live=anaLive(),e=live.length?live[0].ev:study.ev,think='<span class="think"><i></i><i></i><i></i></span>',h,sd=k.C.side;
+  if(live.length)study.ev=e;
+  var pn=Senkei.pending,tot=L.plan.length,did=k.stop==="fin"&&k.full?tot:tot-(k.off?pn(k.C,S,k.li).left:L.plan.filter(function(x){return x.ply>=st.moves.length;}).length);did=Math.max(0,did);
+  h='<div class="st-head"><b class="st-form">'+D.name+'</b><span class="st-ev">'+Senkei.say(L.t,sd)+'</span></div>';
+  h+='<div class="sk-prog"><i><b style="width:'+Math.round(100*did/tot)+'%"></b></i><span>'+did+' / '+tot+'手</span></div>';
+  if(k.stop==="fin"){
+    h+='<div class="sk-card fin"><b>'+(k.full?"できあがり!":"序盤はここまで")+'</b><p>'+(k.full?D.name+"の形になりました。":"戦いが始まって、形はここまでです。")+'ここからは自分の力で指してみよう</p></div>';
+    h+='<div class="rv-btns"><button class="sk-again">もう一回練習</button><button class="rv-go sk-go">つづきを対局</button></div>';
+  }else if(k.stop==="miss"){
+    var M=k.miss,good=M.rank>=0&&M.loss!=null&&M.loss<=60;
+    h+='<div class="sk-card miss"><small>お手本</small><b>'+M.g+'</b><p>'+M.aim+'</p></div><div class="sk-note">'+(good?aiName()+"の見立てでは、"+M.t+"もいい手です":"もどして、お手本の手を指してみよう")+'</div>';
+    h+='<div class="rv-btns"><button class="sk-on">このまま進む</button><button class="rv-go sk-back">1手もどす</button></div>';
+  }else{
+    var why=k.off==="opp"?"相手が手順とちがう手を指しました":k.off==="me"?"手順とちがう道です":"";
+    if(!myTurn())h+='<div class="sk-card wait"><p>'+(k.hit&&SKP.hide?"<b>正解!</b> ":"")+"相手の番です "+think+'</p></div>';
+    else if(!k.g)h+='<div class="sk-card wait"><small>'+why+'</small><p>'+aiName()+(waking()?"を起こしています ":"がいい手をさがしています ")+think+'</p></div>';
+    else if(SKP.hide)h+='<div class="sk-card quiz"><small>'+why+'</small><p>つぎの手を思い出して、指してみよう</p></div>';
+    else h+='<div class="sk-card'+(k.g.by==="eng"?" eng":"")+'">'+(why?'<small>'+why+(k.g.by==="eng"?" ・ "+aiName()+"のおすすめ":"")+'</small>':'')+'<b>'+pvText([usi(k.g.m)],1)[0]+'</b><p>'+k.g.t+'</p></div>';
+    var pc=e==null?null:winPct(e);
+    h+='<div class="sk-foot"><span>'+(pc==null?"形勢 —":"形勢 <b>"+pc+"%</b> "+formOf(e))+'</span><button class="sk-eye">'+(SKP.hide?"お手本をみる":"お手本をかくす")+'</button></div>';
+    if(!SKP.hide){study.shown=live.slice();study.shownKey=curKey();
+      h+='<div class="sk-cands"><small>'+aiName()+'の候補</small>'+(myTurn()&&live.length?live.map(function(c,i){return '<button class="cand" data-k="'+i+'">'+(pvText(c.pv,1)[0]||"")+'</button>';}).join(""):'<span>'+(myTurn()&&strong()?think:"")+'</span>')+'</div>';}
+  }
+  el.innerHTML=h;el.hidden=false;
+}
+$("study").addEventListener("click",function(e){
+  var k=st.sk,b=e.target.closest("button");if(!k||!b||PV)return;
+  if(b.classList.contains("sk-eye")){SKP.hide=!SKP.hide;skSave();render(st.moves.length?mTo(st.moves[st.moves.length-1]):null);renderStudy();}
+  else if(b.classList.contains("sk-back"))$("bUndo").click();
+  else if(b.classList.contains("sk-on")){k.stop="";k.off="me";afterMove(0,true);}
+  else if(b.classList.contains("sk-again"))skStart(k.C.id,k.C.side,k.free);
+  else if(b.classList.contains("sk-go")){ // ふつうの対局になる (ここからは保存もする)
+    var g=load();if(g&&g.moves&&g.moves.length&&!g.over&&!confirm("指しかけの対局があります。消して、ここから対局しますか?"))return;
+    anaStop();st.sk=null;st.busy=false;study.grade="";afterMove(0,true);toast("ここから"+aiName()+"との対局です");}
+});
+// 練習をやめる: 盤を空けて、指しかけの対局の「つづきから」がいままでどおり使えるようにする
+function skLeave(){pvClose();cancelEngine();st.sk=null;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.start=null;st.evals=[];sel=null;dests=[];hintM=0;legal=[];posReset();studyReset();build();render();setStatus("");}
+
+// ---- 戦型をえらぶ札 ----
+var skId=null,skPk={side:0,opp:0};
+function skTab(){var l=SKP.last,b=$("bSkLast");b.hidden=!l;if(l)b.textContent=Senkei.get(l.id).name+(l.side?" (後手)":" (先手)")+"をもう一回";}
+function skStars(id){var n=skDone(id,0).n+skDone(id,1).n;return n?'<i>'+(n>5?"★"+n:"★★★★★".slice(0,n))+'</i>':"";}
+function skOpen(){
+  $("skPick").hidden=false;$("skOne").hidden=true;
+  var kind="";$("skList").innerHTML=Senkei.LIST.map(function(d){var t=d.kind!==kind?'<h3>'+(kind=d.kind)+'</h3>':'';return t+'<button data-id="'+d.id+'"><b>'+d.name+'</b>'+skStars(d.id)+'</button>';}).join("");
+  $("skOv").classList.add("on");
+}
+function skMark(){
+  var d=Senkei.get(skId);seg.segSkSide();seg.segSkOpp();$("skName").textContent=d.name;$("skYomi").textContent=d.yomi||"";$("skDesc").textContent=Senkei.say(d.desc,skPk.side);
+  var C=Senkei.compile(S,skId,skPk.side),dn=skDone(skId,skPk.side),L=C.lines.filter(function(x){return dn.l.indexOf(x.key)<0;})[0]||C.lines[dn.n%C.lines.length];
+  posReset();st.moves.forEach(function(m){S.play(m);}); // 表を作るのに盤を使ったので、もとにもどす
+  $("skGoal").innerHTML=L.goal.slice(36).map(function(p){return '<i>'+(p?NAME[p]:"")+'</i>';}).join("");
+}
+$("bSenkei").onclick=function(){ac();skOpen();};
+$("bSkLast").onclick=function(){ac();var l=SKP.last;if(l)skStart(l.id,l.side,l.free);};
+$("skList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();skId=b.dataset.id;var l=SKP.last;if(l){skPk.side=l.side;skPk.opp=l.free?1:0;}$("skPick").hidden=true;$("skOne").hidden=false;skMark();});
+$("skBack").onclick=function(){ac();skOpen();};
+$("skClose").onclick=function(){$("skOv").classList.remove("on");};
+$("skStart").onclick=function(){ac();skStart(skId,skPk.side,!!skPk.opp);};
+window.__app.skWait=function(ms){SK_WAIT=ms;}; // テストで相手の手を早くする
+window.__app.senkei=function(){var k=st.sk;return k?{id:k.C.id,side:k.C.side,line:k.C.lines[k.li].key,ms:k.C.lines[k.li].ms,g:k.g&&usi(k.g.m),by:k.g&&k.g.by,t:k.g&&k.g.t,off:k.off,stop:k.stop,full:k.full,n:st.moves.length,mine:myTurn(),busy:st.busy,over:!!st.over}:null;}; // テスト用
+
 // ---------- 読み筋の再生 (候補手を押すと、盤の上で 1 手ずつ) ----------
 // 盤そのものを読み筋どおりに指して見せ、もどるで元に戻す。再生中は指せない (盤を押すと 1 手すすむ)
 var PV=null;
@@ -717,7 +871,7 @@ $("study").addEventListener("click",function(e){
 // RV = {src, snap (もとの st), pts (確かめた分かれ目), i, busy, tok, hint}。src = {moves, evals, player, start, n, end (いま終わった対局か), rec}
 var RV=null,RV_MS=1500,RV_MAX=3,rvTok=0,kifRec=null;
 function forkSrc(){ // いま終わった対局。負けか引き分けで、候補があるときだけ
-  var o=st.over;if(!o||st.tsume||o.winner===st.player||RV)return null;
+  var o=st.over;if(!o||st.tsume||st.sk||o.winner===st.player||RV)return null;
   return forkOk({moves:st.moves.slice(),evals:st.evals.slice(),player:st.player,start:st.start,eng:st.eng===2?2:0,end:true});
 }
 function forkRec(r){ // 保存した棋譜
@@ -989,6 +1143,7 @@ window.__app.review=function(){return RV?{p:RV.p,n:RV.src.moves.length,an:(RV.sr
 // ---------- buttons ----------
 $("bUndo").onclick=function(){
   if(!st.moves.length||st.clk)return; // 大会では「まった」は反則
+  if(st.sk)st.sk.stop="";
   cancelEngine();st.busy=false;
   if(st.over){st.over=null;if(st.kif[st.kif.length-1]==="投了")st.kif.pop();}
   var n=0;
@@ -1076,7 +1231,7 @@ $("bEndClose").onclick=function(){$("endOv").classList.remove("on");};
 $("bAgain").onclick=function(){$("endOv").classList.remove("on");if(st.tsume){tsRestart();return;}openStart();};
 $("bEndMenu").onclick=function(){$("endOv").classList.remove("on");openStart();};
 // 投了: 「新しく」の代わり (使う人に頼まれた)。押しまちがえないよう確かめてから。終わったあとは「もう一局」
-$("bResign").onclick=function(){ac();if(st.tsume){$("tsMenuOv").classList.add("on");return;}if(st.over){openStart();return;}$("resignOv").classList.add("on");};
+$("bResign").onclick=function(){ac();if(st.tsume){$("tsMenuOv").classList.add("on");return;}if(st.over||st.sk){openStart();return;}$("resignOv").classList.add("on");};
 $("bResignNo").onclick=function(){$("resignOv").classList.remove("on");};
 $("bResignYes").onclick=function(){$("resignOv").classList.remove("on");if(st.over)return;
   cancelEngine();st.busy=false;st.over={winner:st.player^1,reason:"投了"};st.kif.push("投了");afterMove(null);};
@@ -1084,17 +1239,21 @@ $("bResignYes").onclick=function(){$("resignOv").classList.remove("on");if(st.ov
 // 駒落ち (2026-12 使う人に頼まれた「二枚落ちや四枚落ちなどで、水匠に本気で勝ちにいける」)。水匠が上手で、駒を落として先に指す
 var HD=[["香落ち","香 1 枚"],["角落ち","角"],["飛車落ち","飛車"],["飛香落ち","飛車と香"],["二枚落ち","飛車と角"],["四枚落ち","飛・角・香 2 枚"],["六枚落ち","四枚落ち + 桂 2 枚"],["八枚落ち","六枚落ち + 銀 2 枚"],["十枚落ち","玉と歩だけ"]];
 var pick={side:0,eng:0,hd:null};
-function seg(id,key){var el=$(id);el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pick[key]=+b.dataset.v;mark();});
-  function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===pick[key]);});}mark();seg[id]=mark;}
-seg("segSide","side");
-$("segSide").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.v==="3"){ac();hdOpen();}});
+function seg(id,key,P){var el=$(id);P=P||pick;el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;P[key]=+b.dataset.v;mark();});
+  function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===P[key]);});}mark();seg[id]=mark;}
+seg("segSide","side");seg("segSkSide","side",skPk);seg("segSkOpp","opp",skPk);$("segSkSide").addEventListener("click",function(){ac();skMark();});
+$("segSide").addEventListener("click",function(e){var b=e.target.closest("button");if(b&&b.dataset.v==="3"){ac();hdOpen();}cfgMark();});
 function hdMark(){$("hdBtn").innerHTML=(pick.hd||"駒落ち")+"<small>"+(pick.hd?"あいてが先":"勝ちにいく")+"</small>";}
 function hdOpen(){$("hdNote").textContent=engOf(pick.eng).name+"が駒を落として、先に指します。下へいくほど、勝ちやすくなります";$("hdList").innerHTML=HD.map(function(h){return '<button data-n="'+h[0]+'"'+(h[0]===pick.hd?' class="on"':'')+'><b>'+h[0]+'</b><small>'+h[1]+'</small></button>';}).join("");$("hdOv").classList.add("on");}
-$("hdList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();pick.hd=b.dataset.n;pick.side=3;hdMark();seg.segSide();$("hdOv").classList.remove("on");});
-$("hdClose").onclick=function(){$("hdOv").classList.remove("on");if(!pick.hd){pick.side=0;seg.segSide();}};
+$("hdList").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();pick.hd=b.dataset.n;pick.side=3;hdMark();seg.segSide();cfgMark();$("hdOv").classList.remove("on");});
+$("hdClose").onclick=function(){$("hdOv").classList.remove("on");if(!pick.hd){pick.side=0;seg.segSide();cfgMark();}};
 // 相手をえらぶ (2026-12 使う人に頼まれた「相手をえらぶで足して」): 水匠 / つようら王。題字の下の版と、使えない端末での断り書きも合わせる
 seg("segOpp","eng");
-$("segOpp").addEventListener("click",function(){ac();oppMark();});
+$("segOpp").addEventListener("click",function(){ac();oppMark();cfgMark();});
+// 対局のタブには えらんだ物だけを 1 行で出し、変えるときは札 (#cfgOv) を開く (2026-12「タイトルの下側が混雑してきた」と言われた)
+function cfgMark(){$("cfgOpp").textContent=engOf(pick.eng).name;$("cfgSide").textContent=["先手","後手","ふりごま",pick.hd||"駒落ち"][pick.side];}
+$("bCfg").onclick=function(){ac();$("cfgOv").classList.add("on");};
+$("cfgClose").onclick=function(){$("cfgOv").classList.remove("on");};
 function oppMark(){
   seg.segOpp();var y=engOf(pick.eng);
   $("credit").textContent=y===TY?"つようら王11micro (MIT) / やねうら王 V10.00β (GPLv3)":"水匠5 (たややん) / やねうら王 V7.62 (GPLv3)";
@@ -1107,10 +1266,11 @@ function licShow(b){$("licList").hidden=!!b;$("licText").hidden=!b;$("licT").tex
 $("licList").addEventListener("click",function(e){var b=e.target.closest("button");if(b){ac();licShow(b);}});
 $("licClose").onclick=function(){if($("licText").hidden)$("licOv").classList.remove("on");else licShow(null);};
 function openStart(){
+  if(st.sk)skLeave();
   var inGame=st.moves.length>0&&!st.over,g=load(),saved=!inGame&&st.moves.length===0&&g&&g.moves&&g.moves.length&&!g.over;
   var b=$("bResume");b.style.display=(inGame||saved)?"block":"none";b.textContent=inGame?(st.tsume?"詰将棋にもどる":"対局にもどる"):g&&Taikai.load(g.clk)?"大会のつづき":"つづきから";var nts="保存した詰将棋 ("+tsLoad().length+")";$("bTsList").textContent=nts;$("bMiruList").textContent="みてもらった棋譜 ("+miruLoad().length+")";startTab(START.tab);
-  oppMark();
-  hdMark();seg.segSide();$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";$("startOv").classList.add("on");
+  oppMark();skTab();
+  hdMark();seg.segSide();cfgMark();$("bRecs").lastChild.textContent="保存した棋譜 ("+loadRecs().length+")";$("startOv").classList.add("on");
 }
 // 対局をはじめる。clk を渡すと大会モード (先手・後手・ふりごま・駒落ちは、どちらも上でえらんだ物)
 function startGame(clk){if(pick.side===3&&!pick.hd){hdOpen();return;}var hd=pick.side===3?pick.hd:null,side=hd?0:pick.side===2?(Math.random()<.5?0:1):pick.side;
@@ -1195,7 +1355,7 @@ function solOf(sf,r){
 var PAL=[8,7,6,5,4,3,2,1];
 function edOpen(E,id,n){
   ckOff();pvClose();cancelEngine();$("startOv").classList.remove("on");$("tsOv").classList.remove("on");$("tsMenuOv").classList.remove("on");
-  st.player=0;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.tsume=null;st.clk=null;st.start=null;st.evals=[];sel=null;dests=[];hintM=0;legal=[];studyReset();
+  st.sk=null;st.player=0;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.tsume=null;st.clk=null;st.start=null;st.evals=[];sel=null;dests=[];hintM=0;legal=[];studyReset();
   if(!E){try{E=Tsume.fromSfen(localStorage.getItem(TS_DRAFT)||"");}catch(e){}}
   if(!E){E=Tsume.empty();E.b[4]=24;} // はじめは玉方の玉 (5一) だけ
   ED.on=true;ED.E=E;ED.id=id||null;ED.pick=0;ED.res=n?{sfen:Tsume.toSfen(E),mate:n,ms:[],tx:[]}:null;ED.step=0;ED.view="edit";ED.sel=-1;ED.hsel=0;
@@ -1347,10 +1507,10 @@ $("tsList").addEventListener("click",function(e){
 $("bTsMake").onclick=function(){ac();edOpen();};
 $("bTsList").onclick=function(){ac();tsOpenList();};
 // はじめの札のタブ: 対局 / 詰将棋 (使う人がくれた見本の画面に合わせた)。えらんだタブは覚える
-var START={tab:"game"};try{START.tab={tsume:"tsume",kifu:"kifu"}[localStorage.getItem("onishogi_tab")]||"game";}catch(e){}
+var START={tab:"game"};try{START.tab={tsume:"tsume",kifu:"kifu",senkei:"senkei"}[localStorage.getItem("onishogi_tab")]||"game";}catch(e){}
 function startTab(t){START.tab=t;try{localStorage.setItem("onishogi_tab",t);}catch(e){}
   [].forEach.call($("startTabs").children,function(b){var on=b.dataset.tab===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");});
-  $("tabGame").hidden=t!=="game";$("tabTsume").hidden=t!=="tsume";$("tabKifu").hidden=t!=="kifu";}
+  $("tabGame").hidden=t!=="game";$("tabTsume").hidden=t!=="tsume";$("tabKifu").hidden=t!=="kifu";$("tabSenkei").hidden=t!=="senkei";}
 $("startTabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();startTab(b.dataset.tab);});
 $("bTsClose").onclick=function(){$("tsOv").classList.remove("on");openStart();};
 // 詰将棋のメニュー (投了のボタンの代わり)

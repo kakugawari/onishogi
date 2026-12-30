@@ -159,7 +159,7 @@ async function run() {
     // 強さを選ぶ札は無い (強いAIと指したいと言われた)。あいては水匠とつようら王から (browser-features.js の aite)
     ok(await phone.locator('#segLv').count() === 0 && await phone.locator('#segEng').count() === 0, 'あいての強さを選ぶ札が無い');
     // 先手で始める
-    await phone.locator('#segSide button[data-v="0"]').tap();
+    await phone.locator('#bCfg').tap(); await phone.locator('#segSide button[data-v="0"]').tap(); await phone.locator('#cfgClose').tap();
     await phone.locator('#bStart').tap();
     await phone.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
     // ▲7六歩: 7 筋 7 段の歩 (盤の 7 段目・左から 3 つめ) → 6 段目へ。指で触って指す
@@ -233,7 +233,7 @@ async function run() {
     await phone.locator('#bEndClose').tap();
     await phone.locator('#bResign').tap();
     ok(await phone.evaluate(() => document.getElementById('startOv').classList.contains('on')), '終わったあと「もう一局」を押すと、はじめの札が出る');
-    await phone.locator('#bRecs').tap();
+    await phone.locator('#startTabs button[data-tab="kifu"]').tap(); await phone.locator('#bRecs').tap();
     const rows = await phone.locator('#recList .rec').count();
     await phone.locator('#recList .recopen').first().tap();
     const opened = await phone.evaluate(() => document.getElementById('kifOv').classList.contains('on') && /投了/.test(document.getElementById('kifText').value) && !!document.querySelector('#kifGraph .eg-line'));
@@ -272,7 +272,7 @@ async function run() {
       const r = document.getElementById('bResign').getBoundingClientRect(), b = document.getElementById('boardWrap').getBoundingClientRect(); const v = { bottom: Math.round(r.bottom), H: innerHeight - 22, board: Math.round(b.width) };
       document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return v; });
       ok(fitSafe.bottom <= fitSafe.H, `上下の安全域を足しても、ボタンが画面に収まり、下から 22pt は空ける (ホームに戻るしぐさとぶつからないように。いちばん下 ${fitSafe.bottom} / 画面 ${fitSafe.H}・盤の幅 ${fitSafe.board})`);
-      await yp.click('#segSide button[data-v="1"]');
+      await yp.click('#bCfg'); await yp.click('#segSide button[data-v="1"]'); await yp.click('#cfgClose');
       await yp.click('#bStart');
       const got = await yp.waitForFunction(() => document.querySelectorAll('#board .cell.last').length > 0 && /読み \d+手/.test(document.getElementById('study').innerText), null, { timeout: 60000 }).then(() => true).catch(() => false);
       const head = await yp.evaluate(() => (document.querySelector('#study .st-head') || {}).innerText || '');
