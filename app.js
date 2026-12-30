@@ -690,7 +690,7 @@ function skBefore(m){
   var k=st.sk,g=k.g;k.hit=false;k.miss=null;
   if(k.off||!g||g.m===m){k.hit=!!g&&g.m===m;return;}
   S.play(m);var in_=!!Senkei.book(k.C,S,k.li);S.undo();if(in_){k.hit=true;return;}
-  k.miss={t:pvText([usi(m)],1)[0],g:pvText([usi(g.m)],1)[0],aim:g.t,rank:study.rank,loss:study.candLoss};k.stop="miss";
+  k.miss={form:Senkei.pending(k.C,S,k.li).us.indexOf(usi(m))>=0,t:pvText([usi(m)],1)[0],g:pvText([usi(g.m)],1)[0],aim:g.t,rank:study.rank,loss:study.candLoss};k.stop="miss";
 }
 function skAfter(lastTxt){
   var k=st.sk,L=k.C.lines[k.li],b;k.g=null;
@@ -763,7 +763,7 @@ function skPanel(el){
     h+='<div class="rv-btns"><button class="sk-again">もう一回練習</button><button class="rv-go sk-go">つづきを対局</button></div>';
   }else if(k.stop==="miss"){
     var M=k.miss,good=M.rank>=0&&M.loss!=null&&M.loss<=60;
-    h+='<div class="sk-card miss"><small>お手本</small><b>'+M.g+'</b><p>'+M.aim+'</p></div><div class="sk-note">'+(good?aiName()+"の見立てでは、"+M.t+"もいい手です":"もどして、お手本の手を指してみよう")+'</div>';
+    h+='<div class="sk-card miss"><small>お手本</small><b>'+M.g+'</b><p>'+M.aim+'</p></div><div class="sk-note">'+(M.form?M.t+"もあとで使う手。いまはお手本が先です":good?aiName()+"の見立てでは、"+M.t+"もいい手です":"もどして、お手本の手を指してみよう")+'</div>';
     h+='<div class="rv-btns"><button class="sk-on">このまま進む</button><button class="rv-go sk-back">1手もどす</button></div>';
   }else{
     var why=k.off==="opp"?"相手が手順とちがう手を指しました":k.off==="me"?"手順とちがう道です":"";

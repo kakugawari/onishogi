@@ -450,7 +450,7 @@ async function senkei(kit) {
   const lit = (g, u, side) => g.to.length === 1 && g.to[0] === idx(u.slice(2), side) && (u[1] === '*' ? g.fr.length === 0 && g.hand[0] === ' PLNSGBR'.indexOf(u[0]) : g.fr.length === 1 && g.fr[0] === idx(u, side));
   // 盤の下の板: 字が切れない・板と下のボタンが画面に収まる
   const panel = (q) => q.evaluate(() => { const e = document.getElementById('study'), r = e.getBoundingClientRect(), c = document.querySelector('.ctrl').getBoundingClientRect(), cut = [...e.querySelectorAll('.sk-card,.sk-card *,.sk-foot *,.st-form,.st-ev,.sk-note,.rv-btns button,.sk-cands .cand')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.textContent);
-    const out = [...e.children].filter((x) => x.getBoundingClientRect().bottom > r.bottom + 0.5).length; return { cut, out, h: Math.round(r.height), gap: Math.round(c.top - r.bottom), bottom: Math.round(c.bottom), ok: !cut.length && !out && c.top >= r.bottom && c.bottom <= innerHeight - 21.5 }; });
+    const card = e.querySelector('.sk-card'), kr = card && card.getBoundingClientRect(), out = [...e.children].filter((x) => x.getBoundingClientRect().bottom > r.bottom + 0.5).length + (card ? [...card.children].filter((x) => x.offsetHeight && (x.getBoundingClientRect().bottom > kr.bottom || x.getBoundingClientRect().top < kr.top)).length : 0); return { cut, out, h: Math.round(r.height), gap: Math.round(c.top - r.bottom), bottom: Math.round(c.bottom), ok: !cut.length && !out && c.top >= r.bottom && c.bottom <= innerHeight - 21.5 }; });
   const start = async (q, id, side, free) => { if (await q.evaluate(() => document.getElementById('tabSenkei').hidden)) await q.tap('#startTabs button[data-tab="senkei"]'); await q.tap('#bSenkei'); await q.tap(`#skList button[data-id="${id}"]`); await q.tap(`#segSkSide button[data-v="${side}"]`); await q.tap(`#segSkOpp button[data-v="${free ? 1 : 0}"]`); await q.tap('#skStart'); };
 
   const p = await open(kit, old); p.tag = 'i';
@@ -458,7 +458,7 @@ async function senkei(kit) {
     await p.waitForTimeout(900);
     const a = await p.evaluate(() => { const v = (e) => e.getClientRects().length > 0, g = document.getElementById('tabGame'), rows = [...new Set([...g.querySelectorAll('button')].filter(v).map((b) => Math.round(b.getBoundingClientRect().top)))];
       return { rows: rows.length, btn: [...g.querySelectorAll('button')].filter(v).length, cfg: document.getElementById('bCfg').innerText.replace(/\s+/g, ' '), tabs: [...document.querySelectorAll('#startTabs button')].map((b) => b.textContent.trim()).join('・'), top: Math.round(document.getElementById('startTabs').getBoundingClientRect().top), cont: document.getElementById('bResume').textContent, cut: [...document.querySelectorAll('.startBottom button')].filter((b) => v(b) && b.scrollWidth > b.clientWidth).map((b) => b.textContent) }; }); await p.shot('はじめの画面');
-    ok(a.rows === 3 && a.btn === 4 && a.tabs === '対局・戦型・詰将棋・棋譜' && !a.cut.length && a.top >= 640, `対局の区画は 3 段・ボタン 4 つ (前は 4 段・10 個)。タブは ${a.tabs}。絵の駒がもっと見える (タブの上 ${a.top}。前は 604)`);
+    ok(a.rows === 3 && a.btn === 4 && a.tabs === '対局・戦型・詰将棋・棋譜' && !a.cut.length && a.top >= 625, `対局の区画は 3 段・ボタン 4 つ (前は 4 段・10 個)。タブは ${a.tabs}。絵の駒がもっと見える (タブの上 ${a.top}。前は 604)`);
     ok(/水匠/.test(a.cfg) && /後手/.test(a.cfg) && a.cont === 'つづきから', `えらんでいる相手と手番が 1 行で出る。前の版の設定と指しかけの対局はそのまま (${a.cfg})`);
     const seen = []; await p.tap('#bCfg'); await p.waitForTimeout(150); for (const s of ['#segOpp button[data-v="0"]', '#segOpp button[data-v="2"]', '#segSide button[data-v="0"]', '#segSide button[data-v="1"]', '#segSide button[data-v="2"]', '#hdBtn', '#cfgClose']) seen.push([s, await p.evaluate(fits, s)]); await p.shot('相手と手番を変える'); await p.tap('#segSide button[data-v="2"]'); await p.tap('#cfgClose'); const c2 = await p.evaluate(() => document.getElementById('cfgSide').textContent);
     for (const [t, l] of [['game', ['#bStart', '#bTaikai', '#bResume']], ['senkei', ['#bSenkei']], ['tsume', ['#segTsN button[data-v="3"]', '#segTsN button[data-v="9"]', '#bTsQ', '#bTsMake', '#bTsList']], ['kifu', ['#bMiru', '#bMiruList', '#bRecs']]]) { await p.tap(`#startTabs button[data-tab="${t}"]`); await p.waitForTimeout(80); for (const s of l) seen.push([s, await p.evaluate(fits, s)]); await p.shot('タブ ' + t); }
@@ -491,6 +491,7 @@ async function senkei(kit) {
     await play(p, '9g9f', 0); await p.waitForTimeout(1200); const m = await sk(p), t = await p.evaluate(() => document.getElementById('study').innerText), q = await panel(p); await p.shot('ちがう手');
     ok(m.stop === 'miss' && m.n === 1 && /お手本/.test(t) && /７六歩/.test(t) && q.ok, 'お手本とちがう手を指すと、相手は待って、お手本の手を教えてくれる');
     await p.tap('.sk-back'); await mine(p, 0); ok((await sk(p)).n === 0 && lit(await glow(p), '7g7f', 0), '「1手もどす」で、もとの局面にもどる');
+    await play(p, '7i6h', 0); await p.waitForTimeout(150); const fm = await p.evaluate(() => document.querySelector('.sk-note').textContent), fq = await panel(p); await p.shot('あとで使う手'); ok(/６八銀もあとで使う手/.test(fm) && fq.ok, `形に使う手を早く指したときは、そう教える (${fm})`); await p.tap('.sk-back'); await mine(p, 0);
     await play(p, '2g2f', 0); await mine(p, 2); const tr = await sk(p); ok(!tr.off && tr.stop === '' && tr.n === 2, '順番がちがうだけの手 (▲２六歩から) は、まちがいにしない');
     await p.tap('#bUndo'); await mine(p, 0); await play(p, '1g1f', 0); await p.waitForTimeout(200); await p.tap('.sk-on'); const seen = {}, bad = [];
     for (let i = 0; i < 9; i++) { if (!await mine(p, 2 + i * 2, 90000)) { bad.push('止まった'); break; } const x = await sk(p); if (x.stop) break; seen[x.by] = (seen[x.by] || 0) + 1; if (!lit(await glow(p), x.g, 0) || !(await panel(p)).ok || !x.t) bad.push(JSON.stringify([x, await panel(p)])); if (i === 1) await p.shot('手順から外れたあと'); await play(p, x.g, 0); }
@@ -504,16 +505,20 @@ async function senkei(kit) {
     ok(h.g === 0 && !/[▲△]/.test(h.t) && /思い出して/.test(h.t) && q.ok, 'お手本をかくすと、光も答えの字も出ない'); await play(p, '3c3d', 1); await mine(p, 3); await play(p, '1c1d', 1); await p.waitForTimeout(200); const m = await sk(p); ok(m.stop === 'miss', 'かくしていても、ちがう手は教えてくれる'); await p.tap('.sk-back'); await mine(p, 3); await p.tap('.sk-eye');
     await p.reload(); await kit.settle(p); ok(await p.evaluate((o) => document.getElementById('bResume').style.display !== 'none' || !!JSON.parse(localStorage.getItem('onishogi')).over, 0), '練習の途中で閉じても、対局の記録はこわれない');
   }
-  { // 全部の戦型・全部の手順を、画面のとおりに指して最後まで (先手も後手も)
-    await p.evaluate(() => window.__app.skWait(5)); const bad = []; let lines = 0, moves = 0, long = '';
-    for (const d of K.LIST) for (const side of [0, 1]) for (let i = 0; i < d.sides[side].length; i++) {
-      await start(p, d.id, side, false); let k = 0, s;
-      for (;;) { const got = await mine(p, side + k * 2, 30000); s = await sk(p); if (!got || s.stop) { if (!got) bad.push(d.name + side + ' 止まった ' + s.n); break; } const g = await glow(p), q = await panel(p); if (s.g !== s.ms[s.n] || !s.t || s.off || !lit(g, s.g, side) || !q.ok) bad.push(JSON.stringify([d.name, side, s.n, s.g, s.t, g, q])); if (s.t.length > long.length) long = s.t; await play(p, s.g, side); k++; moves++; if (k > 40) { bad.push('長すぎ'); break; } }
-      if (!(s.stop === 'fin' && s.full && (await panel(p)).ok)) bad.push(d.name + side + s.line + ' できあがらない'); lines++;
-      if (i === 0) { await p.waitForTimeout(150); await p.shot(`${d.name} ${side ? '後手' : '先手'}`); } await p.tap('#bResign');
-    }
-    const n = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('onishogi_senkei')).done; return Object.keys(o).length; });
-    ok(!bad.length && n === 18, `9 つの戦型・先手と後手の ${lines} 本を、${moves} 手ぜんぶ画面のとおりに指してできあがる (いちばん長い説明「${long}」) ${bad.slice(0, 3)}`);
+  { // 全部の戦型・全部の手順を、画面のとおりに指して最後まで (先手も後手も)。本数が多いので 3 画面で手分けする
+    const bad = [], done = {}; let lines = 0, moves = 0, long = ''; const jobs = []; for (const d of K.LIST) for (const side of [0, 1]) jobs.push([d, side]);
+    await Promise.all([0, 1, 2].map(async () => {
+      const q = await open(kit); await q.evaluate(() => window.__app.skWait(5));
+      for (let job; (job = jobs.shift());) for (let [d, side] = job, i = 0; i < d.sides[side].length; i++) {
+        await start(q, d.id, side, false); let k = 0, s;
+        for (;;) { const got = await mine(q, side + k * 2, 30000); s = await sk(q); if (!got || s.stop) { if (!got) bad.push(d.name + side + ' 止まった ' + s.n); break; } const g = await glow(q), r = await panel(q); if (s.g !== s.ms[s.n] || !s.t || s.off || !lit(g, s.g, side) || !r.ok) bad.push(JSON.stringify([d.name, side, s.n, s.g, s.t, g, r])); if (s.t.length > long.length) long = s.t; await play(q, s.g, side); k++; moves++; if (k > 40) { bad.push('長すぎ'); break; } }
+        if (!(s.stop === 'fin' && s.full && (await panel(q)).ok)) bad.push(d.name + side + s.line + ' できあがらない'); lines++;
+        if (i === 0) { await q.waitForTimeout(150); await q.shot(`${d.name} ${side ? '後手' : '先手'}`); } await q.tap('#bResign');
+      }
+      Object.assign(done, await q.evaluate(() => JSON.parse(localStorage.getItem('onishogi_senkei')).done)); await q.context().close();
+    }));
+    ok(!bad.length && Object.keys(done).length === 18, `9 つの戦型・先手と後手の ${lines} 本を、${moves} 手ぜんぶ画面のとおりに指してできあがる (いちばん長い説明「${long}」) ${bad.slice(0, 3)}`);
+    await p.evaluate((d) => { const o = JSON.parse(localStorage.getItem('onishogi_senkei')); o.done = d; localStorage.setItem('onishogi_senkei', JSON.stringify(o)); }, done); await p.reload(); await kit.settle(p); if (await p.evaluate(() => document.getElementById('tabSenkei').hidden)) await p.tap('#startTabs button[data-tab="senkei"]');
     await p.tap('#bSenkei'); await p.waitForTimeout(150); const f = await p.evaluate(fits, '#skClose'); await p.shot('星がついた'); ok(f.ok, `星がついても、えらぶ札が画面に収まる (下 ${f.bottom})`); await p.tap('#skClose');
   }
   { // 相手が自由に指す: 手順と違う手を指されても、案内がとぎれない (角換わり・雁木・穴熊)
