@@ -75,3 +75,7 @@ test('相手が手順とちがう手を指しても、残りの手は指せる�
   }
   assert.ok(off > 300 && fin > 10, `${off} ${fin}`); S.reset();
 });
+
+test('ねらいは 23 字まで (15px で 1 行。2 行になると、相手がちがう手を指したときの札からはみ出す)', () => {
+  for (const d of K.LIST) for (const o of [d.aims, d.aimsG || {}]) for (const k in o) assert.ok(K.say(o[k], 0).length <= 23, `${d.name} ${k} ${o[k]}`);
+});
