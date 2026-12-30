@@ -51,7 +51,8 @@ test('手順どおりに進むあいだは、いつも次の手が見つかる�
     const C = own(d, side);
     C.lines.forEach((line, li) => { S.reset(); for (const u of line.ms) { const b = K.book(C, S, li); assert.equal(b.u, u); S.play(K.find(S, u)); } assert.ok(K.book(C, S, li)); });
   }
-  const C = own(K.LIST[0], 0); S.reset();
+  const C = own(K.LIST[0], 0); S.reset(); S.play(K.find(S, '2g2f')); // ２六歩から始めても手順の中で、相手の返事も決まる
+  for (const li of [0, 1, 2]) assert.equal(K.book(C, S, li).u, '8c8d'); S.reset(); assert.equal(K.book(C, S, 1).u, '7g7f');
   for (const u of '2g2f 8c8d 7g7f'.split(' ')) S.play(K.find(S, u)); // ２六歩から始めても
   assert.equal(K.book(C, S, 0).u, '8d8e'); S.reset();
 });

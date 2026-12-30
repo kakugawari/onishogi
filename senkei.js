@@ -38,7 +38,7 @@
       aims: {
         '7g7f': '角の通り道をあける', '6g6f': '角道を止めて、角交換をさける。雁木の第一歩', '7i6h': '左の銀を{6g}へ運ぶ',
         '6h6g': '雁木でいちばん大事な銀。{6g}にすえる', '8h7g': '角を上がって、相手の飛車先の歩を受ける', '6i7h': '金を上がって、角の頭を守る',
-        '3i4h': '右の銀も上がる', '2g2f': '飛車の前の歩を進めて、攻めの用意', '4g4f': '銀が{4g}へ上がる道をつくる',
+        '3i4h': '右の銀も上がる', '2g2f': '飛車の前の歩を進めて、攻めの用意', '5g5f': '5筋の歩を突いて、銀や角を動きやすくする', '4g4f': '銀が{4g}へ上がる道をつくる',
         '4h4g': '2枚の銀が左右に開いた。「ツノ銀」の形', '4i5h': '金を上がる。2枚の金で玉のまわりを守る', '5i6i': '玉を金のそばへ寄せる',
         '3g3f': '桂がはねる道をあける', '2i3g': '桂をはねる。いつでも攻められる形', '1g1f': EDGE1, '9g9f': EDGE9
       },
@@ -144,14 +144,14 @@
     k3: { fix: 13, t: ['昔からの形 (金{5h})', '昔からの形 (金{5h})'], m: '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i6h 4a3b 6i7h 2b7g+ 6h7g 3a2b 3i3h 7a7b 4g4f 6c6d 3h4g 7b6c 1g1f 1c1d 9g9f 9c9d 4g5f 6c5d 4i5h 6a5b 5i6h 5a4a 6h7i 4a3a 3g3f 7c7d 2i3g 2b3c 6g6f 8a7c 7i8h 3a2b' },
     g1: { fix: 8, t: ['相手は矢倉のような守り', '相手は矢倉のような守り'], m: '7g7f 3c3d 6g6f 8c8d 7i6h 7a6b 6h6g 8d8e 8h7g 4a3b 6i7h 3a4b 3i4h 5a4a 2g2f 5c5d 4g4f 6a5b 4h4g 7c7d 4i5h 4c4d 5i6i 4b3c 3g3f 2b3a 2i3g 1c1d 1g1f 9c9d 9g9f' },
     g2: { fix: 8, t: ['相手は腰掛け銀', '相手は腰掛け銀'], m: '7g7f 3c3d 6g6f 8c8d 7i6h 6c6d 6h6g 7a7b 6i7h 7b6c 3i4h 6c5d 2g2f 5a4b 4g4f 4b3b 4h4g 8d8e 8h7g 6a5b 4i5h 7c7d 5i6i 8a7c 3g3f 5b6c 2i3g' },
-    g3: { fix: 10, t: ['相手は銀が早く出てくる', '相手は銀が早く出てくる'], m: '7g7f 3c3d 6g6f 8c8d 7i6h 7a6b 6h6g 7c7d 6i7h 6b7c 3i4h 7c6d 2g2f 8d8e 8h7g 4a3b 4g4f 3a4b 4h4g 5a4a 4i5h 4c4d 5i6i 4b4c 3g3f 5c5d 2i3g' },
-    h1: { fix: 7, t: ['', '相手は矢倉'], m: '7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 3a4b 6i7h 4b4c 5i6i 4a3b 5g5f 7a6b 4i5h 6c6d 3g3f 6b6c 7i6h 6a5b 6h7g 5a4a 6g6f 7c7d 5h6g 8a7c 8h7i 1c1d 1g1f 9c9d 9g9f 8c8d' },
-    h2: { fix: 7, t: ['', '相手は腰掛け銀'], m: '2g2f 3c3d 7g7f 4c4d 3i4h 3a4b 2f2e 2b3c 6i7h 4b4c 5i6i 4a3b 4i5h 7a6b 3g3f 6c6d 4g4f 6b6c 4h4g 6a5b 9g9f 5a4a 4g5f 7c7d 6g6f 8a7c 7i6h 1c1d 1g1f 8c8d' },
+    g3: { fix: 10, t: ['相手は銀が早く出てくる', '相手は銀が早く出てくる'], m: '7g7f 3c3d 6g6f 8c8d 7i6h 7a6b 6h6g 7c7d 6i7h 6b7c 3i4h 7c6d 5g5f 8d8e 8h7g 4a3b 2g2f 3a4b 4g4f 5a4a 4h4g 4c4d 4i5h 4b4c 5i6i 5c5d 3g3f 6a5b 2i3g' },
+    h1: { fix: 7, t: ['', '相手は矢倉'], m: '7g7f 3c3d 2g2f 4c4d 2f2e 2b3c 3i4h 3a4b 6i7h 4b4c 5i6i 4a3b 5g5f 7a6b 4i5h 6c6d 3g3f 6b6c 7i6h 6a5b 6h7g 7c7d 6g6f 5a4a 5h6g 8a7c 8h7i 1c1d 1g1f 9c9d 9g9f 8c8d' },
+    h2: { fix: 7, t: ['', '相手は腰掛け銀'], m: '2g2f 3c3d 7g7f 4c4d 3i4h 3a4b 2f2e 2b3c 6i7h 4b4c 5i6i 4a3b 4i5h 7a6b 3g3f 6c6d 4g4f 6b6c 4h4g 6a5b 9g9f 9c9d 4g5f 5a4a 1g1f 1c1d 7i6h 7c7d 6g6f 8a7c 6h6g 8c8d' },
     a1: { fix: 6, t: ['相手は四間飛車', '相手は居飛車穴熊'], m: '7g7f 3c3d 2g2f 4c4d 3i4h 8b4b 5i6h 5a6b 6h7h 3a3b 5g5f 6b7b 4i5h 7b8b 2f2e 2b3c 8h7g 7a7b 7h8h 3b4c 6g6f 5c5d 9i9h 4a5b 8h9i 6c6d 7i8h 7c7d 5h6g 5b6c 6i7i 8c8d 4h5g 9c9d 9g9f' },
     a2: { fix: 6, t: ['相手は三間飛車', '相手は居飛車穴熊'], m: '7g7f 3c3d 2g2f 4c4d 3i4h 8b3b 5i6h 5a6b 6h7h 6b7b 5g5f 3a4b 4i5h 7b8b 2f2e 2b3c 8h7g 7a7b 7h8h 4b4c 9i9h 4a5b 8h9i 5c5d 7i8h 6c6d 6g6f 7c7d 5h6g 5b6c 6i7i 8c8d 4h5g' },
     b1: { fix: 7, t: ['', '相手は四間飛車'], m: '7g7f 8c8d 6g6f 3c3d 2h6h 7a6b 3i3h 5a4b 7i7h 4b3b 5i4h 5c5d 4h3i 6a5b 1g1f 1c1d 3i2h 8d8e 8h7g 2b3c 6i5h 3b2b 7h6g 4c4d 5g5f 1a1b 4g4f 2b1a 3g3f 3a2b 2i3g 5b4c 5h4g 4a3a 2g2f 6b5c' },
     b2: { fix: 7, t: ['', '相手は三間飛車'], m: '7g7f 8c8d 2h7h 3c3d 6g6f 7a6b 5i4h 5a4b 4h3h 4b3b 3h2h 5c5d 3i3h 6a5b 1g1f 1c1d 7i6h 8d8e 8h7g 2b3c 6h6g 3b2b 6i5h 4c4d 4g4f 1a1b 6g5f 2b1a 3g3f 3a2b 5h4g 5b4c 2i3g 4a3a 2g2f 6b5c' },
-    y1: { fix: 8, t: ['相手も矢倉 (相矢倉)', '相手も矢倉 (相矢倉)'], m: '7g7f 8c8d 7i6h 3c3d 6h7g 7a6b 2g2f 3a4b 3i4h 4a3b 6i7h 5a4a 5g5f 5c5d 5i6i 6a5b 4i5h 4c4d 6g6f 4b3c 5h6g 2b3a 8h7i 5b4c 3g3f 3a4b 7i6h 4a3a 6i7i 7c7d 7i8h 3a2b' },
+    y1: { fix: 8, t: ['相手も矢倉 (相矢倉)', '相手も矢倉 (相矢倉)'], m: '7g7f 8c8d 7i6h 3c3d 6h7g 7a6b 2g2f 3a4b 3i4h 4a3b 6i7h 5a4a 5g5f 5c5d 5i6i 6a5b 4i5h 4c4d 6g6f 4b3c 5h6g 2b3a 8h7i 5b4c 3g3f 7c7d 7i6h 3a4b 6i7i 4a3a 7i8h 3a2b' },
     y2: { fix: 8, t: ['5筋を先に突く相矢倉', '5筋を先に突く相矢倉'], m: '7g7f 8c8d 7i6h 3c3d 6h7g 7a6b 5g5f 5c5d 3i4h 3a4b 4i5h 6a5b 6i7h 4a3b 5i6i 5a4a 6g6f 4c4d 5h6g 4b3c 8h7i 2b3a 3g3f 5b4c 7i6h 3a4b 6i7i 4a3a 7i8h 3a2b' },
     x1: { fix: 16, t: ['玉はまん中、銀は{3h}', '玉はまん中、銀は{3h}'], m: '7g7f 3c3d 2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f 8f8d 3f2f 3a2b P*8g 5a5b 5i5h 7a7b 3i3h 9c9d 9g9f 1c1d 1g1f' },
     x2: { fix: 16, t: ['玉はまん中、銀は{4h}', '玉はまん中、銀は{4h}'], m: '2g2f 3c3d 7g7f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d 8e8f 8g8f 8b8f 2d3d 2b3c 3d3f 3a2b P*8g 8f8d 3f2f 5a5b 5i5h 7a6b 3i4h 1c1d 1g1f' },
@@ -197,6 +197,12 @@
         }
         S.play(m);
       });
+      // ７六歩と２六歩は、どちらから指しても同じ局面になる。逆から始めても手順の中とみなす
+      if (/^(7g7f \S+ 2g2f|2g2f \S+ 7g7f)$/.test(ms.slice(0, 3).join(' '))) {
+        var end = S.hash(); S.reset();
+        [ms[2], ms[1], ms[0]].forEach(function (u, ply) { var k = S.hash(); (C.at[k] = C.at[k] || []).push({ line: li, ply: ply, u: u }); S.play(find(S, u)); });
+        S.reset(); ms.forEach(function (u) { S.play(find(S, u)); }); if (S.hash() !== end) throw new Error('盤がもどらない ' + key);
+      }
       L.end = S.hash(); C.at[L.end] = C.at[L.end] || []; // 終わりの局面も「手順の中」
       L.goal = side ? goalOf(S, 1) : goalOf(S, 0);
       C.lines.push(L);

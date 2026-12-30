@@ -10,22 +10,22 @@
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-104-400-normal.woff2) format('woff2');unicode-range:U+5c40,U+98db}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-107-400-normal.woff2) format('woff2');unicode-range:U+7389,U+60aa,U+56db}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-109-400-normal.woff2) format('woff2');unicode-range:U+5b58,U+843d,U+9999,U+6226,U+6b69}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca,U+76f8,U+4e09}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-113-400-normal.woff2) format('woff2');unicode-range:U+6307,U+89e3,U+8eca,U+76f8,U+4e09,U+597d}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-114-400-normal.woff2) format('woff2');unicode-range:U+4fdd,U+9762,U+6728}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34,U+5909,U+6240,U+56de}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-115-400-normal.woff2) format('woff2');unicode-range:U+5bfe,U+5148,U+6c34,U+5909,U+6240,U+56de,U+9078,U+3080}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-116-400-normal.woff2) format('woff2');unicode-range:U+624b,U+5f8c,U+81ea,U+30e2,U+53d6}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-117-400-normal.woff2) format('woff2');unicode-range:U+5206,U+65b9,U+5927,U+4f1a,U+5165,U+4e00,U+9593,U+4e2d}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-118-400-normal.woff2) format('woff2');unicode-range:U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+28,U+29}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093,U+30fc,U+30c9,U+3088,U+3076,U+3084,U+304e}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-119-400-normal.woff2) format('woff2');unicode-range:U+3055,U+304d,U+306b,U+3059,U+3042,U+3068,U+3075,U+308a,U+3054,U+307e,U+304a,U+304b,U+305b,U+3092,U+306f,U+3058,U+3081,U+308b,U+3057,U+305f,U+3064,U+3065,U+3089,U+3082,U+3069,U+3067,U+304f,U+3063,U+3066,U+3001,U+30c1,U+30a7,U+30c3,U+30af,U+306a,U+3044,U+307f,U+306e,U+308c,U+3046,U+3048,U+304c,U+308f,U+3053,U+3051,U+3061,U+3093,U+30fc,U+30c9,U+3088,U+3076,U+3084,U+304e,U+3060,U+307c,U+307b}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-102-400-normal.woff2) format('woff2');unicode-range:U+89d2,U+5009}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341,U+738b,U+9280,U+5c45}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-105-400-normal.woff2) format('woff2');unicode-range:U+5341,U+738b,U+9280,U+5c45,U+899a}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j19-400-normal.woff2) format('woff2');unicode-range:U+516b,U+639b}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j14-400-normal.woff2) format('woff2');unicode-range:U+679a,U+7fd2,U+6a2a}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j25-400-normal.woff2) format('woff2');unicode-range:U+516d}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j37-400-normal.woff2) format('woff2');unicode-range:U+99d2}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j9-400-normal.woff2) format('woff2');unicode-range:U+4e8c,U+578b,U+5149}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j9-400-normal.woff2) format('woff2');unicode-range:U+4e8c,U+578b,U+5149,U+5f62}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j20-400-normal.woff2) format('woff2');unicode-range:U+7df4,U+718a}
-@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j12-400-normal.woff2) format('woff2');unicode-range:U+63db}
+@font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j12-400-normal.woff2) format('woff2');unicode-range:U+63db,U+9806}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j29-400-normal.woff2) format('woff2');unicode-range:U+8170}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j110-400-normal.woff2) format('woff2');unicode-range:U+96c1}
 @font-face{font-family:'StartUI';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/zen-antique-j24-400-normal.woff2) format('woff2');unicode-range:U+7a74,U+77e2}
@@ -414,7 +414,7 @@ body.edit #youSide{color:#ffaaa0}
 #startOv .tabs button{font-size:20px;letter-spacing:.03em}#startOv .tabs button.on{font-size:21px}
 #startOv .seg button{font-size:17px;letter-spacing:.04em}#startOv .seg button small{font-size:11px;margin-top:3px}
 #startOv .big{font-size:20px;letter-spacing:.12em}#startOv .sub{font-size:15px;letter-spacing:.04em}
-#startOv .tslead{font-size:14px;letter-spacing:.03em}
+#startOv .tslead{font-size:15px;line-height:1.55;letter-spacing:.03em}
 
 /* はじめの画面の動き (使う人に頼まれた)。絵は動かさず (光の点を絵の星に合わせるため)、上に重ねた層だけを transform と opacity で動かす (塗り直しが要らない) */
 #startOv .tfx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -508,7 +508,8 @@ body.edit #endBar{display:none!important}
 #startOv .tabs button{height:54px;flex-direction:column;gap:2px;font-size:17px;letter-spacing:.02em}#startOv .tabs button.on{height:60px;font-size:18px}
 #startOv .tabs button .ti{width:18px;height:18px}
 #startOv .tabs button[data-tab=senkei].on{background:#fff;color:#6a3fae}#tabSenkei{border-color:#6a3fae}
-#startOv .tabp{min-height:188px;padding:12px;display:flex;flex-direction:column;justify-content:center}
+#startOv .tabp{height:206px;min-height:0;padding:12px;display:flex;flex-direction:column;justify-content:center}
+#startOv .tabp:has(#engNote:not(:empty)){height:auto}
 #startOv .big{margin-top:10px;height:54px;padding:0}#startOv #tabTsume .big{margin-top:10px}
 #startOv .subs{margin-top:10px}#startOv .subs .sub,#startOv .subs .gold{flex:1;margin:0;height:46px;padding:0;white-space:nowrap}
 #startOv .subs .gold{font-size:17px;letter-spacing:.04em;font-weight:400}
@@ -534,12 +535,13 @@ body.edit #endBar{display:none!important}
 @keyframes skto{0%,100%{opacity:.5}50%{opacity:1}}
 .hand .hk.skfr .koma{filter:drop-shadow(0 0 4px #ffb800) drop-shadow(0 0 9px rgba(255,190,40,.95))}
 @media (prefers-reduced-motion:reduce){.cell.skto::before{animation:none}}
-#study.sk{border-color:rgba(160,120,230,.6);gap:7px}
+#study.sk{border-color:rgba(160,120,230,.6);gap:7px}#status:has(~ #study.sk){height:22px}
 .sk .st-form{white-space:nowrap}.sk .st-ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sk-prog{display:flex;align-items:center;gap:9px;font-size:12px;color:#cdbfa8;font-variant-numeric:tabular-nums}
 .sk-prog>i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.13);overflow:hidden}.sk-prog>i b{display:block;height:100%;background:linear-gradient(90deg,#8257c9,#c9a4ff);transition:width .3s}
-.sk-card{flex:1 1 0;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;border-radius:13px;padding:6px 10px;background:rgba(240,180,41,.13);border:1.5px solid rgba(240,190,80,.65)}
+.sk-card{flex:1 1 0;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border-radius:13px;padding:4px 10px;background:rgba(240,180,41,.13);border:1.5px solid rgba(240,190,80,.65)}
 .sk-card b{font-family:var(--mincho);font-size:27px;line-height:1.15;color:#fff}.sk-card p{font-size:15px;line-height:1.4;color:#f3e6cc}.sk-card small{font-size:12px;color:#ffd36a}.sk-card small:empty{display:none}
+.sk-card small{line-height:1.2}.sk-card small+b{font-size:23px;line-height:1.1}.sk-card small+b+p{line-height:1.3}
 .sk-card p b{font-size:18px;color:#9be08f}
 .sk-card.eng{background:rgba(79,142,240,.14);border-color:rgba(111,156,240,.7)}.sk-card.eng small{color:#a9c8ff}
 .sk-card.wait,.sk-card.quiz{background:rgba(255,255,255,.04);border:1px dashed rgba(160,180,225,.35)}
@@ -549,4 +551,4 @@ body.edit #endBar{display:none!important}
 .sk-cands{display:flex;align-items:center;gap:6px;height:34px}.sk-cands small{flex:none;font-size:11px;color:var(--sub)}
 .sk-cands .cand{flex:1 1 0;justify-content:center;min-height:0;height:34px;padding:0;font-family:var(--mincho);font-size:15px;color:#cfe0ff;white-space:nowrap}
 .sk-note{text-align:center;font-size:13px;color:#cdbfa8}
-#study.sk .rv-btns{margin-top:0}#study.sk .rv-btns .rv-go{background:linear-gradient(180deg,#8257c9,#5a3399);border-color:#cbb2f5}
+#study.sk .rv-btns{margin-top:0}#study.sk .rv-btns button{height:44px;min-height:44px;padding-top:0;padding-bottom:0}#study.sk .rv-btns .rv-go{background:linear-gradient(180deg,#8257c9,#5a3399);border-color:#cbb2f5}
