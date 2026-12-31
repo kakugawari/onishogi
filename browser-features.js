@@ -23,6 +23,21 @@ function toMoves(line, start) {
 }
 const cell = (f, r, flip) => `#board .cell[data-i="${flip ? (9 - r) * 9 + f - 1 : (r - 1) * 9 + 9 - f}"]`;
 
+// はじめの画面の入口は、札やタブの中にある物がある (相手・手番 = 対局のタブの「変える」、保存した棋譜 = 棋譜のタブ)。そこまで行ってから押す
+function nav(p) {
+  const tap = p.tap.bind(p), HOME = { '#bStart': 'game', '#bTaikai': 'game', '#bResume': 'game', '#bCfg': 'game', '#bRecs': 'kifu', '#bMiru': 'kifu', '#bMiruList': 'kifu' };
+  p.tap = async (sel, o) => {
+    const at = await p.evaluate(() => ({ start: document.getElementById('startOv').classList.contains('on'), cfg: document.getElementById('cfgOv').classList.contains('on'), hd: document.getElementById('hdOv').classList.contains('on'), tab: document.querySelector('#startTabs .on').dataset.tab }));
+    if (at.start && !at.hd) {
+      const inCfg = /^#(segOpp|segSide|hdBtn)/.test(sel), tab = inCfg ? 'game' : HOME[sel];
+      if (at.cfg && !inCfg && sel !== '#cfgClose') await tap('#cfgClose');
+      if (tab && at.tab !== tab) await tap(`#startTabs button[data-tab="${tab}"]`);
+      if (inCfg && !at.cfg) await tap('#bCfg');
+    }
+    return tap(sel, o);
+  };
+  return p;
+}
 // iPhone 16 Plus の大きさ (430x932・上 59 / 下 34 の安全域つき) で開く。store は開く前に入れておく保存
 async function open(kit, store) {
   const ctx = await kit.browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -32,7 +47,7 @@ async function open(kit, store) {
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } }).catch(() => {});
   if (store) await p.addInitScript((s) => { if (localStorage.getItem('__seeded')) return; localStorage.setItem('__seeded', '1'); for (const k in s) localStorage.setItem(k, s[k]); }, store);
-  await p.goto(kit.URL, { waitUntil: 'load' }); await kit.settle(p);
+  await p.goto(kit.URL, { waitUntil: 'load' }); await kit.settle(p); nav(p);
   let n = 0;
   p.shot = async (name) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, { recursive: true }); await p.waitForTimeout(250); await p.screenshot({ path: path.join(process.env.SHOTS, `${p.tag || ''}${String(++n).padStart(2, '0')}-${name}.png`) }); };
   return p;
@@ -320,11 +335,12 @@ async function aite(kit) {
   { // えらぶ所
     await p.waitForTimeout(900);
     const s0 = await p.evaluate(() => ({ on: document.querySelector('#segOpp .on').textContent, top: Math.round(document.getElementById('startTabs').getBoundingClientRect().top), cr: document.getElementById('credit').textContent, r: document.getElementById('bResume').textContent }));
-    const fs0 = await Promise.all(['#segOpp button[data-v="0"]', '#segOpp button[data-v="2"]', '#bStart', '#bTaikai', '#bRecs', '#bLic'].map((x) => p.evaluate(fits, x))); await p.shot('はじめの画面 水匠');
+    const fs0 = await Promise.all(['#bCfg', '#bStart', '#bTaikai', '#bResume', '#bLic'].map((x) => p.evaluate(fits, x))); await p.shot('はじめの画面 水匠');
+    await p.tap('#bCfg'); await p.waitForTimeout(150); fs0.push(...await Promise.all(['#segOpp button[data-v="0"]', '#segOpp button[data-v="2"]', '#hdBtn', '#cfgClose'].map((x) => p.evaluate(fits, x)))); await p.shot('相手と手番をえらぶ'); await p.tap('#cfgClose');
     ok(s0.on === '水匠' && /水匠5/.test(s0.cr) && s0.r === 'つづきから', `前の版から来た人は、相手が「水匠」のまま。指しかけの対局も残る (${s0.on}・${s0.r})`);
-    ok(fs0.every((f) => f && f.ok) && fs0[1].h >= 40 && s0.top >= 600, `相手をえらぶ 2 つのボタンと、ほかのボタンが画面に収まり、絵の駒を隠さない (タブの上 ${s0.top}・高さ ${fs0[1].h}・下 ${fs0[4].bottom})`);
-    const hs = []; for (const t of ['tsume', 'kifu', 'game']) { await p.tap(`#startTabs button[data-tab="${t}"]`); await p.waitForTimeout(80); hs.push(await p.evaluate(() => Math.round(document.getElementById('startTabs').getBoundingClientRect().top))); if (t !== 'game') await p.shot('タブ ' + t); }
-    ok(new Set(hs).size === 1, `対局・詰将棋・棋譜のタブを切りかえても、高さが変わらない (${hs})`);
+    ok(fs0.every((f) => f && f.ok) && fs0[6].h >= 44 && s0.top >= 600, `相手をえらぶ 2 つのボタンと、ほかのボタンが画面に収まり、絵の駒を隠さない (タブの上 ${s0.top}・高さ ${fs0[6].h}・下 ${fs0[3].bottom})`);
+    const hs = []; for (const t of ['senkei', 'tsume', 'kifu', 'game']) { await p.tap(`#startTabs button[data-tab="${t}"]`); await p.waitForTimeout(80); hs.push(await p.evaluate(() => Math.round(document.getElementById('startTabs').getBoundingClientRect().top))); if (t !== 'game') await p.shot('タブ ' + t); }
+    ok(new Set(hs).size === 1, `対局・戦型・詰将棋・棋譜のタブを切りかえても、高さが変わらない (${hs})`);
     await p.tap('#segOpp button[data-v="2"]'); const s1 = await p.evaluate(() => ({ on: document.querySelector('#segOpp .on').textContent, cr: document.getElementById('credit').textContent, note: document.getElementById('engNote').textContent, font: document.fonts.check('18px StartUI', '相手つようら王') })); await p.shot('はじめの画面 つようら王');
     ok(s1.on === 'つようら王' && /11micro/.test(s1.cr) && !s1.note && reqs.length === 0, `「つようら王」をえらべる。えらんだだけでは何も取りにいかない (${s1.cr})`);
     await p.tap('#bLic'); await p.waitForTimeout(200); await p.shot('エンジンとライセンス'); const got = [];
@@ -410,12 +426,119 @@ async function aite(kit) {
     ok(x && t === 'ふつうのAI' && y, `はじめてなのに圏外なら内蔵AI で指せて (${t})、つながってから始め直すとつようら王になる`); await q.context().close();
   }
   { // サービスワーカーが使えない (水匠が動かない) 端末でも、つようら王は動く
-    const ctx = await kit.browser.newContext({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), q = await ctx.newPage(); await q.goto(kit.URL, { waitUntil: 'load' }); await q.waitForTimeout(500);
+    const ctx = await kit.browser.newContext({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), q = nav(await ctx.newPage()); await q.goto(kit.URL, { waitUntil: 'load' }); await q.waitForTimeout(500);
     const n0 = await q.evaluate(() => document.getElementById('engNote').textContent); await q.tap('#segOpp button[data-v="2"]'); const n1 = await q.evaluate(() => document.getElementById('engNote').textContent); await q.tap('#bStart'); const a = await turn(0, q); await q.waitForTimeout(3500); await mv([7, 7], [7, 6], q); const b = await turn(2, q);
     ok(/つようら王は使えます/.test(n0) && !n1 && a && b && await nm(q) === 'つようら王', `水匠が動かない端末でも、つようら王とは指せる (${n0})`); await ctx.close();
   }
 }
 
-module.exports = { wakareme, miru, komaochi, taikai, aite };
+// 戦型の練習と、はじめの画面の整理 (2026-12)
+async function senkei(kit) {
+  const { ok, section } = kit; section('戦型の練習'); const K = require('./senkei.js');
+  const old = { onishogi_kifs: JSON.stringify([rec({})]), onishogi_pref: '{"side":1,"eng":0,"hd":null}', onishogi: JSON.stringify({ evals: [], player: 0, level: 1, eng: 0, moves: toMoves('2g2f 8c8d'), kif: ['２六歩(27)', '８四歩(83)'], over: null }) };
+  const sk = (q) => q.evaluate(() => window.__app.senkei());
+  const mine = (q, n, t) => wait(q, (k) => { const s = window.__app.senkei(); return s && (s.stop === 'fin' || (s.mine && s.g && s.n >= k)); }, n, t || 60000);
+  // USI のとおりに指で指す
+  const play = async (q, u, side) => {
+    const f = (x) => cell(+x[0], 'abcdefghi'.indexOf(x[1]) + 1, side === 1);
+    if (u[1] === '*') await q.tap(`#handBot .hk[data-t="${' PLNSGBR'.indexOf(u[0])}"]`); else await q.tap(f(u));
+    await q.tap(f(u.slice(2, 4))); if (await q.evaluate(() => document.getElementById('proOv').classList.contains('on'))) await q.tap(u[4] ? '#pY' : '#pN');
+  };
+  // 光っているマス (動かす駒・行き先) が、案内の手と合っているか
+  const glow = (q) => q.evaluate(() => ({ to: [...document.querySelectorAll('#board .cell.skto')].map((c) => +c.dataset.i), fr: [...document.querySelectorAll('#board .cell.skfr')].map((c) => +c.dataset.i), hand: [...document.querySelectorAll('#handBot .hk.skfr')].map((c) => +c.dataset.t) }));
+  const idx = (x, side) => { const r = 'abcdefghi'.indexOf(x[1]), c = 9 - +x[0]; return side ? 80 - (r * 9 + c) : r * 9 + c; };
+  const lit = (g, u, side) => g.to.length === 1 && g.to[0] === idx(u.slice(2), side) && (u[1] === '*' ? g.fr.length === 0 && g.hand[0] === ' PLNSGBR'.indexOf(u[0]) : g.fr.length === 1 && g.fr[0] === idx(u, side));
+  // 盤の下の板: 字が切れない・板と下のボタンが画面に収まる
+  const panel = (q) => q.evaluate(() => { const e = document.getElementById('study'), r = e.getBoundingClientRect(), c = document.querySelector('.ctrl').getBoundingClientRect(), cut = [...e.querySelectorAll('.sk-card,.sk-card *,.sk-foot *,.st-form,.st-ev,.sk-note,.rv-btns button,.sk-cands .cand')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.textContent);
+    const card = e.querySelector('.sk-card'), kr = card && card.getBoundingClientRect(), out = [...e.children].filter((x) => x.getBoundingClientRect().bottom > r.bottom + 0.5).length + (card ? [...card.children].filter((x) => x.offsetHeight && (x.getBoundingClientRect().bottom > kr.bottom || x.getBoundingClientRect().top < kr.top)).length : 0); return { cut, out, h: Math.round(r.height), gap: Math.round(c.top - r.bottom), bottom: Math.round(c.bottom), ok: !cut.length && !out && c.top >= r.bottom && c.bottom <= innerHeight - 21.5 }; });
+  const start = async (q, id, side, free) => { if (await q.evaluate(() => document.getElementById('tabSenkei').hidden)) await q.tap('#startTabs button[data-tab="senkei"]'); await q.tap('#bSenkei'); await q.tap(`#skList button[data-id="${id}"]`); await q.tap(`#segSkSide button[data-v="${side}"]`); await q.tap(`#segSkOpp button[data-v="${free ? 1 : 0}"]`); await q.tap('#skStart'); };
+
+  const p = await open(kit, old); p.tag = 'i';
+  { // はじめの画面: 対局の区画は 3 段だけ。前からの入口はどれも残っている
+    await p.waitForTimeout(900);
+    const a = await p.evaluate(() => { const v = (e) => e.getClientRects().length > 0, g = document.getElementById('tabGame'), rows = [...new Set([...g.querySelectorAll('button')].filter(v).map((b) => Math.round(b.getBoundingClientRect().top)))];
+      return { rows: rows.length, btn: [...g.querySelectorAll('button')].filter(v).length, cfg: document.getElementById('bCfg').innerText.replace(/\s+/g, ' '), tabs: [...document.querySelectorAll('#startTabs button')].map((b) => b.textContent.trim()).join('・'), top: Math.round(document.getElementById('startTabs').getBoundingClientRect().top), cont: document.getElementById('bResume').textContent, cut: [...document.querySelectorAll('.startBottom button')].filter((b) => v(b) && b.scrollWidth > b.clientWidth).map((b) => b.textContent) }; }); await p.shot('はじめの画面');
+    ok(a.rows === 3 && a.btn === 4 && a.tabs === '対局・戦型・詰将棋・棋譜' && !a.cut.length && a.top >= 625, `対局の区画は 3 段・ボタン 4 つ (前は 4 段・10 個)。タブは ${a.tabs}。絵の駒がもっと見える (タブの上 ${a.top}。前は 604)`);
+    ok(/水匠/.test(a.cfg) && /後手/.test(a.cfg) && a.cont === 'つづきから', `えらんでいる相手と手番が 1 行で出る。前の版の設定と指しかけの対局はそのまま (${a.cfg})`);
+    const seen = []; await p.tap('#bCfg'); await p.waitForTimeout(150); for (const s of ['#segOpp button[data-v="0"]', '#segOpp button[data-v="2"]', '#segSide button[data-v="0"]', '#segSide button[data-v="1"]', '#segSide button[data-v="2"]', '#hdBtn', '#cfgClose']) seen.push([s, await p.evaluate(fits, s)]); await p.shot('相手と手番を変える'); await p.tap('#segSide button[data-v="2"]'); await p.tap('#cfgClose'); const c2 = await p.evaluate(() => document.getElementById('cfgSide').textContent);
+    for (const [t, l] of [['game', ['#bStart', '#bTaikai', '#bResume']], ['senkei', ['#bSenkei']], ['tsume', ['#segTsN button[data-v="3"]', '#segTsN button[data-v="9"]', '#bTsQ', '#bTsMake', '#bTsList']], ['kifu', ['#bMiru', '#bMiruList', '#bRecs']]]) { await p.tap(`#startTabs button[data-tab="${t}"]`); await p.waitForTimeout(80); for (const s of l) seen.push([s, await p.evaluate(fits, s)]); await p.shot('タブ ' + t); }
+    ok(seen.every((x) => x[1] && x[1].ok) && c2 === 'ふりごま', `前からの入口 (相手 2 つ・手番 4 つ・大会モード・つづきから・詰将棋・棋譜・保存した棋譜) に全部たどり着ける ${seen.filter((x) => !x[1] || !x[1].ok).map((x) => x[0])}`);
+    await p.tap('#segSide button[data-v="1"]'); await p.tap('#cfgClose');
+  }
+  { // 戦型をえらぶ札
+    await p.tap('#startTabs button[data-tab="senkei"]'); await p.tap('#bSenkei'); await p.waitForTimeout(200); const f = await p.evaluate(fits, '#skClose'), n = await p.evaluate(() => [...document.querySelectorAll('#skList button b')].map((b) => b.textContent)); await p.shot('戦型をえらぶ');
+    ok(f.ok && n.length === 9 && n[0] === '角換わり腰掛け銀' && n[1] === '雁木' && n[2] === '居飛車穴熊', `9 つの戦型から選べて、札が画面に収まる (${n.join('・')}・下 ${f.bottom})`);
+    const bad = []; for (const d of K.LIST) { await p.tap(`#skList button[data-id="${d.id}"]`); for (const s of [0, 1]) { await p.tap(`#segSkSide button[data-v="${s}"]`); const g = await p.evaluate(() => ({ n: document.querySelectorAll('#skGoal i').length, k: document.getElementById('skGoal').textContent.length, t: document.getElementById('skDesc').textContent })), b = await p.evaluate(fits, '#skBack'); if (!b.ok || g.n !== 45 || g.k < 15 || /[{}]/.test(g.t)) bad.push(d.name + s); } if (d.id === 'gangi') await p.shot('雁木のくわしい札'); await p.tap('#skBack'); }
+    ok(!bad.length, `どの戦型も、できあがりの形の絵と説明が出て、画面に収まる ${bad}`); await p.tap('#skClose');
+  }
+  { // 角換わり腰掛け銀 (先手) を、光るマスのとおりに最後まで
+    await start(p, 'koshikake', 0, false); await mine(p, 0); const s0 = await sk(p), g0 = await glow(p), pa = await panel(p); await p.waitForTimeout(400); await p.shot('練習のはじめ');
+    ok(s0.g === '7g7f' && lit(g0, '7g7f', 0) && /角の通り道/.test(s0.t) && pa.ok, `はじめの手 ▲７六歩が盤で光り、ねらいが出る (${s0.t}・板 ${pa.h}pt)`);
+    const cands = await wait(p, () => document.querySelectorAll('#study .sk-cands .cand').length === 3); ok(cands && (await panel(p)).ok, '水匠の候補手も 3 つ出る'); await p.shot('候補手つき');
+    await p.locator('#study .sk-cands .cand').nth(1).tap(); const pv = await p.evaluate(() => ({ on: !document.getElementById('pvBar').hidden, glow: document.querySelectorAll('.skto').length })); await p.tap('#pvClose'); ok(pv.on && pv.glow === 0 && lit(await glow(p), '7g7f', 0), '候補手を押すと読み筋を盤で追えて、もどるとまた光る');
+    const bad = []; let steps = 0;
+    for (;;) { const ok1 = await mine(p, steps * 2), s = await sk(p); if (!ok1 || s.stop === 'fin') { if (!ok1) bad.push('止まった ' + s.n); break; } const g = await glow(p), q = await panel(p); if (s.off || s.g !== s.ms[s.n] || !lit(g, s.g, 0) || !q.ok) bad.push(JSON.stringify([s.n, s.g, g, q])); if (s.n === 10) await p.shot('銀で取り返す'); if (s.g === '4g5f') await p.shot('腰掛け銀'); await play(p, s.g, 0); steps++; if (steps > 30) break; }
+    const e = await sk(p), q = await panel(p), done = await p.evaluate(() => JSON.parse(localStorage.getItem('onishogi_senkei'))); await p.waitForTimeout(500); await p.shot('できあがり');
+    ok(!bad.length && e.stop === 'fin' && e.full && steps === 19 && q.ok, `光るマスのとおりに指すと ${steps} 手で「できあがり」になる ${bad.slice(0, 2)}`);
+    ok(done.done.koshikake0.n === 1 && await p.evaluate(() => localStorage.getItem('onishogi')) === old.onishogi, '組めた回数を覚える。練習のあいだ、指しかけの対局は変わらない');
+    p.once('dialog', (d) => d.dismiss()); await p.tap('.sk-go'); const no = await p.evaluate(() => localStorage.getItem('onishogi')) === old.onishogi && (await sk(p)).stop === 'fin';
+    p.once('dialog', (d) => d.accept()); await p.tap('.sk-go'); const go = await wait(p, () => !window.__app.senkei() && document.querySelectorAll('#study .cand .cpv').length === 3 && JSON.parse(localStorage.getItem('onishogi')).moves.length === 38); await p.shot('つづきを対局');
+    ok(no && go, '「つづきを対局」は、指しかけの対局があれば聞いてから。そのあとは、いつもの対局になる');
+    await p.tap('#bResign'); await p.tap('#bResignYes'); await p.waitForTimeout(300); await p.tap('#bResign');
+  }
+  { // ちがう手を指したとき・まった・手順から外れたあと
+    await p.tap('#startTabs button[data-tab="senkei"]'); const last = await p.evaluate(() => document.getElementById('bSkLast').textContent); await p.tap('#bSkLast'); await mine(p, 0); const s = await sk(p); ok(/角換わり腰掛け銀/.test(last) && s.id === 'koshikake' && s.line === 'k2', `前の戦型は「${last}」からすぐ始められ、まだ組んでいない形になる`);
+    await play(p, '9g9f', 0); await p.waitForTimeout(1200); const m = await sk(p), t = await p.evaluate(() => document.getElementById('study').innerText), q = await panel(p); await p.shot('ちがう手');
+    ok(m.stop === 'miss' && m.n === 1 && /お手本/.test(t) && /７六歩/.test(t) && q.ok, 'お手本とちがう手を指すと、相手は待って、お手本の手を教えてくれる');
+    await p.tap('.sk-back'); await mine(p, 0); ok((await sk(p)).n === 0 && lit(await glow(p), '7g7f', 0), '「1手もどす」で、もとの局面にもどる');
+    await play(p, '7i6h', 0); await p.waitForTimeout(150); const fm = await p.evaluate(() => document.querySelector('.sk-note').textContent), fq = await panel(p); await p.shot('あとで使う手'); ok(/６八銀もあとで使う手/.test(fm) && fq.ok, `形に使う手を早く指したときは、そう教える (${fm})`); await p.tap('.sk-back'); await mine(p, 0);
+    await play(p, '2g2f', 0); await mine(p, 2); const tr = await sk(p); ok(!tr.off && tr.stop === '' && tr.n === 2, '順番がちがうだけの手 (▲２六歩から) は、まちがいにしない');
+    await p.tap('#bUndo'); await mine(p, 0); await play(p, '1g1f', 0); await p.waitForTimeout(200); await p.tap('.sk-on'); const seen = {}, bad = [];
+    for (let i = 0; i < 9; i++) { if (!await mine(p, 2 + i * 2, 90000)) { bad.push('止まった'); break; } const x = await sk(p); if (x.stop) break; seen[x.by] = (seen[x.by] || 0) + 1; if (!lit(await glow(p), x.g, 0) || !(await panel(p)).ok || !x.t) bad.push(JSON.stringify([x, await panel(p)])); if (i === 1) await p.shot('手順から外れたあと'); await play(p, x.g, 0); }
+    ok(!bad.length && (seen.plan || 0) + (seen.book || 0) >= 3, `「このまま進む」と、外れたあとも毎回つぎの手を案内する (形の手 ${seen.plan || 0}・水匠の最善手 ${seen.eng || 0}・手順にもどった ${seen.book || 0}) ${bad.slice(0, 2)}`);
+    await p.tap('#bResign'); ok(await p.evaluate(() => document.getElementById('startOv').classList.contains('on')) && !(await sk(p)), '「おわる」で、はじめの画面にもどる');
+  }
+  { // 後手の雁木: 盤は後手から。お手本をかくして、思い出して指す
+    await p.evaluate(() => window.__app.skWait(60)); await start(p, 'gangi', 1, false); await mine(p, 1); const s = await sk(p); await p.waitForTimeout(500); await p.shot('後手の雁木');
+    ok(s.n === 1 && s.g === '3c3d' && lit(await glow(p), '3c3d', 1) && await p.evaluate(() => document.querySelector('.face.you').textContent) === '後', '後手では、相手が先に指し、盤は後手から見た向きで光る');
+    await p.tap('.sk-eye'); const h = await p.evaluate(() => ({ g: document.querySelectorAll('.skto,.skfr').length, t: document.getElementById('study').innerText })), q = await panel(p); await p.shot('お手本をかくす');
+    ok(h.g === 0 && !/[▲△]/.test(h.t) && /思い出して/.test(h.t) && q.ok, 'お手本をかくすと、光も答えの字も出ない'); await play(p, '3c3d', 1); await mine(p, 3); await play(p, '1c1d', 1); await p.waitForTimeout(200); const m = await sk(p); ok(m.stop === 'miss', 'かくしていても、ちがう手は教えてくれる'); await p.tap('.sk-back'); await mine(p, 3); await p.tap('.sk-eye');
+    await p.reload(); await kit.settle(p); ok(await p.evaluate((o) => document.getElementById('bResume').style.display !== 'none' || !!JSON.parse(localStorage.getItem('onishogi')).over, 0), '練習の途中で閉じても、対局の記録はこわれない');
+  }
+  { // 全部の戦型・全部の手順を、画面のとおりに指して最後まで (先手も後手も)。本数が多いので 3 画面で手分けする
+    const bad = [], done = {}; let lines = 0, moves = 0, long = ''; const jobs = []; for (const d of K.LIST) for (const side of [0, 1]) jobs.push([d, side]);
+    await Promise.all([0, 1, 2].map(async () => {
+      const q = await open(kit); await q.evaluate(() => window.__app.skWait(5));
+      for (let job; (job = jobs.shift());) for (let [d, side] = job, i = 0; i < d.sides[side].length; i++) {
+        await start(q, d.id, side, false); let k = 0, s;
+        for (;;) { const got = await mine(q, side + k * 2, 30000); s = await sk(q); if (!got || s.stop) { if (!got) bad.push(d.name + side + ' 止まった ' + s.n); break; } const g = await glow(q), r = await panel(q); if (s.g !== s.ms[s.n] || !s.t || s.off || !lit(g, s.g, side) || !r.ok) bad.push(JSON.stringify([d.name, side, s.n, s.g, s.t, g, r])); if (s.t.length > long.length) long = s.t; await play(q, s.g, side); k++; moves++; if (k > 40) { bad.push('長すぎ'); break; } }
+        if (!(s.stop === 'fin' && s.full && (await panel(q)).ok)) bad.push(d.name + side + s.line + ' できあがらない'); lines++;
+        if (i === 0) { await q.waitForTimeout(150); await q.shot(`${d.name} ${side ? '後手' : '先手'}`); } await q.tap('#bResign');
+      }
+      Object.assign(done, await q.evaluate(() => JSON.parse(localStorage.getItem('onishogi_senkei')).done)); await q.context().close();
+    }));
+    ok(!bad.length && Object.keys(done).length === 18, `9 つの戦型・先手と後手の ${lines} 本を、${moves} 手ぜんぶ画面のとおりに指してできあがる (いちばん長い説明「${long}」) ${bad.slice(0, 3)}`);
+    await p.evaluate((d) => { const o = JSON.parse(localStorage.getItem('onishogi_senkei')); o.done = d; localStorage.setItem('onishogi_senkei', JSON.stringify(o)); }, done); await p.reload(); await kit.settle(p); if (await p.evaluate(() => document.getElementById('tabSenkei').hidden)) await p.tap('#startTabs button[data-tab="senkei"]');
+    await p.tap('#bSenkei'); await p.waitForTimeout(150); const f = await p.evaluate(fits, '#skClose'); await p.shot('星がついた'); ok(f.ok, `星がついても、えらぶ札が画面に収まる (下 ${f.bottom})`); await p.tap('#skClose');
+  }
+  { // 相手が自由に指す: 手順と違う手を指されても、案内がとぎれない (角換わり・雁木・穴熊)
+    await p.evaluate(() => window.__app.think(500)); const res = [], bad = [];
+    for (const [id, side] of [['koshikake', 0], ['gangi', 0], ['gangi', 1], ['anaguma', 0], ['anaguma', 1]]) {
+      await start(p, id, side, true); const c = { book: 0, plan: 0, eng: 0 }; let k = 0, s, off = 0;
+      for (;;) { const got = await mine(p, side + k * 2, 60000); s = await sk(p); if (!got) { bad.push(id + side + ' 止まった ' + JSON.stringify(s)); break; } if (s.stop || s.over) break; c[s.by]++; if (s.off) off++; const q = await panel(p); if (!s.t || !lit(await glow(p), s.g, side) || !q.ok) bad.push(JSON.stringify([id, side, s.n, s.g, s.t, q])); if (s.off === 'opp' && off === 2) await p.shot('相手がちがう手 ' + id + side); await play(p, s.g, side); k++; if (k > 32) { bad.push(id + ' 終わらない'); break; } }
+      await p.waitForTimeout(200); res.push(`${K.get(id).name}${side ? '後手' : '先手'} ${k}手 (手順 ${c.book}・形 ${c.plan}・水匠 ${c.eng}${s.full ? '・完成' : ''})`); if (!off) res.push('外れなかった'); await p.shot('自由に指す おわり ' + id + side); await p.tap('#bResign'); if (s.over) await p.waitForTimeout(200);
+    }
+    ok(!bad.length, `相手が自由に指しても、毎回つぎの手を案内して終わりまで行く: ${res.join(' / ')} ${bad.slice(0, 2)}`);
+  }
+  await p.context().close();
+  { // つようら王でも・水匠が使えない端末でも
+    const q = await open(kit); await q.tap('#segOpp button[data-v="2"]'); await q.tap('#cfgClose'); await q.evaluate(() => { window.__app.skWait(5); window.__app.think(400); }); await start(q, 'gangi', 0, true); let k = 0, s, off = 0;
+    for (; k < 14; k++) { if (!await mine(q, k * 2, 60000)) break; s = await sk(q); if (s.stop) break; if (s.off) off++; await play(q, s.g, 0); } ok(k >= 12 && off > 0 && await q.evaluate(() => document.getElementById('aiName').textContent) === 'つようら王', `つようら王が相手でも、外れたあとの案内が出る (${k} 手・外れたあと ${off} 手)`); await q.context().close();
+    const ctx = await kit.browser.newContext({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), z = nav(await ctx.newPage()); await z.goto(kit.URL, { waitUntil: 'load' }); await z.waitForTimeout(500); await z.evaluate(() => window.__app.skWait(5)); await start(z, 'anaguma', 0, true); let j = 0, o2 = 0;
+    for (; j < 9; j++) { if (!await mine(z, j * 2, 60000)) break; const x = await sk(z); if (x.stop) break; if (x.off) o2++; await play(z, x.g, 0); } ok(j >= 8 && o2 > 0, `エンジンが使えない端末でも、内蔵AI で案内がつづく (${j} 手・外れたあと ${o2} 手)`); await ctx.close();
+  }
+}
+
+module.exports = { wakareme, miru, komaochi, taikai, aite, senkei };
 // 道具 (機能の名前ではないので、数えるときに出てこないように)
-for (const [k, v] of Object.entries({ open, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
+for (const [k, v] of Object.entries({ open, nav, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
