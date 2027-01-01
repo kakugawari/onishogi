@@ -437,7 +437,7 @@ async function senkei(kit) {
   const { ok, section } = kit; section('戦型の練習'); const K = require('./senkei.js');
   const old = { onishogi_kifs: JSON.stringify([rec({})]), onishogi_pref: '{"side":1,"eng":0,"hd":null}', onishogi: JSON.stringify({ evals: [], player: 0, level: 1, eng: 0, moves: toMoves('2g2f 8c8d'), kif: ['２六歩(27)', '８四歩(83)'], over: null }) };
   const sk = (q) => q.evaluate(() => window.__app.senkei());
-  const mine = (q, n, t) => wait(q, (k) => { const s = window.__app.senkei(); return s && (s.stop === 'fin' || (s.mine && s.g && s.n >= k)); }, n, t || 60000);
+  const mine = (q, n, t) => wait(q, (k) => { const s = window.__app.senkei(); return s && (s.stop === 'fin' || s.over || (s.mine && s.g && s.n >= k)); }, n, t || 60000);
   // USI のとおりに指で指す
   const play = async (q, u, side) => {
     const f = (x) => cell(+x[0], 'abcdefghi'.indexOf(x[1]) + 1, side === 1);
