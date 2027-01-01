@@ -483,8 +483,9 @@ function afterMove(movedSq,quiet){
   var lastTxt=st.kif.length?((S.side^(st.kif.length>st.moves.length?1:0)?"▲":"△")+st.kif[st.kif.length-1].replace(/\(.*\)/,"")):"";
   // 終わったら: 札で盤を隠さない。最後の手と詰んだ玉を盤に残し、盤の下に結果の帯 (#endBar) を出す。札は「結果を見る」で開く
   // (前は 0.6 秒後に札が盤をおおい、最後の手が見えないまま「負け」と出て、余韻がないと言われた)
+  if(st.tsume&&st.over&&!st.over.am)amCheck();
   qzButtons();
-  if(st.over){ckWake(false);qzMark();anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
+  if(st.over){ckWake(false);qzMark();anaStop();renderStudy();setStatus((lastTxt?"<b>"+lastTxt+"</b> ":"")+"まで "+st.moves.length+"手");endBar();if(!quiet&&!amWait()){var e0=endInfo();setTimeout(function(){gong(e0.win);},350);}return;}
   if(st.sk){skAfter(lastTxt);return;}
   if(myTurn()){setStatus((lastTxt?"<b>"+lastTxt+"</b>　":"")+((!tkOn()&&study.grade)||(st.tsume?"王手をかけて、玉を詰ませてください":"あなたの番です")));anaStart();renderStudy();}
   else if(CK.card){CK.wait=function(){aiTurn(lastTxt);};renderStudy();setStatus(lastTxt?"<b>"+lastTxt+"</b>":"");} // 大会モード: 「おねがいします」「つづける」を押すまで、水匠も指さない
@@ -543,10 +544,28 @@ function finalEvals(){var o=st.over,a=st.evals.filter(function(e){return e.p<st.
 function endInfo(){
   var o=st.over,w=o.winner;
   if(st.tsume){var n=st.tsume.n,k=st.moves.length,win=w===0;
-    return {win:win,t:win?"詰み!":"詰みませんでした",p:win?k+"手で詰ませました"+(n?(k<=n?" ・ 最短の手数です":" ・ 最短は "+n+"手"):""):o.reason+" ・ まったで戻してやり直せます"};}
+    var a=win&&o.am,pc=a&&a.t; // 駒が余った詰み (amCheck)。pc: 余った駒の名前
+    if(a&&a.r==="wait")return {win:false,amari:true,t:"詰み",p:"持ち駒の"+pc+"が余りました ・ たしかめています"};
+    if(a&&a.r==="ng")return {win:false,amari:true,t:"駒が余りました",p:k+"手で詰みましたが、"+pc+"が残りました。使い切る手順があります ・ まった"+(a.back>1?a.back+"回":"")+"で戻せます"};
+    return {win:win,wrap:!!a,t:win?"詰み!":"詰みませんでした",p:win?k+"手で詰ませました"+(n?(k<=n?" ・ 最短の手数です":" ・ 最短は "+n+"手"):"")+(a?" ・ "+(a.r==="flaw"?"この問題は、正しく解いても"+pc+"が余ります":a.r==="ok"?"玉方の受けで"+pc+"が余りました (詰め方は合っています)":pc+"が余りました (使い切る詰め方があるかは読み切れませんでした)"):""):o.reason+" ・ まったで戻してやり直せます"};}
   return {win:w===st.player,draw:w===-1,t:w===-1?"引き分け":w===st.player?"勝ち!":"負け…",p:st.moves.length+"手 "+o.reason+(w===-1?"":w===st.player?" ・ "+aiName()+"に勝ちました":" ・ "+aiName()+"の勝ち")};
 }
-function endBar(){var e=endInfo();$("ebT").textContent=e.t;$("ebP").textContent=e.p;var b=$("endBar");b.className=e.win?"win":e.draw?"draw":"lose";b.hidden=false;}
+function endBar(){var e=endInfo();$("ebT").textContent=e.t;$("ebP").textContent=e.p;var b=$("endBar");b.className=(e.win?"win":e.draw?"draw":e.amari?"amari":"lose")+(e.wrap||e.amari?" wrap":"");b.hidden=false;}
+// ---- 駒余り (2027-01「持ち駒は無くすというルールが反映されていないかも」と言われた) ----
+// 詰め上がりで持ち駒が余ったら、解いた人の手のせいか (ほかに使い切る詰め方があったか) を裏の糸で見る (core.js の tsumeJudge)。
+// st.over.am = {t: 余った駒, r: wait 見ている / ng ほかに使い切る詰め方があった (解けたことにしない) / flaw 問題そのものが余る / ok 玉方の受けで余った / unk 読み切れない, back: まったの回数}
+// ng のほかは、正しく解いた人に「ちがう」と言わないよう、解けたことにする
+function handNames(h){var s="";for(var t=7;t>=1;t--)if(h[t])s+=Tsume.NAME[t]+(h[t]>1?h[t]:"");return s;}
+function amWait(){return !!(st.over&&st.over.am&&st.over.am.r==="wait");}
+function amOk(){return !(st.over&&st.over.am&&(st.over.am.r==="wait"||st.over.am.r==="ng"));}
+function amCheck(){
+  var o=st.over,t=o.winner===0?handNames(S.hand[0]):"";if(!t)return;
+  o.am={t:t,r:"wait",back:1};var n=st.moves.length;
+  tsWork("judge",st.start,st.moves,TS_JUDGE).then(function(j){
+    if(st.over!==o||!st.tsume)return; // まった・別の問題
+    o.am.r=j.fault===true?"ng":j.fault===false?(j.flaw?"flaw":"ok"):"unk";if(j.fault===true)o.am.back=Math.floor((n-1-j.at)/2)+1;
+    qzMark();qzButtons();endBar();var e=endInfo();gong(e.win);if($("endOv").classList.contains("on"))showEnd();});
+}
 function showEnd(){
   var e=endInfo();
   $("bAgain").textContent=st.tsume?"もう一度とく":"もう一局";$("bEndMenu").hidden=!st.tsume;
@@ -1176,7 +1195,7 @@ function openKif(t,rec){var kt=typeof t==="string"?t:kifText();
 var REC_KEY="onishogi_kifs",REC_MAX=50;
 function loadRecs(){try{var a=JSON.parse(localStorage.getItem(REC_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveRecs(a){try{localStorage.setItem(REC_KEY,JSON.stringify(a));return true;}catch(e){return false;}}
-function resultText(){var o=st.over;if(!o)return "";var w=o.winner;return w===-1?"引き分け":(w===st.player?"勝ち":"負け")+"("+o.reason+")";}
+function resultText(){var o=st.over;if(!o)return "";var w=o.winner;if(!amOk())return "駒余り("+o.reason+")";return w===-1?"引き分け":(w===st.player?"勝ち":"負け")+"("+o.reason+")";}
 function saveCurrent(){
   var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
   var rec={id:Date.now(),date:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
@@ -1309,8 +1328,8 @@ function qzStart(lv,i){var a=TSQ[lv];if(!a||i<0)return;QZ.lv=lv;
   tsStart(a[i],lv,null,{lv:lv,i:i});toast(lv+"手詰 ・ 第"+(i+1)+"問 (全"+a.length+"問)");}
 function qzNext(){var q=st.tsume&&st.tsume.q,lv=q?q.lv:QZ.lv;qzStart(lv,qzPick(lv,q?q.i:null));}
 // 解けたら覚える (最短の手数でなくても、詰ませたら解いたことにする)
-function qzMark(){var q=st.tsume&&st.tsume.q;if(!q||!st.over||st.over.winner!==0)return;var d=qzDone(q.lv);if(d.indexOf(q.i)<0){d.push(q.i);qzSave();}}
-function qzButtons(){var q=!!(st.tsume&&st.tsume.q),won=q&&st.over&&st.over.winner===0;
+function qzMark(){var q=st.tsume&&st.tsume.q;if(!q||!st.over||st.over.winner!==0||!amOk())return;var d=qzDone(q.lv);if(d.indexOf(q.i)<0){d.push(q.i);qzSave();}}
+function qzButtons(){var q=!!(st.tsume&&st.tsume.q),won=q&&st.over&&st.over.winner===0&&amOk();
   $("bNextQ").hidden=!q;$("tsNext").hidden=!q;$("bEndNext").hidden=!won;}
 (function(){var el=$("segTsN");function mark(){[].forEach.call(el.children,function(b){b.classList.toggle("on",+b.dataset.v===QZ.lv);});}
   el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ac();QZ.lv=+b.dataset.v;qzSave();mark();});mark();})();
@@ -1328,7 +1347,7 @@ function tsProblem(E){
 }
 // 詰みを読む (5 秒)。水匠 (やねうら王) のふつうの読みは王手でない手も混ぜて詰ませるので、
 // 詰将棋は core.js の「攻め方は王手だけ」の読みを裏の糸で使う。{mate: 手数 (0 = 見つからない), pv: 手順 (USI), timeout}
-var TS_MS=5000,tsWk=null,tsId=0,tsCb={};
+var TS_JUDGE=3000,TS_MS=5000,tsWk=null,tsId=0,tsCb={};
 function tsWork(op,sfen,moves,time){
   return new Promise(function(res){var id=++tsId,req={id:id,op:op,sfen:sfen,moves:moves.slice(),time:time};
     var done=function(r){r.pv=r.pv||[];res(r);};
@@ -1338,27 +1357,27 @@ function tsWork(op,sfen,moves,time){
         tsCb[id]=done;tsWk.postMessage(req);return;}catch(e){tsWk=false;}
     }
     setTimeout(function(){if(sfen)S.setSfen(sfen);else S.reset();for(var i=0;i<moves.length;i++)S.play(moves[i]);
-      var r=op==="think"?S.think(time):op==="defend"?S.tsumeDefend(time):S.tsumeSolve(time);if(st.start||sfen)S.setSfen(st.start||sfen);else S.reset();for(var j=0;j<st.moves.length;j++)S.play(st.moves[j]);done(r);},30);
+      var r=op==="think"?S.think(time):op==="defend"?S.tsumeDefend(time):op==="judge"?S.tsumeJudge(moves.slice(),time):S.tsumeSolve(time);if(st.start||sfen)S.setSfen(st.start||sfen);else S.reset();for(var j=0;j<st.moves.length;j++)S.play(st.moves[j]);done(r);},30);
   });
 }
 // 手 (数) の並びを、その局面から USI の字に
 function usiLine(sfen,moves,pv){S.setSfen(sfen);moves.forEach(function(m){S.play(m);});var o=[];for(var i=0;i<pv.length;i++){o.push(usi(pv[i]));S.play(pv[i]);}
   S.setSfen(st.start||sfen);st.moves.forEach(function(m){S.play(m);});return o;}
-function tsSolve(sfen,ms){return tsWork("solve",sfen,[],ms||TS_MS).then(function(r){return {mate:r.plies,pv:usiLine(sfen,[],r.pv),timeout:r.timeout,depth:r.depth||0,exact:r.exact!==false};});}
+function tsSolve(sfen,ms){return tsWork("solve",sfen,[],ms||TS_MS).then(function(r){return {mate:r.plies,pv:usiLine(sfen,[],r.pv),timeout:r.timeout,depth:r.depth||0,exact:r.exact!==false,amari:r.amari,left:r.left};});}
 // 詰チェックの答え (読み筋) を盤で追えるように、指し手と字にしておく。指せない手が来たらそこまで
 function solOf(sf,r){
-  var o={sfen:sf,mate:r.mate,exact:r.exact!==false,timeout:!!r.timeout,depth:r.depth||0,ms:[],tx:[]};if(!r.mate)return o;
+  var o={sfen:sf,mate:r.mate,exact:r.exact!==false,timeout:!!r.timeout,depth:r.depth||0,amari:r.amari,left:r.left?handNames(r.left):"",ms:[],tx:[]};if(!r.mate)return o;
   S.setSfen(sf);for(var i=0;i<(r.pv||[]).length;i++){var m=moveFromUsi(r.pv[i]);if(!m)break;o.ms.push(m);S.play(m);}
   S.setSfen(sf);o.tx=pvText(r.pv.slice(0,o.ms.length),99);return o;
 }
 // ---- 盤面づくり ----
 var PAL=[8,7,6,5,4,3,2,1];
-function edOpen(E,id,n){
+function edOpen(E,id,n,am){
   ckOff();pvClose();cancelEngine();$("startOv").classList.remove("on");$("tsOv").classList.remove("on");$("tsMenuOv").classList.remove("on");
   st.sk=null;st.player=0;st.moves=[];st.kif=[];st.over=null;st.busy=false;st.tsume=null;st.clk=null;st.start=null;st.evals=[];sel=null;dests=[];hintM=0;legal=[];studyReset();
   if(!E){try{E=Tsume.fromSfen(localStorage.getItem(TS_DRAFT)||"");}catch(e){}}
   if(!E){E=Tsume.empty();E.b[4]=24;} // はじめは玉方の玉 (5一) だけ
-  ED.on=true;ED.E=E;ED.id=id||null;ED.pick=0;ED.res=n?{sfen:Tsume.toSfen(E),mate:n,ms:[],tx:[]}:null;ED.step=0;ED.view="edit";ED.sel=-1;ED.hsel=0;
+  ED.on=true;ED.E=E;ED.id=id||null;ED.pick=0;ED.res=n?{sfen:Tsume.toSfen(E),mate:n,exact:am!=null,amari:am,left:"",ms:[],tx:[]}:null;ED.step=0;ED.view="edit";ED.sel=-1;ED.hsel=0;
   document.body.classList.add("edit");$("editPanel").hidden=false;$("info").textContent="";
   build();edRender();
 }
@@ -1388,9 +1407,15 @@ function edRender(){
   // 置く駒の向き: 攻め方 (青・▲) / 玉方 (赤・△)。玉方のときは駒の列を逆さに見せる
   $("edPal").classList.toggle("gote",ED.side===1);$("edSide").innerHTML=ED.side?"<span>△</span>玉方":"<span>▲</span>攻め方";
   var m=$("edMsg");m.hidden=false;if(ED.busy)return;
-  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>'+(ED.res.exact?'王手の連続で読みました':'見つけた詰みの手数です。もっと短い詰みがあるかは読み切れていません'+(ED.res.ms.length!==ED.res.mate?'。手順は一例で、玉方のいちばん長い逃げ方とは限りません':''))+'・無駄合いは数えません</small>':ED.res.timeout?'<b class="ng">'+(ED.res.depth?ED.res.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b><button class="ed-more">もっと読む</button>':'<b class="ng">王手の連続では詰みません</b>';
+  if(ED.res&&ED.res.sfen===sf)m.innerHTML=ED.res.mate?'<b class="ok">詰みあり '+ED.res.mate+'手</b> <small>'+(ED.res.exact?'王手の連続で読みました':'見つけた詰みの手数です。もっと短い詰みがあるかは読み切れていません'+(ED.res.ms.length!==ED.res.mate?'。手順は一例で、玉方のいちばん長い逃げ方とは限りません':''))+'・無駄合いは数えません</small>'+amNote(ED.res):ED.res.timeout?'<b class="ng">'+(ED.res.depth?ED.res.depth+'手までは詰みなし':'まだ詰みが見つかりません')+'</b><button class="ed-more">もっと読む</button>':'<b class="ng">王手の連続では詰みません</b>';
   else m.innerHTML='<small>できたら「詰チェック」で詰むか確かめられます</small>';
   try{localStorage.setItem(TS_DRAFT,sf);}catch(e){}
+}
+// 詰チェックの答えに足す、駒余りの知らせ (つくる人へ)
+function amNote(r){
+  if(r.amari===true)return '<span class="ed-am"><b>駒が余ります'+(r.left?" ("+r.left+")":"")+'</b><small>使い切って詰む形にすると完成です</small></span>';
+  if(r.left)return '<span class="ed-am"><b>この手順では '+r.left+' が余ります</b><small>使い切る手順があるかは読み切れていません</small></span>';
+  return "";
 }
 function edTap(i){
   var E=ED.E,p=E.b[i],k=ED.pick,err=null;
@@ -1454,7 +1479,7 @@ function edMore(){
   (function step(){tsSolve(sf,TS_STEP).then(function(r){
     if(ED.more!==tok)return; // 止めた・盤を変えた
     if(!ED.on||Tsume.toSfen(ED.E)!==sf){ED.more=tok+1;edBusy(false);return;}
-    if(r.mate||!r.timeout){ED.more=tok+1;ED.res=solOf(sf,r);ED.step=0;ED.view=ED.res.ms.length?"sol":"edit";edBusy(false);edRender();return;}
+    if(r.mate||!r.timeout){ED.more=tok+1;ED.res=solOf(sf,r);amKeep(sf,r.amari);ED.step=0;ED.view=ED.res.ms.length?"sol":"edit";edBusy(false);edRender();return;}
     res.depth=Math.max(res.depth||0,r.depth);$("edMsg").innerHTML=moreMsg(res.depth);step();
   },function(){if(ED.more!==tok)return;ED.more=tok+1;edBusy(false);edRender();toast("調べられませんでした");});})();
 }
@@ -1470,14 +1495,14 @@ $("edCheck").onclick=function(){
   var err=tsProblem(ED.E);edRender();if(err){toast(err);return;}
   var sf=Tsume.toSfen(ED.E);
   edBusy(true,'王手の連続で詰むかを読んでいます <span class="think"><i></i><i></i><i></i></span>');
-  ED.step=0;tsSolve(sf).then(function(r){ED.res=solOf(sf,r);ED.view=ED.res.ms.length?"sol":"edit";},function(){ED.res=null;toast("調べられませんでした");}).then(function(){edBusy(false);if(ED.on)edRender();});
+  ED.step=0;tsSolve(sf).then(function(r){ED.res=solOf(sf,r);amKeep(sf,r.amari);ED.view=ED.res.ms.length?"sol":"edit";},function(){ED.res=null;toast("調べられませんでした");}).then(function(){edBusy(false);if(ED.on)edRender();});
 };
 $("edSave").onclick=function(){
   var err=Tsume.problems(ED.E)[0];if(err){toast(err);return;}
-  var sf=Tsume.toSfen(ED.E),n=ED.res&&ED.res.sfen===sf?ED.res.mate||null:null,a=tsLoad(),d=new Date(),pad=function(x){return ("0"+x).slice(-2);};
+  var sf=Tsume.toSfen(ED.E),n=ED.res&&ED.res.sfen===sf?ED.res.mate||null:null,am=n&&ED.res.amari!=null?ED.res.amari:undefined,a=tsLoad(),d=new Date(),pad=function(x){return ("0"+x).slice(-2);};
   var date=d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate()),old=ED.id&&a.filter(function(x){return x.id===ED.id;})[0];
-  if(old){old.sfen=sf;old.n=n;old.date=date;}else{ED.id=Date.now();a.unshift({id:ED.id,sfen:sf,n:n,date:date});if(a.length>TS_MAX)a.length=TS_MAX;}
-  toast(tsSaveAll(a)?(old?"上書きしました":"保存しました"):"保存できませんでした");
+  if(old){old.sfen=sf;old.n=n;old.am=am;old.date=date;}else{ED.id=Date.now();a.unshift({id:ED.id,sfen:sf,n:n,am:am,date:date});if(a.length>TS_MAX)a.length=TS_MAX;}
+  toast(tsSaveAll(a)?(old?"上書きしました":"保存しました")+(am?" ・ 駒が余ります":""):"保存できませんでした");
 };
 $("edGo").onclick=function(){
   var err=tsProblem(ED.E);edRender();if(err){toast(err);return;}
@@ -1486,6 +1511,20 @@ $("edGo").onclick=function(){
   tsStart(sf,n,ED.id);
 };
 // ---- 保存した詰将棋の一覧 ----
+// 駒が余る問題には札を出す。問題は消さず、いままでどおり解ける。前の版で保存した問題は am (true 余る / false 余らない) が無いので、
+// 一覧を開いたときに裏で 1 題ずつ調べて覚える (読み切れなければ何も出さず、次に開いたときにまた調べる)
+var AMQ={tok:0,seen:{}};
+function amKeep(sf,am){if(am==null)return;var a=tsLoad(),ch=false;a.forEach(function(x){if(x.sfen===sf&&x.am!==am){x.am=am;ch=true;}});if(ch)tsSaveAll(a);}
+function amMark(){var a=tsLoad();[].forEach.call(document.querySelectorAll("#tsList .tsr"),function(el){var r=a.filter(function(x){return x.id===+el.dataset.id;})[0],b=el.querySelector(".tsam");if(r&&b)b.hidden=r.am!==true;});}
+function amScan(){
+  var tok=++AMQ.tok;
+  (function next(){
+    if(tok!==AMQ.tok||!$("tsOv").classList.contains("on"))return;
+    var r=tsLoad().filter(function(x){return x.am==null&&!AMQ.seen[x.sfen];})[0];if(!r)return;AMQ.seen[r.sfen]=1;
+    S.setSfen(r.sfen);var bad=S.king[1]===0||S.attacked(S.king[1],0);posReset();st.moves.forEach(function(m){S.play(m);});if(bad){next();return;} // 詰将棋になっていない局面は見ない
+    tsWork("solve",r.sfen,[],1000).then(function(x){if(x.plies)amKeep(r.sfen,x.amari);amMark();next();});
+  })();
+}
 function miniBoard(sfen){
   var E=Tsume.fromSfen(sfen);if(!E)return "";var h='<div class="mini">';
   for(var i=0;i<81;i++){var p=E.b[i];h+='<i'+(p>16?' class="g"':'')+'>'+(p?NAME[p&15]:"")+'</i>';}
@@ -1495,13 +1534,13 @@ function handLine(sfen){var E=Tsume.fromSfen(sfen),s="";if(!E)return "";[7,6,5,4
 function tsOpenList(){
   var a=tsLoad();
   $("tsNote").textContent=a.length?a.length+" 題 ・ 「とく」で解く・「なおす」で盤面を直す":"まだありません。「詰将棋をつくる」で作って保存できます";
-  $("tsList").innerHTML=a.map(function(r){return '<div class="tsr" data-id="'+r.id+'">'+miniBoard(r.sfen)+'<div class="tsi"><b>'+(r.n?r.n+"手詰":"手数は未確認")+'</b><span>持ち駒 '+esc(handLine(r.sfen))+'</span><span>'+esc(r.date||"")+'</span><div class="tsb"><button class="tsgo">とく</button><button class="tsed">なおす</button><button class="tsdel">消す</button></div></div></div>';}).join("");
-  $("tsOv").classList.add("on");
+  $("tsList").innerHTML=a.map(function(r){return '<div class="tsr" data-id="'+r.id+'">'+miniBoard(r.sfen)+'<div class="tsi"><b>'+(r.n?r.n+"手詰":"手数は未確認")+'<em class="tsam"'+(r.am===true?"":" hidden")+'>駒が余ります</em></b><span>持ち駒 '+esc(handLine(r.sfen))+'</span><span>'+esc(r.date||"")+'</span><div class="tsb"><button class="tsgo">とく</button><button class="tsed">なおす</button><button class="tsdel">消す</button></div></div></div>';}).join("");
+  $("tsOv").classList.add("on");AMQ.seen={};amScan();
 }
 $("tsList").addEventListener("click",function(e){
   var row=e.target.closest(".tsr");if(!row)return;var id=+row.dataset.id,a=tsLoad(),r=a.filter(function(x){return x.id===id;})[0];if(!r)return;ac();
   if(e.target.closest(".tsgo"))tsStart(r.sfen,r.n,r.id);
-  else if(e.target.closest(".tsed"))edOpen(Tsume.fromSfen(r.sfen),r.id,r.n);
+  else if(e.target.closest(".tsed"))edOpen(Tsume.fromSfen(r.sfen),r.id,r.n,r.am);
   else if(e.target.closest(".tsdel")){if(!confirm("この詰将棋を消しますか?"))return;tsSaveAll(a.filter(function(x){return x.id!==id;}));tsOpenList();}
 });
 $("bTsMake").onclick=function(){ac();edOpen();};
@@ -1515,7 +1554,7 @@ $("startTabs").addEventListener("click",function(e){var b=e.target.closest("butt
 $("bTsClose").onclick=function(){$("tsOv").classList.remove("on");openStart();};
 // 詰将棋のメニュー (投了のボタンの代わり)
 $("tsAgain").onclick=function(){$("tsMenuOv").classList.remove("on");tsRestart();};
-$("tsEdit").onclick=function(){$("tsMenuOv").classList.remove("on");var t=st.tsume;if(t)edOpen(Tsume.fromSfen(t.sfen),t.id,t.n);};
+$("tsEdit").onclick=function(){$("tsMenuOv").classList.remove("on");var t=st.tsume;if(t)edOpen(Tsume.fromSfen(t.sfen),t.id,t.n,(tsLoad().filter(function(x){return x.id===t.id&&x.sfen===t.sfen;})[0]||{}).am);};
 $("tsHome").onclick=function(){$("tsMenuOv").classList.remove("on");openStart();};
 $("tsCont").onclick=function(){$("tsMenuOv").classList.remove("on");};
 window.__app.tsume=function(){return {step:ED.step,sol:edSol()?edSol().tx:null,ed:ED.on,sfen:ED.on?Tsume.toSfen(ED.E):null,st:st.tsume,moves:st.moves.length,over:st.over,legal:legal.map(usi),cands:anaLive().map(function(c){return c.pv[0];}),status:$("status").textContent};};

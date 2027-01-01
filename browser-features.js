@@ -539,6 +539,73 @@ async function senkei(kit) {
   }
 }
 
-module.exports = { wakareme, miru, komaochi, taikai, aite, senkei };
+// ---------------------------------------------------------------- 駒余り (2027-01「持ち駒は無くすというルールが反映されていないかも」)
+async function amari(kit) {
+  const { ok } = kit; kit.section('詰将棋の駒余り');
+  const AM = '4k4/9/4P4/9/9/9/9/9/9 b GP2r2b3g4s4n4l16p 1';      // 1手詰だが、正しく詰めても歩が余る (自作でやりがちな形)
+  const OK3 = '4k4/2R6/9/9/9/9/9/9/9 b RN2b4g4s3n4l18p 1';        // 3手詰。正解は 5二飛打 6一玉 7三桂打。6二飛成でも詰むが桂が余る
+  const T = (p) => p.evaluate(() => window.__app.tsume());
+  const tap1 = async (p, u) => { // 詰将棋は先手の向き
+    const r = (c) => 'abcdefghi'.indexOf(c) + 1;
+    if (u[1] === '*') await p.tap('#handBot .hk[data-t="' + ' PLNSGBR'.indexOf(u[0]) + '"]'); else await p.tap(cell(+u[0], r(u[1])));
+    await p.tap(cell(+u[2], r(u[3]))); await p.waitForTimeout(80);
+    if (await p.locator('#proOv.on').count()) await p.tap(u.endsWith('+') ? '#pY' : '#pN');
+  };
+  const bar = (p) => p.evaluate(() => { const b = document.getElementById('endBar'), r = b.getBoundingClientRect(), s = document.getElementById('ebP'); return { on: !b.hidden, c: b.className, t: document.getElementById('ebT').textContent, p: s.textContent, l: r.left, r: r.right, b: r.bottom, cut: s.scrollWidth > s.clientWidth + 1, next: !document.getElementById('bEndNext').hidden, low: Math.round(document.getElementById('bUndo').getBoundingClientRect().bottom) }; });
+  const ended = (p) => wait(p, () => !document.getElementById('endBar').hidden && !/たしかめています/.test(document.getElementById('ebP').textContent), null, 20000);
+  const mine = (p, n) => wait(p, (k) => { const t = window.__app.tsume(); return t.moves === k && !t.over && t.legal.length > 0 && !/考え中/.test(t.status); }, n, 20000);
+  // 前の版 (v48) で保存した問題 (am が無い) がある状態から
+  const recs = [{ id: 1, sfen: AM, n: 1, date: '2026/12/20' }, { id: 2, sfen: OK3, n: 3, date: '2026/12/21' }, { id: 3, sfen: '4k4/9/9/9/9/9/9/9/9 b -', n: null, date: '2026/12/22' }];
+  const p = await open(kit, { onishogi_tsume: JSON.stringify(recs), onishogi_tab: 'tsume', onishogi: '{"keep":1}', onishogi_q: '{"lv":3,"done":{"3":[0,1],"9":[4]}}' }); p.tag = 'a';
+  {
+    await p.tap('#bTsList');
+    const got = await wait(p, () => { const a = JSON.parse(localStorage.getItem('onishogi_tsume')); return a[0].am === true && a[1].am === false; }, null, 20000); await p.waitForTimeout(200);
+    const v = await p.evaluate(() => ({ b: [...document.querySelectorAll('#tsList .tsr')].map((e) => { const t = e.querySelector('.tsam'); return t && !t.hidden && t.getBoundingClientRect().width > 0 ? t.textContent : ''; }), a: JSON.parse(localStorage.getItem('onishogi_tsume')), w: [...document.querySelectorAll('.tsr')].some((e) => e.scrollWidth > e.clientWidth + 1) }));
+    await p.shot('一覧に札');
+    ok(got && v.b.join('|') === '駒が余ります||' && v.a.length === 3 && v.a.every((x, i) => x.id === recs[i].id && x.sfen === recs[i].sfen && x.n === recs[i].n && x.date === recs[i].date) && !v.w, `前の版で保存した問題は消えず、一覧で駒が余る問題だけに札が出る (${JSON.stringify(v.b)})`);
+    // 余る問題を正しく解く: 「ちがう」とは言わない
+    await p.locator('#tsList .tsgo').nth(0).tap(); await mine(p, 0); await tap1(p, 'G*5b'); await ended(p); await p.waitForTimeout(900); const b = await bar(p); await p.shot('問題のほうが余る');
+    ok(/win/.test(b.c) && b.t === '詰み!' && /1手で詰ませました/.test(b.p) && /この問題は、正しく解いても歩が余ります/.test(b.p) && b.low <= 910 && !b.cut && b.r <= 430 && b.b < 900, `駒が余る問題でも、正しく解いた人には「詰み!」。問題のほうが余ると知らせる (${b.p})`);
+  }
+  { // 手数どおりでも、使い切らない詰め方は正解にしない。まったで戻って、使い切れば正解
+    await p.tap('#bResign'); await p.tap('#tsHome'); await p.tap('#bTsList'); await p.locator('#tsList .tsgo').nth(1).tap(); await mine(p, 0);
+    await tap1(p, 'R*5b'); const r1 = await mine(p, 2); await tap1(p, '7b6b+'); const e1 = await ended(p); await p.waitForTimeout(900); const b = await bar(p), mated = await p.evaluate(() => document.querySelectorAll('#board .cell.mated').length); await p.shot('駒が余りました');
+    ok(r1 && e1 && /amari/.test(b.c) && b.t === '駒が余りました' && /3手で詰みましたが、桂が残りました/.test(b.p) && /まったで戻せます/.test(b.p) && mated === 1 && b.low <= 910 && !b.cut && b.r <= 430 && b.b < 900, `3手で詰ませても桂が余ると「駒が余りました」(${b.p})`);
+    await p.tap('#bEndOpen'); await p.waitForTimeout(300); const card = await p.evaluate(() => ({ t: document.getElementById('endT').textContent, b: Math.round(document.querySelector('#endOv .card').getBoundingClientRect().bottom) })); await p.shot('駒が余りました 札');
+    ok(card.t === '駒が余りました' && card.b <= 898, '「結果を見る」の札も同じ見出しで、画面に収まる'); await p.evaluate(() => document.getElementById('endOv').classList.remove('on'));
+    await p.tap('#bUndo'); const u = await mine(p, 2), t = await T(p); await tap1(p, 'N*7c'); await ended(p); await p.waitForTimeout(900); const g = await bar(p); await p.shot('使い切って詰み');
+    ok(u && !t.over && /win/.test(g.c) && g.t === '詰み!' && g.p === '3手で詰ませました ・ 最短の手数です', `まったで 1 手もどして使い切ると「詰み!」(${g.p})`);
+    // たしかめている途中で、まったをしても、あとから札が出ない
+    await p.tap('#bUndo'); await mine(p, 2); await p.evaluate(() => { const b = document.getElementById('bUndo'); new MutationObserver((l, o) => { if (!document.getElementById('endBar').hidden) { o.disconnect(); b.click(); } }).observe(document.getElementById('endBar'), { attributes: true }); });
+    await tap1(p, '7b6b+'); await p.waitForTimeout(1500); const z = await T(p), zb = await bar(p);
+    ok(z.moves === 2 && !z.over && !zb.on, 'たしかめている途中で「まった」をしても、あとから結果の帯が出ない');
+  }
+  { // つくる人への知らせ
+    await p.tap('#bResign'); await p.tap('#tsHome'); await p.tap('#bTsMake'); await p.evaluate((s) => window.__app.edSet(s), AM); await p.tap('#edCheck');
+    await wait(p, () => /詰みあり/.test(document.getElementById('edMsg').textContent)); const m = await p.evaluate(() => document.getElementById('edMsg').innerText), f = await p.evaluate(fits, '#edClear'), o = await p.evaluate(() => { const a = document.querySelector('.ed-am').getBoundingClientRect(); return { l: a.left, r: a.right, sw: document.documentElement.scrollWidth }; }); await p.shot('つくる 駒が余る');
+    ok(/詰みあり 1手/.test(m) && /駒が余ります \(歩\)/.test(m) && /使い切って詰む形にすると完成です/.test(m) && f.ok && o.l >= 0 && o.r <= 430 && o.sw <= 430, `「詰チェック」で、つくる人に駒が余ると知らせる。ボタンは画面に収まる (${m.replace(/\s+/g, ' ')})`);
+    await p.tap('#edSave'); const s1 = await p.evaluate(() => ({ t: document.getElementById('toast').textContent, a: JSON.parse(localStorage.getItem('onishogi_tsume')) }));
+    ok(/保存しました ・ 駒が余ります/.test(s1.t) && s1.a.length === 4 && s1.a[0].am === true && s1.a[0].n === 1, `余る問題も保存でき、知らせが出る (${s1.t})`);
+    await p.tap('#edCheck'); await p.evaluate((s) => window.__app.edSet(s), OK3); await p.tap('#edCheck'); await wait(p, () => /詰みあり 3手/.test(document.getElementById('edMsg').textContent)); const m2 = await p.evaluate(() => ({ t: document.getElementById('edMsg').innerText, s: window.__app.tsume().sol })); await p.shot('つくる 余らない');
+    ok(!/余ります/.test(m2.t) && m2.s.length === 3 && /桂打/.test(m2.s[2]), `使い切る問題では知らせは出ず、手順も使い切る詰め方 (${m2.s.join(' ')})`);
+    ok(await p.evaluate(() => localStorage.getItem('onishogi')) === '{"keep":1}', '指しかけの対局は変わらない');
+  }
+  { // 入っている問題 (3手詰 第18問): 遠回りして角が余る詰みは「解いた」に入らない。まったで戻って使い切れば入る
+    await p.evaluate(() => { const q = JSON.parse(localStorage.getItem('onishogi_q')); q.done['3'] = Array.from({ length: 17 }, (x, i) => i); localStorage.setItem('onishogi_q', JSON.stringify(q)); }); await p.reload(); await kit.settle(p); await p.tap('#bTsQ');
+    const t = await T(p), done = () => p.evaluate(() => JSON.parse(localStorage.getItem('onishogi_q')).done['3'].length); let on = t.st.q.i === 17 && await mine(p, 0);
+    await tap1(p, 'R*8b'); on = (await mine(p, 2)) && on; await tap1(p, 'R*7b'); on = (await mine(p, 4)) && on; await tap1(p, '7b6b+'); await ended(p); await p.waitForTimeout(900); const b = await bar(p), d = await done(); await p.shot('遠回りして余る');
+    ok(on && b.t === '駒が余りました' && /5手で詰みましたが、角が/.test(b.p) && /まった2回で戻せます/.test(b.p) && d === 17 && !b.next && b.low <= 910 && !b.cut, `遠回りして角が余った詰みは「解いた」に入らず「つぎへ」も出ない (${b.p})`);
+    await p.tap('#bUndo'); await mine(p, 4); await p.tap('#bUndo'); await mine(p, 2); await tap1(p, 'R*8a'); await ended(p); await p.waitForTimeout(900); const g = await bar(p), d2 = await done();
+    ok(g.t === '詰み!' && g.next && d2 === 18, `言われた回数だけ「まった」をして使い切ると「詰み!」。解いた記録に足され「つぎへ」が出る (${d} → ${d2})`);
+  }
+  { // 合駒で受かるのに「詰み!」と言わない (前は、取ると同玉と取り返せる合駒まで無駄合いと見ていた)
+    await p.tap('#bResign'); await p.tap('#tsHome'); await p.tap('#bTsMake'); await p.evaluate(() => window.__app.edSet('3B5/k8/9/2R6/9/9/9/9/9 b GP 1')); await p.tap('#edGo'); await mine(p, 0);
+    await tap1(p, 'G*8c'); await mine(p, 2); await tap1(p, '7d7a'); const on = await mine(p, 4), t = await T(p); await p.shot('合駒で受かる');
+    ok(on && !t.over && /8一|８一/.test(t.status), `合駒で受かる形では「詰み!」と言わず、玉方が合駒を打つ (${t.status})`);
+  }
+  await p.context().close();
+}
+
+module.exports = { wakareme, miru, komaochi, taikai, aite, senkei, amari };
 // 道具 (機能の名前ではないので、数えるときに出てこないように)
 for (const [k, v] of Object.entries({ open, nav, wait, cell, fits, board, toMoves, rec })) Object.defineProperty(module.exports, k, { value: v, enumerable: false });
