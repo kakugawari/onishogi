@@ -5,7 +5,7 @@
  * 2. ネットにつながっていれば最新を取りにいき、つながらないときだけ取っておいた物を出す
  *    (キャッシュ優先にすると「直したのに古い画面が出る」。CLAUDE.md の落とし穴の表)
  * 中身を変えたら VERSION を上げる (水匠とつようら王は ENGINE・ENGINE2 の入れ物に分けてあり、VERSION を上げても取り直さない) */
-const VERSION = 'v48';
+const VERSION = 'v49';
 const CACHE = 'onishogi-' + VERSION;
 // 水匠 (62MB) は別の入れ物に分け、アプリを直しても取り直さない (2026-12)。水匠そのものを替えたときだけ、この名前を変える
 const ENGINE = 'onishogi-engine-suisho5-762';

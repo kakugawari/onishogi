@@ -623,6 +623,9 @@ function andPick(D){
     if(!fut)return {move:m,len:c0.l};
     c0.l=-1;
   }
+  if(D>0&&!stopF&&L.length&&proveIn(false,0,300)===-1){ // 取るとそこで詰み上がりになる合駒ばかりではない: 有効な合駒があるので、まだ詰みではない
+    var bm=0,bl=-1;for(var i=0;i<L.length&&!stopF;i++){make(L[i]);var l=prove(true,D+1)===1?PL:-1;unmake(L[i]);if(l>bl){bl=l;bm=L[i];}}
+    if(bm)return {move:bm,len:bl};}
   return {move:0,len:-1};
 }
 // 手順を取り出す: 攻め方は詰みが分かっている王手のうち表の手数がいちばん短い物 (同じなら受けの少ない物)、玉方は andPick
@@ -658,36 +661,138 @@ function vOr(B){
     make(cs[i].m);var v=vAnd(B-1);unmake(cs[i].m);if(v<PINF&&v+1<best){best=v+1;bm=cs[i].m;cb=B-1;}}
   if(!stopF)VM.set(k,{v:best,m:bm,b:cb});return best;
 }
+// 打った合駒を、王手になる形で取ったあと、何手で詰むか (いちばん短い取り方。B 手以内で詰まなければ PINF)
+function capLen(m,B){var to=(m>>8)&255,cl=gen(CB,true,true),cs=[],best=PINF;
+  for(var j=0;j<cl;j++){var c=CB[j];if(((c>>8)&255)!==to)continue;make(c);if(legalAfter(c)&&inCheck())cs.push(c);unmake(c);}
+  for(var j=0;j<cs.length&&best>0&&!stopF;j++){make(cs[j]);var d=best<PINF?best-2:B;while(d>=0&&!stopF&&prove(false,d)===1){best=PL;d=PL-2;}unmake(cs[j]);}
+  return best;}
+// 無駄合いは「取ると、ほかの受けで逃げるより長くならない合駒」(取ったあとの手数 <= ほかの受けの手数 V)。
+// 2027-01 前は上限 B と比べていたので、取ると同玉と取り返せるような有効な合駒まで数えず、詰んでいないのに「詰み!」と言うことがあった。
+// 取ったあとが長い合駒から順に見て、V より長ければふつうの受けとして数える (V もその長さまでのばす)
+var VX=0;
 function vAnd(B){
   if(stopF)return PINF;var k=vKey(B),e=VM.get(k);if(e)return e.v;
-  var L=legalMoves(true),worst=0,wm=0,ws=9;
+  var L=legalMoves(true),worst=0,wm=0,ws=9,wb=B-1,F=[];
   for(var i=0;i<L.length&&!stopF;i++){var m=L[i];make(m);var v=-1;
     if(isDrop(m)){var to=(m>>8)&255,cl=gen(CB,true,true),cs=[],fut=false;
       for(var j=0;j<cl;j++){var c=CB[j];if(((c>>8)&255)!==to)continue;make(c);if(legalAfter(c)&&inCheck())cs.push(c);unmake(c);}
       for(var j=0;j<cs.length&&!fut;j++){make(cs[j]);bkey();look(BK1,BK2,handPack(),B);if(LT===2)fut=true;unmake(cs[j]);}
       if(!fut){bkey();look(BK1,BK2,handPack(),B-1);if(LT!==2)for(var j=0;j<cs.length&&!fut&&!stopF;j++){make(cs[j]);if(proveIn(false,B,200)===1)fut=true;unmake(cs[j]);}} // 表に無いときだけ読む
-      if(fut){unmake(m);continue;}}
+      if(fut){unmake(m);F.push(m);continue;}}
     v=vOr(B-1);var sc=isDrop(m)?-1:uCap[usp-1]?0:1;unmake(m);
     if(v>=PINF){worst=PINF;wm=0;break;}
     if(v+1>worst||(v+1===worst&&sc<ws)){worst=v+1;wm=m;ws=sc;}}
-  if(!stopF)VM.set(k,{v:worst,m:wm});return worst;
+  if(worst<B&&F.length&&!stopF){var G=[]; // 上限より短いときだけ、無駄合いと見た合駒を見直す
+    for(var i=0;i<F.length&&!stopF;i++){make(F[i]);var c=capLen(F[i],B);unmake(F[i]);if(c>worst)G.push({m:F[i],c:c});}
+    G.sort(function(a,b){return b.c-a.c;});
+    if(G.length&&VX>=8)stopF=true;VX++;
+    for(var i=0;i<G.length&&!stopF;i++){if(G[i].c<=worst)break;make(G[i].m);var b=prove(true,B+1)===1?PL:-1,v=b<0?PINF:vOr(b);unmake(G[i].m);
+      if(v>=PINF){worst=PINF;wm=0;break;}if(v+1>worst){worst=v+1;wm=G[i].m;wb=b;}}
+    VX--;}
+  if(!stopF)VM.set(k,{v:worst,m:wm,b:wb});return worst;
 }
 // 覚えた木をたどって手順を出す (攻め方の番、上限 b から)
 function vWalk(b,pv){var n0=pv.length;
   for(;;){var e=VM.get(vKey(b));if(!e||!e.m)break;pv.push(e.m);make(e.m);b=e.b; // 王手
-    var e2=VM.get(vKey(b));if(!e2||!e2.m)break;pv.push(e2.m);make(e2.m);b=b-1;} // 受け (無駄合いしか無ければ詰み)
+    var e2=VM.get(vKey(b));if(!e2||!e2.m)break;pv.push(e2.m);make(e2.m);b=e2.b;} // 受け (無駄合いしか無ければ詰み)
   for(var i=pv.length-1;i>=n0;i--)unmake(pv[i]);return pv;}
 // 攻め方の番で、B 手以内の詰みの手数と手順 (数えきれなければ null)
 function vLine(B){
-  VM=new Map();VI=0;var v=vOr(B);if(stopF||v>=PINF){VM=null;return null;}
+  VM=new Map();VI=0;VX=0;var v=vOr(B);if(stopF||v>=PINF){VM=null;return null;}
   var pv=vWalk(B,[]);VM=null;
   return pv.length===v?{plies:v,pv:pv}:null;
 }
 // 玉方の番で (D 手以内に詰む): いちばん長く逃げる受けと、そのあとの手数・手順 (数えきれなければ null)
 function vDef(D){
-  VM=new Map();VI=0;var v=vAnd(D);if(stopF||v>=PINF){VM=null;return null;}
+  VM=new Map();VI=0;VX=0;var v=vAnd(D);if(stopF||v>=PINF){VM=null;return null;}
   var e=VM.get(vKey(D)),m=e?e.m:0,pv=[];if(m){make(m);vWalk(D-1,pv);unmake(m);}VM=null;
   return m&&pv.length!==v-1?null:{move:m,plies:m?v-1:0,pv:pv};
+}
+// ---- 駒余り (2027-01「持ち駒は無くすというルールが反映されていないかも」と言われた) ----
+// 詰将棋の決まり: 攻め方はいちばん短く・玉方はいちばん長く指して、詰め上がりに攻め方の持ち駒が残らない。
+// 同じ手数の受けがいくつもあるときは、駒が余らない受けが本手順 (余るほうは「同手数駒余り」で、傷にしない)。
+// だから「その局面から、どちらも最善 (手数) で、駒を使い切って詰め上がる手順が 1 つでもあるか」= z を見る。v は手数、m は手、b はその先の上限。
+// 無駄合いの扱いは vAnd と同じ。時間が切れたら null (分からない)。結果は (局面, 上限) ごとに覚える
+var AMM=null;
+function handSum(){var h=hand[0],n=0;for(var t=1;t<8;t++)n+=h[t];return n;}
+// 読みの手数 (prove) は無駄合いの見かたがゆるく、ほんとうの手数以下になるので、それを下の限りに使って、ほんとうの手数を全部の受けで数える
+function aKey(){return h1+","+h2;}
+// 攻め方の番 (読みでは L 手で詰む局面)
+function aOr(L){
+  if(stopF)return null;var k=aKey(),e=AMM.get(k);if(e)return e;
+  var ms=legalMoves(true),best=null,cs=[],b=L-1;
+  for(var i=0;i<ms.length;i++){make(ms[i]);if(inCheck())cs.push(ms[i]);unmake(ms[i]);}
+  for(;b<RMAX&&!stopF;b+=2){ // 短く詰む王手から。見つけた手数までの王手はぜんぶ見る
+    for(var i=0;i<cs.length;i++){var m=cs[i];if(!m)continue;make(m);var r=null,ok=prove(false,b)===1;if(ok){cs[i]=0;r=aAnd(PL);}unmake(m);
+      if(stopF)return null;if(!ok)continue;if(!r)return null;
+      if(!best||r.v+1<best.v||(r.v+1===best.v&&r.z&&!best.z))best={v:r.v+1,z:r.z,m:m};
+      if(best.z&&best.v<=b+1)break;}
+    if(best&&best.v<=b+1)break;if(!best&&b>L+20)break;}
+  if(stopF)return null;if(!best)best={v:PINF,z:false,m:0};
+  AMM.set(k,best);return best;
+}
+// 玉方の番 (読みでは D 手で詰む局面)
+function aAnd(D){
+  if(stopF)return null;var k=aKey(),e=AMM.get(k);if(e)return e;
+  if(((++VI)&63)===0&&now()>deadline){stopF=true;return null;}
+  var L=legalMoves(true),best={v:0,z:false,m:0},dr=[];
+  var see=function(m,B){make(m);var r=prove(true,B)===1?aOr(aTight()):null;unmake(m);if(!r)return false; // 受け m のあと
+    if(r.v+1>best.v||(r.v+1===best.v&&r.z&&!best.z))best={v:r.v+1,z:r.z,m:m};return true;};
+  for(var i=0;i<L.length;i++){var m=L[i];
+    if(isDrop(m)){make(m);var c=capLen(m,D);unmake(m);if(stopF)return null;dr.push({m:m,c:c});continue;}
+    if(!see(m,D-1))return null;}
+  dr.sort(function(a,b){return b.c-a.c;});
+  for(var i=0;i<dr.length;i++){if(dr[i].c<=best.v&&!(dr[i].c===PINF))break;
+    if(!see(dr[i].m,D+1))return null;}
+  if(!best.m)best.z=handSum()===0; // 受けが無いか、無駄合いしか無い: 詰め上がり
+  AMM.set(k,best);return best;
+}
+function aTight(){var l=PL;while(l>1&&!stopF&&prove(true,l-2)===1)l=PL;return l;}
+// 覚えた手順を出す
+function aWalk(){var pv=[];
+  for(;;){var e=AMM.get(aKey());if(!e||!e.m)break;pv.push(e.m);make(e.m);}
+  for(var i=pv.length-1;i>=0;i--)unmake(pv[i]);return pv;}
+// はやい見かた: 手数 L が正しいと分かっているとき、読みの手数だけをたどって「使い切る手順があるか」だけを見る (攻め方は 1 手に 1 枚しか打てないので、
+// 持ち駒が多すぎる枝はすぐ捨てられる)。合駒の数えかたがあやしい局面に当たったら ZU を立て、答え (無い) は信じない
+var ZU=false;
+function zOr(L){
+  if(stopF||handSum()>(L+1)/2)return false;var k="z"+vKey(L),e=AMM.get(k);if(e)return e.z;
+  var ms=legalMoves(true),z=false,zm=0;
+  for(var i=0;i<ms.length&&!z&&!stopF;i++){var m=ms[i];make(m);if(inCheck()&&prove(false,L-1)===1&&zAnd(L-1)){z=true;zm=m;}unmake(m);}
+  if(!stopF)AMM.set(k,{z:z,m:zm});return z;
+}
+function zAnd(D){
+  if(stopF)return false;var k="z"+vKey(D),e=AMM.get(k);if(e)return e.z;
+  var L=legalMoves(true),z=false,zm=0,g=[],ok=D===0;
+  if(D===0)z=handSum()===0;
+  else for(var i=0;i<L.length&&!stopF;i++){var m=L[i];make(m);
+    if((!isDrop(m)||capLen(m,D)>D)){var lg=prove(true,D-1)===1&&!(D>=3&&prove(true,D-3)===1);if(lg){ok=true;g.push({m:m,s:isDrop(m)?-1:uCap[usp-1]?0:1});}}unmake(m);}
+  if(!ok)ZU=true;
+  g.sort(function(a,b){return a.s-b.s;});
+  for(var i=0;i<g.length&&!z&&!stopF;i++){make(g[i].m);if(zOr(D-1)){z=true;zm=g[i].m;}unmake(g[i].m);}
+  if(!stopF)AMM.set(k,{z:z,m:zm});return z;
+}
+function zWalk(L){var pv=[],b=L;for(;b>0;b--){var e=AMM.get("z"+vKey(b));if(!e||!e.m)break;pv.push(e.m);make(e.m);}
+  for(var i=pv.length-1;i>=0;i--)unmake(pv[i]);return pv;}
+// 手順の終わりに攻め方の持ち駒に残る駒 (種類ごとの数)。無ければ null
+function leftOf(pv){for(var i=0;i<pv.length;i++)make(pv[i]);var h=Array.from(hand[0]),n=handSum();for(var i=pv.length-1;i>=0;i--)unmake(pv[i]);return n?h:null;}
+// 詰将棋を指し終えた局面で (ms: はじめからの指し手。S.play で指してある): 駒が余ったのは、解いた人の手のせいか。
+// 解く人の番の局面ごとに「使い切る最善の手順があったのに、その手でなくなった (か、手数がのびた)」かを、終わりのほうから見る。
+// fault: true (ほかに使い切る詰め方があった) / false (解いた人の手はどれも正しい) / null (読み切れない)。flaw: 問題そのものが、正しく詰めても駒が余る
+function tsumeJudge(list,time){
+  nodes=0;stopF=false;deadline=now()+time;tgen=(tgen+1)&255;AMM=new Map();VI=0;ttInit();
+  var n=list.length,fault=false,at=-1,z0=null,unk=false;
+  var exact=function(){for(var d=1;d<=RMAX;d+=2){var s=prove(true,d);if(s===1)return PL;if(s===0)return 0;if(PDR>=RMAX)return -1;}return -1;};
+  for(var i=n-1;i>=0;i--){undo();if(side!==0||fault)continue;
+    var L=exact(),a=L>0?aOr(L):null,b=null;
+    if(stopF||(L>0&&!a)){unk=true;continue;}
+    if(i===0)z0=L>0&&a.z;
+    if(L<0||!a.z)continue; // この番では、もう使い切る最善の手順は無い
+    play(list[i]);var s2=prove(false,a.v-1);if(s2===1)b=aAnd(PL);undo();
+    if(stopF||(s2===1&&!b)){unk=true;continue;}
+    if(s2!==1||!b.z||b.v+1>a.v){fault=true;at=i;}}
+  AMM=null;stopF=false;for(var i=0;i<n;i++)play(list[i]);
+  return {fault:fault?true:unk?null:false,at:at,flaw:!fault&&!unk&&z0===false};
 }
 // 攻め方の番で: {plies: 詰みの手数 (0 = 詰まない), pv: 手順, timeout: 読み切れなかった, depth: 詰みが無いと分かった手数}
 function tsumeSolve(ms,maxD){
@@ -710,9 +815,18 @@ function tsumeSolve(ms,maxD){
   if(!L)return {plies:0,pv:[],timeout:to&&done<cap,depth:done};
   stopF=false;deadline=now()+Math.max(1000,ms*0.3);
   var v=vLine(L);stopF=false; // 見つけた詰みの木をたどって、手数と手順をそろえて出す
-  if(v){if(v.plies<L)ex=false;return {plies:v.plies,pv:v.pv,timeout:false,exact:ex&&v.plies===L};}
+  if(!v&&ex)v={plies:-1,pv:[]}; // 手順と手数がそろわない: 下で全部の受けを数え直す
+  if(v){ // amari: 駒が余る問題か (null = 分からない)。left: 手順の終わりに残る駒 (種類ごとの数。無ければ null)
+    var xe=ex&&v.plies===L,lf=leftOf(v.pv),am=lf?null:xe?false:null;
+    if(ex&&(lf||!xe)){ // この手順では余るか、合駒の数えかたで手数がのびた: 全部の受けで数え直す (同じ手数で使い切る手順があれば、それが本手順)
+      if(xe){deadline=now()+Math.max(300,ms*0.6);AMM=new Map();ZU=false;var z=zOr(L),p1=z?zWalk(L):null;AMM=null;var st=stopF;stopF=false;
+        if(z&&p1.length===L)return {plies:L,pv:p1,timeout:false,exact:true,amari:false,left:null};
+        if(!ZU)return {plies:L,pv:v.pv,timeout:false,exact:true,amari:st?null:true,left:lf};}
+      deadline=now()+Math.max(300,ms*0.3);AMM=new Map();VI=0;var a=aOr(L),p2=a&&a.m?aWalk():null;AMM=null;stopF=false;
+      if(p2&&p2.length===a.v){xe=true;am=!a.z;if(a.z||a.v!==v.plies){v={plies:a.v,pv:p2};lf=leftOf(p2);}}}
+    if(v.plies>0)return {plies:v.plies,pv:v.pv,timeout:false,exact:xe,amari:am,left:lf};}
   deadline=now()+Math.max(800,ms*0.2);var pv=tsLine(L,[]);stopF=false; // 数えきれないとき (まれ): 表をたどった手順
-  return {plies:L,pv:pv,timeout:false,exact:false};
+  return {plies:L,pv:pv,timeout:false,exact:false,amari:null,left:leftOf(pv)};
 }
 // 玉方の番で: 無駄合いを除いていちばん長く逃げる受け。{move, plies: その手のあと詰むまでの手数 (0 = 逃れる), pv: そのあとの手順,
 // mated: 無駄合いしか無い (= 詰み)}
@@ -741,7 +855,10 @@ function tsumeDefend(ms,maxD){
   if(D===0){stopF=false;return {move:0,plies:0,pv:[],mated:true,timeout:false};} // 無駄合いしか無い
   stopF=false;deadline=now()+Math.max(1000,ms*0.4);
   var w=vDef(D);stopF=false;
-  if(w){if(!w.move)return {move:0,plies:0,pv:[],mated:true,timeout:false};return {move:w.move,plies:w.plies,pv:w.pv,timeout:false};}
+  if(w){if(!w.move)return {move:0,plies:0,pv:[],mated:true,timeout:false};if(w.plies+1!==D||leftOf([w.move].concat(w.pv))){ // 駒が余る受けか、手数が読みとちがう: 全部の受けで数え直す。同じ手数で余らない受けがあれば、それが本手順
+      deadline=now()+Math.max(600,ms*0.3);AMM=new Map();VI=0;var a=aAnd(D),p2=a&&a.m?aWalk():null;AMM=null;stopF=false;
+      if(p2&&p2.length===a.v&&(a.z||a.v!==w.plies+1))return {move:p2[0],plies:a.v-1,pv:p2.slice(1),timeout:false};}
+    return {move:w.move,plies:w.plies,pv:w.pv,timeout:false};}
   deadline=now()+Math.max(1000,ms*0.3); // 数えきれないとき (まれ): 表の手数で選ぶ
   var a=andPick(D);if(!a.move){stopF=false;return {move:0,plies:0,pv:[],mated:true,timeout:false};}
   var pv=[];make(a.move);tsLine(a.len,pv);unmake(a.move);
@@ -779,7 +896,7 @@ function repetitionStatus(){
   if(opAll)return {loser:side};
   return {draw:true};
 }
-return {hash:function(){return h1+":"+h2;},reset:reset,setSfen:setSfen,play:play,undo:undo,legalMoves:legalMoves,think:think,findMate:findMate,tsumeSolve:tsumeSolve,tsumeDefend:tsumeDefend,perft:perft,inCheck:inCheck,
+return {hash:function(){return h1+":"+h2;},reset:reset,setSfen:setSfen,play:play,undo:undo,legalMoves:legalMoves,think:think,findMate:findMate,tsumeSolve:tsumeSolve,tsumeDefend:tsumeDefend,tsumeJudge:tsumeJudge,perft:perft,inCheck:inCheck,
   evaluate:evaluate,repetitionStatus:repetitionStatus,SQ:SQ,ROW:ROW,COL:COL,board:board,hand:hand,
   get side(){return side;},get game(){return game;},king:king,
   attacked:attacked};
