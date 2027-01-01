@@ -1,0 +1,17 @@
+# 公開ページの確認だけの、一時的な仕事 (main には入れない)
+name: check
+on:
+  push:
+    branches: [claude/onishogi-check-amari]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium && sudo apt-get install -y -q fonts-noto-cjk
+      - run: node live.js
